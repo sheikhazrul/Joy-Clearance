@@ -50,7 +50,7 @@ h1,h2,h3{margin:0}
 .stocktbl .btn.small{padding:0 7px}
 .stocktbl .pill{white-space:normal}
 details.manage{position:relative}details.manage summary{cursor:pointer;list-style:none}
-@media print{body *{visibility:hidden}#qtPrint,#qtPrint *{visibility:visible}.modal-bg{position:absolute;padding:0;background:none;overflow:visible}.modal{box-shadow:none;max-width:none!important;padding:0}#qtPrint{position:absolute;left:0;top:0;width:100%}}
+@media print{body.pm *{visibility:hidden}body.pm .modal,body.pm .modal *{visibility:visible}body.pm .modal{position:absolute;left:0;top:0;width:100%;max-width:none!important;box-shadow:none}body.pm .modal .actions,body.pm .modal button{display:none!important}body.pm .modal-bg{position:absolute;padding:0;background:none;overflow:visible}body *{visibility:hidden}#qtPrint,#qtPrint *{visibility:visible}.modal-bg{position:absolute;padding:0;background:none;overflow:visible}.modal{box-shadow:none;max-width:none!important;padding:0}#qtPrint{position:absolute;left:0;top:0;width:100%}}
 .tabs .menu button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font-weight:600;cursor:pointer;color:var(--ink)}
 .tabs .menu button:hover{background:#f6efe2}
 .tabs .menu button[aria-current=true]{background:var(--amber-soft);color:var(--amber-d)}
@@ -355,6 +355,8 @@ img{max-width:100%}
   input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=password],select,textarea{font-size:16px;min-height:46px}
   .btn{min-height:46px}.btn.small{min-height:38px;padding:0 12px}
   .btn.big{min-height:56px}
+  table:not(.rc-tbl):not(.exp) td select{min-width:0!important;max-width:100%;width:100%}
+  table:not(.rc-tbl):not(.exp) td:has(select[data-st]){flex-direction:column;align-items:stretch;text-align:left}
   .stepper button{width:46px;height:46px}
   .row{flex-direction:column;align-items:stretch}.row>.field{min-width:0;width:100%}
   .g2,.g4{grid-template-columns:1fr}
@@ -591,7 +593,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
     var b=e.target.closest('button');if(!b)return;
     var tab=b.closest('.tab');
     var opensSub=tab&&b.parentElement===tab&&tab.querySelector('.menu');
-    if(!opensSub)setTimeout(function(){setOpen(false);window.scrollTo(0,0)},60);
+    if(!opensSub||b.hasAttribute('data-v')){setOpen(false);setTimeout(function(){setOpen(false);window.scrollTo(0,0)},60)}
   });
   var pt=document.getElementById('pgTitle'),cs=document.getElementById('counterSel');
   function syncT(){bar.querySelector('.mb-t').textContent=pt?pt.textContent:'Joy Clearance';bar.querySelector('.mb-c').textContent=cs?cs.value:''}
@@ -678,7 +680,7 @@ function whDeduct(q){giftConfirm(q);
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
   return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
 function whTag(l){const b=whBal(l.code);if(b===null)return '';
-  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse</span>`:`<br><span class='muted' style='font-size:11.5px'>Warehouse: ${b} available</span>`}
+  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:`<br><span class='muted' style='font-size:11.5px'>Warehouse: ${b} available</span>`}
 // Per-item delivery (Zone 1 & 2 standard only), capped at the zone rate. Order matters: first match wins.
 const DELIV_RULES = [
   [/STONE.*DINING TABLE|DINING TABLE.*STONE/,99],[/BED ?FRAME|MATTRESS|SOFA|SEATER|WARDROBE|SIDE ?BOARD|SHOE RACK/,99],
@@ -713,7 +715,7 @@ const DAYS = [{d:'2026-12-17',l:'Day 1 · Thu 17 Dec'},{d:'2026-12-18',l:'Day 2 
 const APPROVERS = ['Sheikh Azrul','Shazwan'];                                   // price changes, extra discount, stock list
 const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
 // Approver PINs (mockup only: in the live Workboard these are checked on the server, never stored in the page)
-const APPROVER_PINS = {'Sheikh Azrul':'0156','Shazwan':'9285','Kartini':'1111','Hamizah':'2222','Syima':'3333'}; // Kartini/Hamizah/Syima: demo PINs only
+// Manager PINs are checked on the server (edge function verify-pin). None are stored in this page.
 const HOLD_MINUTES = 20;
 const DYNAMOD = {priceCode:'1',group:'NA',udGroup:'NA',currency:'MYR',term:'CASH',location:'WAR',account:'50030',taxCode:'SV0',taxType:'06',};
 
@@ -848,6 +850,9 @@ function openModal(html,onMount){
   if(onMount)onMount(root);
   const f=root.querySelector('input,select,button.primary');if(f)f.focus();
 }
+// Print = Save as PDF: prints only the open window. In the print box, choose "Save as PDF".
+function printModal(){document.body.classList.add('pm');const done=()=>document.body.classList.remove('pm');window.addEventListener('afterprint',done,{once:true});setTimeout(done,60000);
+  try{window.print()}catch(e){done();toast('Printing is blocked in this viewer. Open the site in Chrome and try again')}}
 function closeModal(){document.getElementById('modalRoot').innerHTML=''}
 
 function requestApproval(reason,onOk,onCancel,who){
@@ -859,8 +864,17 @@ function requestApproval(reason,onOk,onCancel,who){
     <div id="apErr" class="note red" hidden>Wrong PIN.</div>
     <div class="actions"><button class="btn" id="apCancel">Cancel</button><button class="btn primary" id="apOk">Approve</button></div>`,
   r=>{
-    const go=()=>{ const who=r.querySelector('#apWho').value;
-      if(r.querySelector('#apPin').value!==APPROVER_PINS[who]){r.querySelector('#apErr').hidden=false;r.querySelector('#apPin').select();return}
+    let busy=false;
+    const go=async()=>{ if(busy)return; const who=r.querySelector('#apWho').value, pin=r.querySelector('#apPin').value, err=r.querySelector('#apErr'), btn=r.querySelector('#apOk');
+      if(!pin){err.textContent='Key in your PIN.';err.hidden=false;return}
+      busy=true;btn.disabled=true;btn.textContent='Checking…';err.hidden=true;
+      let ok=false,msg='Wrong PIN.';
+      try{const {data,error}=await SB.functions.invoke('verify-pin',{body:{who,pin}});
+        if(error){msg=(error.context&&error.context.status===429)?'Too many wrong PINs. Wait a minute.':'Could not check the PIN. Check the internet and try again.'}
+        else ok=!!(data&&data.ok);
+      }catch(e){msg='Could not check the PIN. Check the internet and try again.'}
+      busy=false;btn.disabled=false;btn.textContent='Approve';
+      if(!ok){err.textContent=msg;err.hidden=false;const i=r.querySelector('#apPin');i.select();return}
       closeModal(); onOk(who); };
     r.querySelector('#apOk').onclick=go;
     r.querySelector('#apPin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
@@ -1654,7 +1668,7 @@ function renderCounter(){
       ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate)}</div>
         <div class="field"><label for="cTrans">Lorry / driver name &amp; phone</label><input id="cTrans" type="text" value="${esc(c.transporter)}" placeholder="optional, e.g. Ali 012-3456789"></div></div>
         <div class="hint muted">Customer's own transport collects from the tent / Bangsar. No delivery charge.</div>`:''}
-      ${c.mode==='later'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('later',c.pickDate)}</div>
+      ${c.mode==='later'?`<div class="field" style="max-width:200px"><label>Pick-up date * (22/12/2026 onwards)</label>${dateFieldHTML('later',c.pickDate)}</div>
         <div class="note blue">Item(s) will be <b>kept at Bangsar showroom</b> until the customer picks up. Operations sees this in <b>Items sold</b>.</div>`:''}
       </div>
     </div>
@@ -1769,7 +1783,7 @@ function completeSale(){
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
   if((c.mode==='transport'||c.mode==='later')&&!c.pickDate)errs.push('Key in the pick-up date.');
   if(c.mode==='transport'&&c.pickDate&&!TRANSPORT_DATES.includes(c.pickDate))errs.push('Own transport pick-up must be 17–20 Dec.');
-  if(c.mode==='later'&&c.pickDate&&!validDate(c.pickDate))errs.push('Pick-up date must be from 17/12/2026 onwards.');
+  if(c.mode==='later'&&c.pickDate&&!(validDate(c.pickDate)&&c.pickDate>=LATER_MIN))errs.push('Pick-up later must be from 22/12/2026 onwards.');
   if(c.mode==='combine'&&c.combineInv.trim()&&!/^INV[A-Z]{2}\d{4,}$/.test(c.combineInv.trim()))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
   if(c.mode==='delivery'&&!sale.deliv.zone)errs.push('Pick the delivery area (zone).');
   else if(c.mode==='delivery'&&!sale.deliv.free&&!(sale.deliv.charge>0))errs.push('Key in the delivery charge.');
@@ -1856,6 +1870,7 @@ function bindDateFields(root,onCommit){
       t.value=isoToDmy(v);if(v!==last){last=v;onCommit(key,v)}});
   });
 }
+const LATER_MIN='2026-12-22'; // Pick up later (Bangsar) starts 22 Dec
 function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=DATE_MIN&&v<=DATE_MAX}
 function setDeliveryDate(no,val,silent){
   const s=S.sales.find(x=>x.no===no);if(!s||!s.deliv)return;
@@ -1888,7 +1903,7 @@ function doneRowsHTML(rows){
       <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}</td>
       <td class="num"><b>${r.l.qty}</b></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}</td>
-      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div></td>
+      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div>${r.l.remark?`<div style="font-size:12px;margin-top:2px">${esc(r.l.remark)}</div>`:''}</td>
       <td><button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></td></tr>`}).join('')
     ||'<tr><td colspan="7" class="empty">Nothing completed yet</td></tr>';
 }
@@ -1960,7 +1975,15 @@ function renderOps(){
 }
 function setLineStatus(key,val){
   const [no,i]=key.split('|');const s=S.sales.find(x=>x.no===no);if(!s)return;const l=s.lines[+i];
-  l.status=val;l.statusAt=stamp();render();toast(`${no} · ${l.id}: ${val}`);
+  const f=FLOW[s.mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
+  if(val===last&&lineStatus(s,l)!==last){
+    openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
+      <div class="field"><label for="cRm">Remark * (who took it, ID checked, condition)</label><textarea id="cRm" placeholder="e.g. Collected by customer's husband, IC checked, no damage"></textarea></div>
+      <div id="cErr" class="note red" hidden>Write a short remark.</div>
+      <div class="actions"><button class="btn" id="cNo">Cancel</button><button class="btn primary" id="cGo">${esc(val)}</button></div>`,
+    r=>{r.querySelector('#cNo').onclick=()=>{closeModal();render()};r.querySelector('#cGo').onclick=()=>{const v=r.querySelector('#cRm').value.trim();if(!v){r.querySelector('#cErr').hidden=false;return}closeModal();apply(v)}});
+    return}
+  apply('');
 }
 
 /* ================= RECEIPTS: SEARCH + CANCEL / REFUND / CHANGE PRICE ================= */
@@ -2132,7 +2155,7 @@ function editCollection(s,actor,back){
       g('#eNo').onclick=back;
       g('#eGo').onclick=()=>{const d=calc(),err=[];
         if((st.mode==='transport'||st.mode==='later')&&!st.pickDate)err.push('Pick the pick-up date.');
-        else if(st.mode==='later'&&!validDate(st.pickDate))err.push('Pick-up date must be from 17/12/2026 onwards.');
+        else if(st.mode==='later'&&!(validDate(st.pickDate)&&st.pickDate>=LATER_MIN))err.push('Pick-up later must be from 22/12/2026 onwards.');
         if(st.mode==='delivery'){if(!st.addr.trim())err.push('Address is required.');if(!d.zone)err.push('Pick the delivery area.');}
         if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
         if(err.length){g('#eErr').hidden=false;g('#eErr').innerHTML=err.join('<br>');return}
@@ -2409,7 +2432,7 @@ function showReceipt(s,justDone){
     r.querySelector('.modal').style.maxWidth='860px';
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelector('#rClose').onclick=closeModal;
-    r.querySelector('#rPrint').onclick=()=>toast('In the live Workboard this prints the A4 receipt PDF');
+    r.querySelector('#rPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
     if(send)send.onclick=()=>{s.wa={status:'sending',at:stamp(),to:s.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(s);send.disabled=true;
       setTimeout(()=>{s.wa={status:'sent',at:stamp(),to:s.cust.phone};const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(s);
@@ -2431,7 +2454,16 @@ const MOCK_PRICES=[
  {code:'SR-3001',item:'SAMPLE DINING TABLE 1.6M',color:'OAK',rrp:2199,price:1599},
  {code:'SR-3002',item:'SAMPLE DINING CHAIR',color:'BEIGE',rrp:359,price:259}];
 const QT_VALID_DAYS=4, QT_MAX_OPTIONS=3, DAY_MS=86400000;
-function qtFmt(t){return new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+// Shows dates on the same clock as the status stamps (the app's event day), so a quotation never shows 09 Dec beside 17 Dec.
+function qtFmt(t){const tz='Asia/Kuala_Lumpur',today=new Date().toLocaleDateString('en-CA',{timeZone:tz}),off=Date.parse(DAYS[S.day].d+'T00:00:00+08:00')-Date.parse(today+'T00:00:00+08:00');
+  return new Date(t+off).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:tz})}
+// Discount rule for sales: list total under RM1,000 → up to RM20; RM1,000 and above → up to RM50. More needs Sheikh Azrul or Shazwan.
+function qtLp(l){return +l.lp||+((S.priceList||[]).find(p=>p.code===l.code)||{}).price||+l.rrp||+l.price||0}
+function qtDiscInfo(o){const listTot=sum(o.lines.map(l=>(+l.qty||0)*qtLp(l))),given=Math.round((sum(o.lines.map(l=>(+l.qty||0)*Math.max(0,qtLp(l)-(+l.price||0))))+(+o.disc||0))*100)/100,cap=listTot<1000?20:50;
+  const ok=given<=cap+0.005||!!(o.apprDisc&&o.apprDisc.amt>=given-0.005);return {listTot,given,cap,over:given>cap+0.005,ok}}
+// Items asked for beyond warehouse stock = pre-order; needs Sheikh Azrul or Shazwan
+function qtOver(o){return o.lines.filter(l=>{const b=whBal(l.code);return b!==null&&(+l.qty||0)>b})}
+function qtOverSig(o){return qtOver(o).map(l=>l.code+':'+l.qty).join('|')}
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
 function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
@@ -2501,6 +2533,7 @@ function renderQuote(){
       <div><span>Normal price (RRP)</span><span class='strike'>${rm(t.rrp)}</span></div>
       <div><span>Subtotal</span><span>${rm(t.sub)}</span></div>
       <div><span>Extra discount (RM)</span><span><input type='number' class='qDisc' data-oi='${i}' min='0' step='0.01' value='${+o.disc||0}' style='width:110px;text-align:right'></span></div>
+      ${(()=>{const di=qtDiscInfo(o);return o.lines.length?`<div class='hint' style='display:block;text-align:right;margin:2px 0'>Discount given <b>${rm(di.given)}</b> · you may give up to <b>${rm(di.cap)}</b> ${di.over?(di.ok?`<span class='pill p-green'>approved by ${esc(o.apprDisc.by)}</span>`:`<span class='pill p-red'>needs Sheikh Azrul / Shazwan approval</span>`):''}</div>`:''})()}
       ${o.mode==='delivery'?`<div><span>Delivery charge</span><span>${!t.zone?'<span class="muted">pick area above</span>':t.free?'<span class="pill p-green">FREE</span>':rm(t.charge)}</span></div>`:''}
       <div class='grand'><span>Quotation ${i+1} total</span><span>${rm(t.total)}</span></div>
       ${t.save?`<div style='color:var(--green);font-weight:800'><span>You save today</span><span>${rm(t.save)} (${t.pct}%)</span></div>`:''}
@@ -2512,11 +2545,12 @@ function renderQuote(){
     <div class='card'>
       <h2>1 · Customer</h2>
       <div class='row'>
-        <div class='field' style='min-width:220px'><label for='qPh'>Search customer (name or phone no.)</label><input id='qPh' type='text' value='${esc(d.phone)}' placeholder='Type a name or phone, e.g. Tan or 012-345 6789' autocomplete='off'></div>
+        <div class='field' style='min-width:220px'><label for='qPh'>Customer phone no. (or a name to search)</label><input id='qPh' type='text' value='${esc(d.phone)}' placeholder='Phone no. e.g. 012-345 6789, or a name' autocomplete='off'></div>
         <button class='btn dark' id='qLoad' style='margin-bottom:10px'>Start / load</button>
         <div class='field'><label for='qBy'>Assisted by *</label><select id='qBy'><option value=''>— select —</option>${STAFF.map(p=>`<option value='${p.code}' ${p.code===d.by?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
       </div>
       <div id='qRes'></div>
+      <div class='hint' style='margin:-4px 0 10px'>Old customer: type name or phone and pick from the list. <b>New customer:</b> type the phone no., press <b>Start / load</b>, then key in the name below.</div>
       ${d.name?`<div class='note green' style='margin-bottom:10px;font-size:12.5px'>✓ <b>${esc(d.name)}</b> · ${esc(d.phone)}${d.email?' · '+esc(d.email):''}${d.address?`<br><span style='color:var(--muted)'>${esc(d.address)}${d.area?' · '+esc(d.area):''}</span>`:''}</div>`:''}
       <div class='row'>
         <div class='field'><label for='qcN'>Name</label><input id='qcN' type='text' value='${esc(d.name)}' style='text-transform:uppercase'></div>
@@ -2571,7 +2605,7 @@ function renderQuote(){
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
   $$('[data-goto]').forEach(b=>b.onclick=()=>go(+b.dataset.goto));
   const add=(o,code,i)=>{const p=pl.find(x=>x.code.toUpperCase()===String(code).trim().toUpperCase());if(!p){toast('Code not in the price list');return}
-    const ex=o.lines.find(l=>l.code===p.code);if(ex)ex.qty++;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,drate:p.drate});
+    const ex=o.lines.find(l=>l.code===p.code);if(ex)ex.qty++;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,lp:p.price,drate:p.drate});
     o.delivCharge='';render();toast('Added to Quotation '+(i+1)+': '+p.item)};
   $$('[data-qadd]').forEach(b=>{const i=+b.dataset.qadd,inp=$$('.qCode')[i];b.onclick=()=>add(d.opts[i],inp.value,i);inp.addEventListener('keydown',e=>{if(e.key==='Enter')add(d.opts[i],inp.value,i)})});
   $$('[data-pick]').forEach(b=>b.onclick=()=>add(opt(b),b.dataset.pick,+b.dataset.oi));
@@ -2589,11 +2623,15 @@ function renderQuote(){
   $('#qtFile').onchange=e=>{const f=e.target.files[0];if(f)qtImport(f)};
   const doSave=(after)=>{
     const opts=d.opts.filter(x=>x.lines.length);
-    if(!d.name.trim()||!cleanPhone(d.phone))return toast('Customer phone and name are needed');
+    if(!cleanPhone(d.phone))return toast('Key in the customer phone no. in the top box, then press Start / load');
+    if(!d.name.trim())return toast('Key in the customer name');
     if(!d.by){const el=view.querySelector('#qBy');if(el){el.style.borderColor='var(--red)';el.focus();try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}return toast('Choose who assisted this customer first')}
     if(!opts.length)return toast('Add at least one item');
     if(opts.some(x=>x.lines.some(l=>!(+l.price>0))))return toast('Every line needs a price');
     if(opts.some(x=>x.mode==='delivery'&&(!d.area||!d.address.trim())))return toast('JOY delivery needs the address and area');
+    const needAppr=opts.filter(x=>!qtDiscInfo(x).ok);
+    if(needAppr.length){const x=needAppr[0],di=qtDiscInfo(x);
+      requestApproval(`Discount of ${rm(di.given)} is above the allowed ${rm(di.cap)} (list total ${rm(di.listTot)}) for ${d.name.trim()||'this customer'}.`,who=>{needAppr.forEach(o=>{const i=qtDiscInfo(o);o.apprDisc={by:who,amt:i.given,at:stamp()}});doSave(after)});return}
     const now=Date.now(),by=(STAFF.find(p=>p.code===d.by)||{}).name||'';
     const prev=d.savedNo&&S.quotes.find(x=>x.no===d.savedNo);
     if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. Sales team must go to the counter to revise it');
@@ -2698,7 +2736,7 @@ function qtPreview(q,sel){
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelectorAll('[data-qps]').forEach(b=>b.onclick=()=>qtPreview(q,b.dataset.qps==='all'?'all':+b.dataset.qps));
     r.querySelector('#qpSend').onclick=()=>{if(sel==='all'){qtSendPick(q);return}qtSend(q,sel)};
-    r.querySelector('#qpPrint').onclick=()=>toast('In the live Workboard this prints the A4 quotation PDF');
+    r.querySelector('#qpPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
     send.onclick=()=>{q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
       setTimeout(()=>{q.wa={status:'sent',at:stamp(),to:q.cust.phone};const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);
@@ -2739,7 +2777,7 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
   r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#qpClose').onclick=closeModal;
     r.querySelectorAll('[data-qps]').forEach(b=>b.onclick=()=>qtPreview(q,b.dataset.qps==='all'?'all':+b.dataset.qps));
     r.querySelector('#qpSend').onclick=()=>{if(sel==='all'){qtSendPick(q);return}qtSend(q,sel)};
-    r.querySelector('#qpPrint').onclick=()=>{try{window.print()}catch(e){toast('Printing is blocked in this viewer. In the live Workboard this prints the quotation PDF')}}});
+    r.querySelector('#qpPrint').onclick=()=>printModal()});
 }
 
 
@@ -2759,9 +2797,14 @@ function qtSendPick(q){
   r=>{r.querySelector('#qspX').onclick=closeModal;r.querySelectorAll('[data-qsp]').forEach(b=>b.onclick=()=>qtSend(q,+b.dataset.qsp))});
 }
 // Send the customer's chosen option to the counter so the cashier can key it into Dynamod
-function qtSend(q,i){if(Date.now()>q.validUntil){toast(q.no+' has expired. Copy it to a new quotation first');return}
+function qtSend(q,i){const o=q.opts[i];
+  if(o&&qtOver(o).length&&!(q.preorder&&q.preorder.opt===i&&q.preorder.sig===qtOverSig(o))){
+    const txt=qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
+    return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
+  qtSendGo(q,i)}
+function qtSendGo(q,i){if(Date.now()>q.validUntil){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
-  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=S.qtTicket=(S.qtTicket||0)+1}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead');giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=S.qtTicket=(S.qtTicket||0)+1}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -2861,10 +2904,10 @@ function qtWireRows(root){
   root.querySelectorAll('[data-qv]').forEach(b=>b.onclick=()=>qtPreview(S.quotes.find(q=>q.no===b.dataset.qv)));
   root.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qs);qtCounter(q,q.sent.opt)});
   root.querySelectorAll('[data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
+  root.querySelectorAll('[data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
   root.querySelectorAll('[data-qg]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qg);if(q)giftModal(q,q.sent.opt)});
   root.querySelectorAll('[data-qst]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qst),to=b.dataset.to;
-    const go=()=>{q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now being processed'))};
-    if(to==='paid')confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(q.opts[q.sent.opt].snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>','Mark as paid',go);else go()});
+    qtStageChange(q,to)});
   bindDateFields(root,(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, arranged':': delivery date cleared, needed'))});
 }
 function renderOrders(){
@@ -2894,12 +2937,34 @@ function renderOrders(){
 }
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
+function qtStageChange(q,to){
+  const go=()=>{q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
+  if(to!=='paid'){go();return}
+  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':''),'Mark as paid',go);
+  if(qtOver(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
+    requestApproval('PRE-ORDER at payment: '+qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
+  else pay();
+}
+// Undo a wrong Paid: back to Processing, stock and free-appliance points returned, who/why logged
+function qtUndoPaid(q){
+  const pre=q.redeem&&q.redeem.items.some(it=>it.pre&&it.status!=='Pre-ordered');
+  if(pre){openModal(`<h2>Can't undo ${esc(q.no)} yet</h2><div class="note red">A free-appliance pre-order for this order has already moved on (ordered / arrived / collected). Reset it in <b>Gift Redemption List</b> first, or ask Sheikh Azrul.</div><div class="actions"><button class="btn primary" id="uOk">OK</button></div>`,r=>r.querySelector('#uOk').onclick=closeModal);return}
+  openModal(`<h2>Undo Paid · ${esc(q.no)}</h2><p class="muted" style="margin:0 0 10px">Use this only if Paid was pressed by mistake. The order goes back to <b>Processing</b>, warehouse stock and free-appliance points are returned. You can then mark it Paid again.</p>
+    <div class="field"><label for="uRm">Why? *</label><textarea id="uRm" placeholder="e.g. pressed Paid on the wrong order"></textarea></div>
+    <div id="uErr" class="note red" hidden>Write a short reason.</div>
+    <div class="actions"><button class="btn" id="uNo">Cancel</button><button class="btn danger" id="uGo">Undo Paid</button></div>`,
+  r=>{r.querySelector('#uNo').onclick=closeModal;r.querySelector('#uGo').onclick=()=>{const rm0=r.querySelector('#uRm').value.trim();if(!rm0){r.querySelector('#uErr').hidden=false;return}
+    if(q.whApplied){const o=q.opts[q.sent.opt];o.lines.forEach(l=>{const w=whById(l.code);if(!w)return;S.whUsed[w.id]=Math.max(0,(S.whUsed[w.id]||0)-(+l.qty||0))});S.whLog=(S.whLog||[]).filter(e=>e.no!==q.no);q.whApplied=false}
+    q.redeem=null;q.stage='processing';q.stageAt=stamp();
+    (q.undoLog=q.undoLog||[]).push({at:stamp(),by:(SYNC.me&&SYNC.me.email)||'',remark:rm0});
+    closeModal();render();toast(q.no+' is back to Processing. Paid undone')}});
+}
 function qtStatusTd(x){
   if(!x.sent)return '<td><span class="muted">Not at counter</span></td>';
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
-  const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:'';
-  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
+  const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
+  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
   if(!x.sent)return '<td><span class="muted">—</span></td>';
@@ -2941,11 +3006,11 @@ function renderQuotes(){
     view.querySelectorAll('#lBody [data-qv]').forEach(b=>b.onclick=()=>qtPreview(S.quotes.find(q=>q.no===b.dataset.qv)));
     view.querySelectorAll('#lBody [data-qs]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qs);qtCounter(q,q.sent.opt)});
     view.querySelectorAll('#lBody [data-qst]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qst),to=b.dataset.to;
-      const go=()=>{q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
-      if(to==='paid')confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(q.opts[q.sent.opt].snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>','Mark as paid',go);else go()});
+      qtStageChange(q,to)});
     bindDateFields(view.querySelector('#lBody'),(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, Complete':': delivery date cleared, Pending'))});
     view.querySelectorAll('#lBody [data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
-    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:'',opts:JSON.parse(JSON.stringify(q.opts))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
+    view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
+    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:'',opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined}))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
   };
   view.querySelector('#lQ').addEventListener('input',e=>{ui.ql.q=e.target.value;const r=qtMatches();view.querySelector('#lBody').innerHTML=qtRowsHTML(r);view.querySelector('#lCount').textContent=`${r.length} of ${all.length} quotations`;wire()});
   view.querySelector('#lS').onchange=e=>{ui.ql.status=e.target.value;render()};
