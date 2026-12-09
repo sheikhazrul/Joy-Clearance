@@ -2957,7 +2957,7 @@ function qtUndoPaid(q){
     <div id="uErr" class="note red" hidden>Write a short reason.</div>
     <div class="actions"><button class="btn" id="uNo">Cancel</button><button class="btn danger" id="uGo">Undo Paid</button></div>`,
   r=>{r.querySelector('#uNo').onclick=closeModal;r.querySelector('#uGo').onclick=()=>{const rm0=r.querySelector('#uRm').value.trim();if(!rm0){r.querySelector('#uErr').hidden=false;return}
-    requestApproval('Undo Paid on '+q.no+' ('+q.cust.name+'). Reason: '+rm0,who=>doUndo(rm0,who),()=>{closeModal()},APPROVERS)};
+    requestApproval('Undo Paid on '+q.no+' ('+q.cust.name+'). Reason: '+rm0,who=>doUndo(rm0,who),()=>{closeModal()},REFUND_APPROVERS)};
   const doUndo=(rm0,who)=>{
     if(q.whApplied){const o=q.opts[q.sent.opt];o.lines.forEach(l=>{const w=whById(l.code);if(!w)return;S.whUsed[w.id]=Math.max(0,(S.whUsed[w.id]||0)-(+l.qty||0))});S.whLog=(S.whLog||[]).filter(e=>e.no!==q.no);q.whApplied=false}
     q.redeem=null;q.stage='processing';q.stageAt=stamp();
