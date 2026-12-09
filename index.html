@@ -2611,9 +2611,12 @@ function renderQuote(){
   $$('[data-pick]').forEach(b=>b.onclick=()=>add(opt(b),b.dataset.pick,+b.dataset.oi));
   $$('[data-qbrowse]').forEach(b=>b.onclick=()=>{const i=+b.dataset.qbrowse;d.browse=d.browse===i?false:i;render()});
   if($('#qBq'))$('#qBq').addEventListener('input',e=>{d.bq=e.target.value;const pos=e.target.selectionStart;render();const el=view.querySelector('#qBq');el.focus();el.setSelectionRange(pos,pos)});
-  $$('[data-lf]').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),l=o.lines[+inp.dataset.i],k=inp.dataset.lf;l[k]=Math.max(k==='qty'?1:0,+e.target.value||0);o.delivCharge='';render()}));
+  // Ask for the manager PIN the moment a discount goes above the allowed limit (not only at Save). Cancel puts the old value back.
+  const guardDisc=(o,undo)=>{const di=qtDiscInfo(o);if(di.ok){render();return}
+    requestApproval(`Discount of ${rm(di.given)} is above the allowed ${rm(di.cap)} (list total ${rm(di.listTot)}).`,who=>{o.apprDisc={by:who,amt:qtDiscInfo(o).given,at:stamp()};render();toast('Discount approved by '+who)},()=>{undo();closeModal();render()})};
+  $$('[data-lf]').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),l=o.lines[+inp.dataset.i],k=inp.dataset.lf,old=l[k];l[k]=Math.max(k==='qty'?1:0,+e.target.value||0);o.delivCharge='';guardDisc(o,()=>{l[k]=old})}));
   $$('[data-qdel]').forEach(b=>b.onclick=()=>{const o=opt(b);o.lines.splice(+b.dataset.qdel,1);o.delivCharge='';render()});
-  $$('.qDisc').forEach(inp=>inp.addEventListener('change',e=>{opt(inp).disc=+e.target.value||0;render()}));
+  $$('.qDisc').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),old=o.disc;o.disc=+e.target.value||0;guardDisc(o,()=>{o.disc=old})}));
   $$('[data-mode]').forEach(b=>b.onclick=()=>{opt(b).mode=b.dataset.mode;render()});
   $$('.qArea').forEach(s=>s.onchange=e=>{d.area=e.target.value;d.opts.forEach(x=>x.delivCharge='');render()});
   $$('.qExp').forEach(c=>c.onchange=e=>{const o=opt(c);o.express=e.target.checked;o.delivCharge='';render()});
