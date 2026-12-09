@@ -2957,10 +2957,13 @@ function qtUndoPaid(q){
     <div id="uErr" class="note red" hidden>Write a short reason.</div>
     <div class="actions"><button class="btn" id="uNo">Cancel</button><button class="btn danger" id="uGo">Undo Paid</button></div>`,
   r=>{r.querySelector('#uNo').onclick=closeModal;r.querySelector('#uGo').onclick=()=>{const rm0=r.querySelector('#uRm').value.trim();if(!rm0){r.querySelector('#uErr').hidden=false;return}
+    requestApproval('Undo Paid on '+q.no+' ('+q.cust.name+'). Reason: '+rm0,who=>doUndo(rm0,who),()=>{closeModal()},APPROVERS)};
+  const doUndo=(rm0,who)=>{
     if(q.whApplied){const o=q.opts[q.sent.opt];o.lines.forEach(l=>{const w=whById(l.code);if(!w)return;S.whUsed[w.id]=Math.max(0,(S.whUsed[w.id]||0)-(+l.qty||0))});S.whLog=(S.whLog||[]).filter(e=>e.no!==q.no);q.whApplied=false}
     q.redeem=null;q.stage='processing';q.stageAt=stamp();
-    (q.undoLog=q.undoLog||[]).push({at:stamp(),by:(SYNC.me&&SYNC.me.email)||'',remark:rm0});
-    closeModal();render();toast(q.no+' is back to Processing. Paid undone')}});
+    (q.undoLog=q.undoLog||[]).push({at:stamp(),by:(SYNC.me&&SYNC.me.email)||'',approvedBy:who,remark:rm0});
+    closeModal();render();toast(q.no+' is back to Processing. Paid undone, approved by '+who)};
+  });
 }
 function qtStatusTd(x){
   if(!x.sent)return '<td><span class="muted">Not at counter</span></td>';
