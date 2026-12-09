@@ -2345,17 +2345,18 @@ function waText(s){
 async function makeReceiptPdf(s){
   if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
   const host=document.createElement('div');
-  host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff';
+  host.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
   host.innerHTML=receiptHTML(s);
   document.body.appendChild(host);
+  const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);
   try{
     const blob=await html2pdf().set({margin:8,filename:'JOY_Clearance_Receipt_'+s.no+'.pdf',image:{type:'jpeg',quality:0.92},
-      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
       pagebreak:{mode:['avoid-all']}}).from(host.firstElementChild).outputPdf('blob');
     const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
     for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
     return btoa(bin);
-  }finally{host.remove()}
+  }finally{host.remove();window.scrollTo(sx,sy)}
 }
 // Real send through the edge function send-whatsapp (Respond.io, template joy_clearance_receipt).
 async function sendReceiptWa(s,force){
