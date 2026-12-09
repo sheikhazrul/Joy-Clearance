@@ -625,6 +625,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -2335,12 +2336,44 @@ function waCollection(s){
 }
 // Names are stored in CAPITALS for Dynamod; the WhatsApp greeting uses normal case (AISYAH BT ALI → Aisyah bt Ali)
 function niceName(n){return String(n||'').toLowerCase().replace(/(^|[\s\-'/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Bin|Binti|Bt|Bte|A\/L|A\/P)\b/g,w=>w.toLowerCase())}
+function waAmount(s){return (+s.total).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+// Text of the approved template joy_clearance_receipt ({{1}} name, {{2}} receipt no., {{3}} amount, {{4}} collection)
 function waText(s){
-  return `Hi ${niceName(s.cust.name)}, thank you for shopping at the JOY Bangsar Clearance! Your receipt ${s.no} for RM${(+s.total).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})} is attached.\n\nCollection: ${waCollection(s)}\n\nClearance items are sold as-is: no refund, no exchange, no warranty. For delivery questions, just reply to this chat.`;
+  return `Hi ${niceName(s.cust.name)}, thank you for shopping at the Joy Clearance Sale!\nYour receipt is attached.\n\nReceipt No.: ${s.no}\nPurchase Amount: RM${waAmount(s)}\nCollection: ${waCollection(s)}\n\nPlease note that clearance items are sold as-is, with no refunds, exchanges, or warranty. For delivery questions, just reply to this chat.`;
+}
+// Builds the receipt PDF in the browser (same layout as the on-screen receipt) and returns it as base64.
+async function makeReceiptPdf(s){
+  if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff';
+  host.innerHTML=receiptHTML(s);
+  document.body.appendChild(host);
+  try{
+    const blob=await html2pdf().set({margin:8,filename:'JOY_Clearance_Receipt_'+s.no+'.pdf',image:{type:'jpeg',quality:0.92},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:['avoid-all']}}).from(host.firstElementChild).outputPdf('blob');
+    const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
+    for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    return btoa(bin);
+  }finally{host.remove()}
+}
+// Real send through the edge function send-whatsapp (Respond.io, template joy_clearance_receipt).
+async function sendReceiptWa(s,force){
+  const pdf=await makeReceiptPdf(s);
+  const {data,error}=await SB.functions.invoke('send-whatsapp',{body:{receipt_no:s.no,phone:s.cust.phone,name:niceName(s.cust.name),
+    amount:+s.total,collection:waCollection(s),pdf_base64:pdf,force:!!force}});
+  if(error){
+    let msg=error.message||'Could not reach the server';
+    try{const j=await error.context.json();if(j&&j.error)msg=j.error+(j.alreadySent?' (already sent)':'')}catch(e){}
+    const e=new Error(msg);e.already=/already sent/i.test(msg);throw e;
+  }
+  if(!data||!data.ok)throw new Error((data&&data.error)||'WhatsApp was not sent');
+  return data;
 }
 function waStatusPill(s){
   if(!s.wa)return '<span class="pill p-grey">WhatsApp not sent</span>';
   if(s.wa.status==='sending')return '<span class="pill p-amber">WhatsApp sending…</span>';
+  if(s.wa.status==='failed')return `<span class="pill p-red">WhatsApp failed: ${esc(s.wa.error||'')}</span>`;
   return `<span class="pill p-green">✓ WhatsApp sent ${esc(s.wa.at)}</span>`;
 }
 function condLabel(c){return c==='NOS'?'NOS':c==='QC DEFECT'?'QC defect':c==='EX-DISPLAY'?'Ex-display':c||''}
@@ -2421,7 +2454,7 @@ function showReceipt(s,justDone){
       <div class="rc-t" style="margin-bottom:6px">WHATSAPP RECEIPT → ${esc(s.cust.phone)}</div>
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(s)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${s.wa&&s.wa.status==='sending'?'disabled':''}>${s.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
-      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Mockup only: nothing is really sent.</div>
+      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Test mode: only the test number receives it.</div>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
         <div class="hint" style="margin-top:6px">Customer scans → WhatsApp opens to JOY CS with <b>"${esc(qrText)}"</b> ready. When they press Send, the system replies with the PDF.</div>
@@ -2434,9 +2467,21 @@ function showReceipt(s,justDone){
     r.querySelector('#rClose').onclick=closeModal;
     r.querySelector('#rPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
-    if(send)send.onclick=()=>{s.wa={status:'sending',at:stamp(),to:s.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(s);send.disabled=true;
-      setTimeout(()=>{s.wa={status:'sent',at:stamp(),to:s.cust.phone};const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(s);
-        const b=document.querySelector('#waSend');if(b){b.disabled=false;b.textContent='Resend WhatsApp'}toast('WhatsApp receipt sent to '+s.cust.phone);if(ui.view!=='counter')render();},900)};
+    if(send)send.onclick=async()=>{
+      const again=!!(s.wa&&s.wa.status==='sent');
+      s.wa={status:'sending',at:stamp(),to:s.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(s);send.disabled=true;
+      try{
+        await sendReceiptWa(s,again);
+        s.wa={status:'sent',at:stamp(),to:s.cust.phone};
+        toast('WhatsApp receipt sent to '+s.cust.phone);
+      }catch(e){
+        s.wa=e.already?{status:'sent',at:stamp(),to:s.cust.phone}:{status:'failed',at:stamp(),to:s.cust.phone,error:e.message};
+        toast(e.already?'This receipt was already sent to that number':'WhatsApp not sent: '+e.message);
+      }
+      const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(s);
+      const bn=document.querySelector('#waSend');if(bn){bn.disabled=false;bn.textContent=s.wa.status==='sent'?'Resend WhatsApp':'Send WhatsApp'}
+      if(ui.view!=='counter')render();
+    };
     const qb=r.querySelector('#waQr');
     if(qb)qb.onclick=()=>{const box=r.querySelector('#qrBox');box.hidden=!box.hidden;
       if(!box.hidden&&!r.querySelector('#qrImg').innerHTML){
