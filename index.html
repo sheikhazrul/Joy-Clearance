@@ -546,6 +546,8 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   .kpi .val{font-size:26px}
 }
 </style>
+<link rel="stylesheet" href="joy-ui.css">
+<script src="joy-appearance.js"></script>
 </head>
 <body>
 <div class="app">
@@ -3406,14 +3408,17 @@ async function pullRemote(){
 }
 setInterval(()=>{if(SYNC.remote&&!busy())pullRemote()},1500);
 function loginScreen(msg){
-  const el=document.createElement('div');el.id='loginGate';
-  el.style.cssText='position:fixed;inset:0;z-index:9999;background:#f3eee4;display:flex;align-items:center;justify-content:center;padding:20px';
-  el.innerHTML=`<form class="card" style="width:100%;max-width:360px"><h2 style="font-size:20px">Joy Clearance Workboard</h2>
-    <p class="muted" style="margin:0 0 14px">Trial version · sign in with your JOY email</p>
-    <div class="field"><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="lgP">Password</label><input id="lgP" type="password" autocomplete="current-password" required></div>
-    <div id="lgErr" class="note red" ${msg?'':'hidden'}>${esc(msg||'')}</div>
-    <button class="btn primary big" type="submit" style="margin-top:8px">Sign in</button></form>`;
+  const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
+  el.style.cssText='position:fixed;inset:0;z-index:9999';
+  const logo=(document.querySelector('.joylogo')||{}).src||'';
+  el.innerHTML=`<form class="joy-login-card">${logo?`<img class="joy-login-logo" src="${logo}" alt="JOY">`:''}<span class="joy-login-badge">Clearance · Bangsar</span>
+    <h1>Hi Joy Team!</h1>
+    <p class="joy-login-app">Joy Clearance Workboard</p>
+    <p class="joy-login-sub">17–20 Dec 2026 · Trial · sign in with your JOY email</p>
+    <div class="joy-login-fields"><div><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
+    <div><label for="lgP">Password</label><input id="lgP" type="password" autocomplete="current-password" required></div>
+    <div id="lgErr" class="joy-login-err" ${msg?'':'hidden'}>${esc(msg||'')}</div>
+    <button type="submit">Sign in</button></div></form>`;
   document.body.appendChild(el);
   el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button');b.disabled=true;b.textContent='Signing in…';
     const {error}=await SB.auth.signInWithPassword({email:el.querySelector('#lgE').value.trim(),password:el.querySelector('#lgP').value});
