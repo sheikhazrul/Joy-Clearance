@@ -1912,6 +1912,39 @@ function saleErrors(){
     const left=s.qty-soldQty(s.id)-before;if(h.qty>left)errs.push(`${s.item}: only ${Math.max(0,left)} left (sold or held by another queue).`)});
   return {c,sale,errs};
 }
+// The stock check, the receipt number and the sale go to the database in one save. The database refuses
+// it if anyone saved in between, and the check then runs again, so two counters cannot sell the same piece.
+async function commitSale(){
+  const tx=uid()+uid(); let sent=false,fails=0;
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let i=0;i<30;i++){
+    if(!await syncNow()){
+      if(!sent)return {};
+      // The save went out but no reply came back: find out before saying anything
+      blocker('Waiting for internet to check the sale. Keep this page open.');await pause(2000);i--;continue;
+    }
+    const done=S.sales.find(x=>x.tx===tx);if(done)return {rec:done};
+    if(fails>=3)return {};   // we can read but not save, and the sale is confirmed not there
+    const {c,sale,errs}=saleErrors();if(errs.length)return {errs};
+    const n=Math.max(S.seq||1,1);
+    const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
+    const rec={no:'CLR-'+String(n).padStart(4,'0'),tx,day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
+      lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
+      mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
+    rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
+    // Build the new shared record on a copy, so this screen changes only once the database has accepted it
+    const mine=S,next=JSON.parse(snapOf(S));next.day=S.day;next.counter=S.counter;
+    S=next;
+    try{S.seq=n+1;S.sales.push(rec);upsertCustomer(cust,'Clearance sale');S.holds=S.holds.filter(h=>h.queue!==c.queue)}finally{S=mine}
+    const data=JSON.parse(snapOf(next));
+    sent=true;
+    let res;try{res=await SB.rpc('save_clearance_state',{p_id:SYNC.id,p_version:SYNC.version,p_data:data})}catch(e){res={error:e}}
+    if(res.error){fails++;await pause(1000);continue}
+    if(res.data>0){if(mergeRemote({version:res.data,data}))SYNC.remote=true;return {rec:S.sales.find(x=>x.tx===tx)||rec}}
+    sent=false; await pause(Math.random()*400);
+  }
+  return {};
+}
 async function completeSale(){
   if(SYNC.busy)return;
   ui.counter.err='';
@@ -1921,20 +1954,11 @@ async function completeSale(){
   SYNC.busy=true;blocker('Saving the sale…');
   try{
     if(!await syncNow())return fail([NO_NET]);
-    const again=saleErrors();c=again.c;const sale=again.sale;
-    if(again.errs.length)return fail(again.errs);
-    let n;try{n=await nextNo('receipt',S.seq-1)}catch(e){return fail([NO_NET])}
-  const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
-  const rec={no:'CLR-'+String(n).padStart(4,'0'),day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
-    lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
-    mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
-  rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
-  S.seq=Math.max(S.seq,n+1); S.sales.push(rec); upsertCustomer(cust,'Clearance sale');
-  S.holds=S.holds.filter(h=>h.queue!==c.queue);
-  ui.counter=freshUI().counter;
-  // The receipt is shown only after the database has the sale
-    while(!await saveNow()){blocker('Waiting for internet to save '+rec.no+'. Keep this page open.');await new Promise(r=>setTimeout(r,2000))}
-    render(); showReceipt(rec,true);
+    const r=await commitSale();
+    if(r.errs)return fail(r.errs);
+    if(!r.rec)return fail([NO_NET]);
+    // The receipt is shown only after the database has the sale
+    ui.counter=freshUI().counter; render(); showReceipt(r.rec,true);
   }finally{SYNC.busy=false;blocker('')}
 }
 
