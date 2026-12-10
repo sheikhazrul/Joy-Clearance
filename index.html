@@ -2809,7 +2809,7 @@ function qtDocHTML(q,sel){
       +(s.disc?line('Extra discount','− '+rm(s.disc)):'')+(del?line('Delivery',s.free?'FREE':rm(s.charge)):'')+line('Total',rm(s.total),'jd-grand')+(s.save?`<div class="jd-save">You save ${rm(s.save)}</div>`:'');
     const end=jdEnd({forLabel:'Quotation for',cust:c,mid,tot,help:jdContacts(code,q.no),
       terms:['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']});
-    const meta=[['Quotation no.',q.no],['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)]];
+    const meta=[['Quotation no.',q.no],['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)],['Assisted by',q.by||'—']];
     if(q.opts.length>1)meta.push(['Option',(i+1)+' of '+q.opts.length]);
     return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',rows,end,meta});
   }).join('');
