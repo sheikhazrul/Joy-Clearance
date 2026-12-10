@@ -1630,10 +1630,10 @@ function cartSale(){
   const eligible=zone===1||zone===2;
   const autoFree=!!zone&&eligible&&!c.express&&clearanceNet+showroomAmt>=FREE_DELIVERY_MIN;
   const {suggested,breakdown}=delivQuote(lines,zone,c.express);
-  const normal=+c.delivCharge>0?+c.delivCharge:suggested;
+  const normal=Math.max(+c.delivCharge||0,suggested);
   const waived=!!zone&&!autoFree&&freeApproved(c.freeDel,normal);
   const free=autoFree||waived;
-  const charge=free?0:(c.delivCharge!==''?(+c.delivCharge||0):suggested);
+  const charge=free?0:normal;
   base.deliv={date:'',charge,suggested,breakdown,zone,area:c.area,express:c.express,eligible,showroomInv,showroomAmt,free,normal,waived:waived?{by:c.freeDel.by,amt:normal,at:c.freeDel.at}:null,combinedValue:clearanceNet+showroomAmt};
   return base;
 }
@@ -1720,9 +1720,9 @@ function renderCounter(){
 
         </div>
         ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="cExp" ${c.express?'checked':''}><span><b>Express delivery (within 1 week)</b> · Zone ${d.zone}: RM${ZONES[d.zone].express}</span></label>`:''}
-        ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:200px"><label for="cDChg">Delivery charge (RM) *</label><input id="cDChg" type="number" min="0" step="1" value="${esc(c.delivCharge!==''?c.delivCharge:d.suggested)}"></div>
+        ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:200px"><label for="cDChg">Delivery charge (RM) *</label><input id="cDChg" type="number" min="${d.suggested}" step="1" value="${d.normal}"></div>
           <div class="field"><span class="flabel">Dynamod Stock ID</span><span class="mono" style="padding-top:10px">${c.express?DELIV_STOCK.express:ZONES[d.zone].stock}</span></div></div>
-          <div class="hint" style="margin:-4px 0 10px">${c.express?`Express Zone ${d.zone}: RM${d.suggested} flat.`:d.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(d.breakdown)}${c.delivCharge!==''&&+c.delivCharge!==d.suggested?` <b>Changed from RM${d.suggested}.</b>`:''}</div>`:''}
+          <div class="hint" style="margin:-4px 0 10px">${c.express?`Express Zone ${d.zone}: RM${d.suggested} flat.`:d.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(d.breakdown)}${d.normal>d.suggested?` <b>Changed from RM${d.suggested}.</b>`:''}</div>`:''}
         ${note}
         ${d.zone&&(!d.free||d.waived)?freeDelHTML(c.freeDel,d.normal,!!d.waived,'id="cFree"','id="cFreeX"'):''}
         <div class="hint" style="margin-top:8px">📅 No delivery date here. Send the customer to the <b>delivery counter</b>: Fadhil slots in the date by area and keys it into <b>Items sold</b>.</div>`;})():''}
@@ -1768,13 +1768,14 @@ function renderCounter(){
   const keep=(sel,key,tf)=>{const el=$(sel);if(el)el.addEventListener('input',e=>{c[key]=tf?tf(e.target.value):e.target.value})};
   const loadQ=()=>{let v=$('#cQ').value.trim();
     if(/[a-z]/i.test(v)){const r=cFind(v);if(r.length===1)v=r[0].phone;else{toast(r.length?'Pick the customer from the list below':'No customer found. Key in the queue no. or phone');return}}
-    c.sp='';c.spSet=false;c.err='';c.freeDel=null;
+    c.sp='';c.spSet=false;c.err='';
     // A phone number typed here finds today's QR registration and uses its queue number
     const digits=cleanPhone(v);
     if(digits.length>=9){const r=regByPhone(digits);
       if(r){v=String(r.no)}
       else{const cu=S.customers[digits];toast(cu?`${cu.name} didn't register a queue number today. Key in a queue no.; their details will fill in from the phone.`:'No registration today for that phone. Key in a queue no.');
         if(cu){c.phone=digits;c.name=cu.name;c.email=cu.email||'';c.address=cu.address||'';c.area=cu.area||''}render();return}}
+    if(v!==c.queue){c.extraDisc=0;c.approvals=[];c.freeDel=null;c.delivCharge=''}
     c.queue=v;
     const reg=c.queue&&regByNo(c.queue);
     if(reg){c.phone=reg.phone;c.name=reg.name;c.email=reg.email;c.address=reg.address;c.area=reg.area}
@@ -1818,7 +1819,7 @@ function renderCounter(){
   keep('#cPDate','pickDate'); keep('#cTrans','transporter');
   bindDateFields(view,(k,iso)=>{if(k==='later')c.pickDate=iso});
   if($('#cSAmt'))$('#cSAmt').addEventListener('change',e=>{c.showroomAmt=e.target.value;render()});
-  if($('#cDChg'))$('#cDChg').addEventListener('change',e=>{c.delivCharge=e.target.value;render()});
+  if($('#cDChg'))$('#cDChg').addEventListener('change',e=>{const min=sale.deliv.suggested,v=e.target.value;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));c.delivCharge=+v>min?v:'';render()});
   if($('#cArea'))$('#cArea').onchange=e=>{c.area=e.target.value;c.delivCharge='';render()};
   if($('#cFree'))$('#cFree').onclick=()=>askFreeDelivery('queue '+(c.queue||'—'),sale.deliv.normal,a=>{c.freeDel=a;render()});
   if($('#cFreeX'))$('#cFreeX').onclick=()=>{c.freeDel=null;render()};
@@ -2352,8 +2353,8 @@ function chargeDeliveryLater(s){
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
     const autoFree=!!zone&&(zone===1||zone===2)&&!st.express&&net>=FREE_DELIVERY_MIN;
     const q=delivQuote(s.lines,zone,st.express);
-    const normal=+st.charge>0?+st.charge:q.suggested, waived=!!zone&&!autoFree&&freeApproved(st.freeDel,normal), free=autoFree||waived;
-    return {zone,free,normal,waived:waived?st.freeDel:null,...q,charge:free?0:(st.charge!==''?+st.charge||0:q.suggested)}};
+    const normal=Math.max(+st.charge||0,q.suggested), waived=!!zone&&!autoFree&&freeApproved(st.freeDel,normal), free=autoFree||waived;
+    return {zone,free,normal,waived:waived?st.freeDel:null,...q,charge:free?0:normal}};
   const draw=()=>{const d=calc();
     openModal(`<h2>Charge delivery · ${s.no}</h2>
       <p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)} didn't buy inside, so this becomes a normal delivery and the charge is collected now.</p>
@@ -2364,7 +2365,7 @@ function chargeDeliveryLater(s){
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="xExp" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
       ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.normal,!!d.waived,'id="xFree"','id="xFreeX"'):''}
       ${d.zone&&d.free&&!d.waived?`<div class="note green">Free delivery: Zone ${d.zone}, clearance total ${rm(net)} is RM2,500 or more. Nothing to collect.</div>`:''}
-      ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:160px"><label for="xChg">Charge (RM) *</label><input id="xChg" type="number" min="0" step="1" value="${esc(st.charge!==''?st.charge:d.suggested)}"></div>
+      ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:160px"><label for="xChg">Charge (RM) *</label><input id="xChg" type="number" min="${d.suggested}" step="1" value="${d.normal}"></div>
         <div class="field"><label for="xMeth">Paid by</label><select id="xMeth">${PAY_METHODS.map(m=>`<option ${m===st.method?'selected':''}>${m}</option>`).join('')}</select></div>
         <div class="field"><label for="xRef">Reference</label><input id="xRef" type="text" value="${esc(st.ref)}" placeholder="optional"></div></div>
         <div class="hint" style="margin-top:-4px">${d.zone===3?'Zone 3: RM349 flat.':st.express?'Express flat rate.':esc(d.breakdown)}</div>`:''}
@@ -2374,7 +2375,8 @@ function chargeDeliveryLater(s){
       g('#xAddr').oninput=e=>st.addr=e.target.value;
       g('#xArea').onchange=e=>{st.area=e.target.value;st.charge='';draw()};
       if(g('#xExp'))g('#xExp').onchange=e=>{st.express=e.target.checked;st.charge='';draw()};
-      if(g('#xChg'))g('#xChg').oninput=e=>{st.charge=e.target.value;g('#xGo').textContent='Collect '+rm(+st.charge||0)+' & update receipt'};
+      if(g('#xChg')){g('#xChg').oninput=e=>{st.charge=e.target.value;g('#xGo').textContent='Collect '+rm(calc().charge)+' & update receipt'};
+        g('#xChg').onchange=e=>{const min=calc().suggested;if(e.target.value!==''&&+e.target.value<min)toast(LOW_DELIVERY_MSG(min));e.target.value=calc().normal}}
       if(g('#xFree'))g('#xFree').onclick=()=>{const d=calc();requestApproval(`Free delivery for ${s.no}. Delivery charge of ${rm(d.normal)} will not be collected.`,who=>{st.freeDel={by:who,amt:d.normal,at:stamp()};draw()},draw)};
       if(g('#xFreeX'))g('#xFreeX').onclick=()=>{st.freeDel=null;draw()};
       if(g('#xMeth'))g('#xMeth').onchange=e=>st.method=e.target.value;
@@ -2605,6 +2607,7 @@ function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
   return (appr?`<div class="note">${esc(appr.by)} approved free delivery up to ${rm(appr.amt)}. The charge is now ${rm(charge)}, so ask for approval again.</div>`:'')
     +`<div style="margin:0 0 10px"><button type="button" class="btn small" ${addAttr}>Free delivery (needs approval)</button></div>`;
 }
+const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
 function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
@@ -2627,8 +2630,8 @@ function qtCalc(o,d){
   const a=d.area?AREAS.find(x=>x[0]===d.area):null,zone=o.mode==='delivery'&&a?a[1]:0;
   const eligible=zone===1||zone===2,autoFree=!!zone&&eligible&&!o.express&&net>=FREE_DELIVERY_MIN;
   const {suggested,breakdown}=zone?qtDelivQuote(o.lines,zone,o.express):{suggested:0,breakdown:''};
-  // A typed charge of 0 does not make delivery free; that needs the approval button
-  const normal=+o.delivCharge>0?+o.delivCharge:suggested;
+  // The charge can be raised but never lowered; only the approval button makes it free
+  const normal=Math.max(+o.delivCharge||0,suggested);
   const waived=!!zone&&!autoFree&&freeApproved(o.freeDel,normal),free=autoFree||waived;
   const charge=!zone||free?0:normal;
   return {sub,disc,net,rrp,save,pct:rrp?Math.round(save/rrp*100):0,zone,eligible,free,waived:waived?{...o.freeDel}:null,normal,suggested,breakdown,charge,total:net+charge};
@@ -2663,8 +2666,8 @@ function renderQuote(){
     ${o.mode==='delivery'?`<div class='row'><div class='field'><label>Delivery area *</label><select class='qArea'><option value=''>— select —</option>
         ${[1,2,3].map(z=>`<optgroup label='Zone ${z} · RM${ZONES[z].rate} · ${ZONES[z].lead}'>${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===d.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div></div>
       ${t.zone?`<label class='check' style='padding:8px 10px'><input type='checkbox' class='qExp' data-oi='${i}' ${o.express?'checked':''}><span><b>Express delivery (within 1 week)</b> · Zone ${t.zone}: RM${ZONES[t.zone].express}</span></label>`:''}
-      ${t.zone&&!t.free?`<div class='row'><div class='field' style='max-width:200px'><label>Delivery charge (RM)</label><input type='number' class='qDChg' data-oi='${i}' min='0' step='1' value='${esc(o.delivCharge!==''?o.delivCharge:t.suggested)}'></div></div>
-        <div class='hint' style='margin:-4px 0 10px'>${o.express?'Express Zone '+t.zone+': RM'+t.suggested+' flat.':t.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(t.breakdown)}${o.delivCharge!==''&&+o.delivCharge!==t.suggested?` <b>Changed from RM${t.suggested}.</b>`:''}</div>`:''}
+      ${t.zone&&!t.free?`<div class='row'><div class='field' style='max-width:200px'><label>Delivery charge (RM)</label><input type='number' class='qDChg' data-oi='${i}' min='${t.suggested}' step='1' value='${t.normal}'></div></div>
+        <div class='hint' style='margin:-4px 0 10px'>${o.express?'Express Zone '+t.zone+': RM'+t.suggested+' flat.':t.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(t.breakdown)}${t.normal>t.suggested?` <b>Changed from RM${t.suggested}.</b>`:''}</div>`:''}
       ${t.zone&&(!t.free||t.waived)?freeDelHTML(o.freeDel,t.normal,!!t.waived,`data-qfree='${i}'`,`data-qfreex='${i}'`):''}
       ${!t.zone?`<div class='note blue'>Pick the delivery area to get the zone and charge.</div>`
         :t.waived?''
@@ -2766,7 +2769,7 @@ function renderQuote(){
   $$('[data-mode]').forEach(b=>b.onclick=()=>{opt(b).mode=b.dataset.mode;render()});
   $$('.qArea').forEach(s=>s.onchange=e=>{d.area=e.target.value;d.opts.forEach(x=>x.delivCharge='');render()});
   $$('.qExp').forEach(c=>c.onchange=e=>{const o=opt(c);o.express=e.target.checked;o.delivCharge='';render()});
-  $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{const v=e.target.value;if(v!==''&&!(+v>0)){opt(inp).delivCharge='';toast('To make delivery free, press Free delivery (needs approval)')}else opt(inp).delivCharge=v;render()}));
+  $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),v=e.target.value,min=qtCalc(o,d).suggested;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));o.delivCharge=+v>min?v:'';render()}));
   $$('[data-qfree]').forEach(b=>b.onclick=()=>{const o=d.opts[+b.dataset.qfree];askFreeDelivery('Quotation '+(+b.dataset.qfree+1)+(d.name.trim()?' · '+d.name.trim():''),qtCalc(o,d).normal,a=>{o.freeDel=a;render()})});
   $$('[data-qfreex]').forEach(b=>b.onclick=()=>{d.opts[+b.dataset.qfreex].freeDel=null;render()});
   $('#qtClear').onclick=()=>{ui.qt=qtNew();render()};
