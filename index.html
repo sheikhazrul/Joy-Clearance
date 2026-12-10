@@ -3827,6 +3827,15 @@ async function pullRemote(){
   if(snapOf(S)!==SYNC.last)scheduleSave();
   showRemote();
 }
+// Wait a few seconds so one download covers several changes (random, so phones don't all ask at once).
+// A phone with the screen off waits: it catches up when it is opened again.
+function pullSoon(){
+  if(SYNC.pullTimer)return;
+  SYNC.pullTimer=setTimeout(()=>{SYNC.pullTimer=null;
+    if(document.hidden||!(SYNC.seen>SYNC.version))return;
+    if(SYNC.running)return pullSoon();
+    pullRemote()},3000+Math.random()*2000);
+}
 // Redraw with other people's changes, but never while someone is typing or a window is open
 let pressing=false; // never redraw between finger down and click
 window.addEventListener('pointerdown',()=>pressing=true,true);['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,()=>setTimeout(()=>pressing=false,50),true));
@@ -3862,7 +3871,7 @@ async function afterLogin(){
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
   try{const {data:cl}=await SB.from('clearance_contacts').select('code,whatsapp');CONTACTS=Object.fromEntries((cl||[]).map(x=>[x.code,x]))}catch(e){}
   SYNC.ready=true;render();
-  SB.channel('clearance').on('postgres_changes',{event:'UPDATE',schema:'public',table:'clearance_state',filter:'id=eq.'+SYNC.id},p=>{if(p.new&&p.new.version>SYNC.version)pullRemote()}).subscribe();
+  SB.channel('clearance').on('postgres_changes',{event:'*',schema:'public',table:'clearance_signal',filter:'id=eq.'+SYNC.id},p=>{if(p.new&&p.new.version>SYNC.version){SYNC.seen=p.new.version;pullSoon()}}).subscribe();
 }
 async function startSync(){
   document.getElementById('outBtn').onclick=async()=>{await SB.auth.signOut();location.reload()};
