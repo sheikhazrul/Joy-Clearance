@@ -157,6 +157,72 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 .modal h2{font-size:17px;font-weight:800;margin-bottom:12px}
 .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 
+/* ===== receipt + quotation document (A4 pages) ===== */
+.modal{min-width:0}
+.jd-wrap{width:100%;min-width:0;overflow:hidden}
+.jd{width:794px;margin:0 auto}
+.jd-page{width:794px;height:1121px;position:relative;overflow:hidden;background:#fff;color:#221e17;font:11.5px/1.45 "DM Sans",sans-serif;text-align:left;letter-spacing:0}
+.jd-page div{box-sizing:border-box}
+.jd-page b{font-weight:700}
+.jd-page:not(:last-child){margin-bottom:1.5px}
+.jd-sun{position:absolute;width:430px;height:430px;border-radius:50%;background:#f7b916;left:-95px;top:-262px}
+.jd-cont .jd-sun{top:-340px}
+.jd-title{position:absolute;left:40px;top:34px;width:300px}
+.jd-h1{font:700 34px/1.05 "Poppins",sans-serif;text-transform:uppercase}
+.jd-ref{font:600 15px/1.4 "Poppins",sans-serif;margin-top:5px}
+.jd-cont .jd-title{top:20px}.jd-cont .jd-h1{font-size:22px}.jd-cont .jd-ref{font-size:12px;margin-top:2px}
+.jd-flag{display:inline-block;margin-top:6px;background:#b3261e;color:#fff;border-radius:99px;padding:3px 12px;font-weight:700}
+.jd-brand{position:absolute;right:40px;top:28px;display:flex;gap:11px;align-items:center}
+.jd-brand img{width:46px;height:46px}
+.jd-brand b{display:block;font:600 14px/1.25 "Poppins",sans-serif}
+.jd-dim{color:#6f685b;font-size:10.5px}
+.jd-addr{position:absolute;right:40px;top:80px;text-align:right;color:#6f685b;font-size:10.5px}
+.jd-body{position:absolute;left:40px;right:40px;top:172px}
+.jd-cont .jd-body{top:112px}
+.jd-sec{padding-top:12px}.jd-sec:first-child{padding-top:0}
+.jd-sh{display:flex;align-items:center;gap:8px;padding-bottom:6px}
+.jd-sh i{width:20px;height:20px;border-radius:50%;background:#f7b916;font:700 11px/20px "Poppins",sans-serif;text-align:center;font-style:normal;flex:none}
+.jd-sh b{font:600 13px/1.4 "Poppins",sans-serif}
+.jd-sh span{margin-left:auto;font-size:10.5px;color:#6f685b}
+.jd-two{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+.jd-card{border:1px solid #e8e2d5;background:#faf7f0;border-radius:10px;padding:8px 14px}
+.jd-kv{display:grid;grid-template-columns:72px 1fr;row-gap:2px;font-size:12px}
+.jd-kv span{color:#6f685b}.jd-kv b{overflow-wrap:anywhere}
+.jd-page table.jd-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;font-size:12px;background:none}
+.jd-page .jd-table th{position:static;background:#221e17;color:#fff;font:600 9.5px "Poppins",sans-serif;text-transform:uppercase;letter-spacing:0;text-align:left;padding:6px 8px;border:0;white-space:nowrap}
+.jd-page .jd-table th:first-child{border-radius:7px 0 0 7px}.jd-page .jd-table th:last-child{border-radius:0 7px 7px 0}
+.jd-page .jd-table td{padding:5px 8px;border:0;border-bottom:1px solid #e8e2d5;vertical-align:top;overflow-wrap:anywhere;background:none;line-height:1.35}
+.jd-page .jd-table .c{text-align:center}.jd-page .jd-table .r{text-align:right}
+.jd-strike{text-decoration:line-through;color:#8b857a}
+.jd-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.jd-opt{border:1px solid #e8e2d5;border-radius:10px;padding:7px 12px;color:#8b857a}
+.jd-opt b{display:block}
+.jd-opt.on{border:2px solid #f7b916;background:#fff8e4;color:#221e17}
+.jd-price{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:stretch}
+.jd-lines>div{display:flex;justify-content:space-between;gap:10px;padding:2px}
+.jd-total{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#f7b916;border-radius:10px;padding:9px 14px}
+.jd-total small{font:600 11px "Poppins",sans-serif;text-transform:uppercase}
+.jd-total b{font:700 24px/1.3 "Poppins",sans-serif;white-space:nowrap}
+.jd-total span{font-weight:700;font-size:11px}
+.jd-gift{border:2px solid #f7b916;background:#fffbea;border-radius:12px;margin-top:12px;overflow:hidden}
+.jd-gift-h{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#221e17;color:#fff;padding:7px 14px}
+.jd-gift-h b{font:700 14px/1.35 "Poppins",sans-serif;color:#f7b916;text-transform:uppercase}
+.jd-gift-h span{font-weight:700;font-size:11px;white-space:nowrap}
+.jd-gift-b{padding:8px 14px 9px}
+.jd-free{display:flex;align-items:center;gap:8px;font:600 13px/1.4 "Poppins",sans-serif;padding:2px 0}
+.jd-free i{background:#f7b916;border-radius:5px;padding:0 7px;font:700 10px/17px "Poppins",sans-serif;font-style:normal;flex:none}
+.jd-terms{margin-top:10px;color:#57513f;font-size:10px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.jd-help{position:absolute;left:40px;right:40px;bottom:28px;background:#fff;border:1px solid #e8e2d5;border-radius:14px;padding:8px 14px 9px}
+.jd-help-t{font:600 11.5px "Poppins",sans-serif;margin-bottom:6px}
+.jd-cols{display:flex}
+.jd-c{flex:1;display:flex;gap:9px;align-items:center;padding-right:6px}
+.jd-c+.jd-c{border-left:1px solid #e8e2d5;padding-left:12px}
+.jd-c img{width:62px;height:62px;flex:none;image-rendering:pixelated}
+.jd-num{font:700 12px "Poppins",sans-serif;white-space:nowrap}
+.jd-ft{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:9.5px;color:#8b857a}
+#printHost{display:none}
+@media print{body.pm>*:not(#printHost){display:none!important}body.pm #printHost,body.pm #printHost *{visibility:visible!important}body.pm #printHost{display:block}#printHost .jd{zoom:1!important;margin:0}#printHost .jd-page{break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printHost .jd:last-child .jd-page:last-child{break-after:auto}}
+
 /* receipt */
 .rc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;font-size:12.5px;font-family:"Poppins","DM Sans",sans-serif}
 .rc .muted{color:var(--muted)}
@@ -803,7 +869,7 @@ function freshState(){
 }
 function freshUI(){
   return {view:ui?ui.view:'dash', floor:{sp:'CL',queue:'',q:'',found:null,qty:1},
-    counter:{queue:'',sp:'',q:'',phone:'',name:'',email:'',address:'',mode:'carry',delivDate:'',delivCharge:'',combineInv:'',showroomAmt:'',area:'',express:false,pickDate:'',transporter:'',
+    counter:{queue:'',sp:'',q:'',phone:'',name:'',email:'',address:'',mode:'carry',delivDate:'',delivCharge:'',combineInv:'',showroomAmt:'',area:'',express:false,freeDel:null,pickDate:'',transporter:'',
       payments:[{method:'DuitNow QR',amt:'',ref:''}],extraDisc:0,approvals:[],photo:false,terms:false,err:'',browse:true,bq:''},
     stockQ:'', stockCond:'', exportDay:'all', rq:'', rStatus:'', opsMode:'', opsStatus:'open', opsQ:'', ql:{q:'',status:''}, ol:{q:'',status:''}, cQ:'', cMode:'', cStatus:'',
     qf:{step:'form',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
@@ -824,11 +890,18 @@ function avail(id){const s=stockById(id);return s? s.qty-soldQty(s.id)-heldQty(s
 function staffName(c){const s=STAFF.find(x=>x.code===c);return s?s.name:c}
 // Price is frozen on the receipt at sale time (l.cp / l.rrp), so later stock-list edits never change old receipts
 function unitPrice(l){if(l.price!=null)return l.price;if(l.cp!=null)return l.cp;const s=stockById(l.id);return s?s.cp:0}
-function freezeLines(lines){return lines.map(l=>{const s=stockById(l.id);return {...l,cp:s?s.cp:0,rrp:s?s.rrp:0,item:s?s.item:l.id}})}
+function freezeLines(lines){return lines.map(l=>{const s=stockById(l.id);return {...l,cp:s?s.cp:0,rrp:s?s.rrp:0,item:s?s.item:l.id,...(todayOnly(s)?{now:true}:{})}})}
 function lineCP(l){return unitPrice(l)*l.qty}
 function saleSub(sale){return sum(sale.lines.map(lineCP))}
 function saleTotal(sale){return saleSub(sale)-(+sale.extraDisc||0)+(sale.mode!=='carry'&&sale.deliv?(+sale.deliv.charge||0):0)}
-function limitPill(s){return s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer</span>':''}
+// The RM12 promo item is never delivered or kept: self pick-up or own transport, on the day it is bought. Other items on the bill are not affected.
+const todayOnly=s=>!!s&&+s.cp===12;
+const isNowId=id=>todayOnly(stockById(id));
+const AWAY_MODES=['delivery','combine','later'];
+const awayMixed=s=>AWAY_MODES.includes(s.mode)&&s.lines.some(l=>l.now);
+// The sale as it applies to one line: a today-only item is collected today even when the rest of the bill is delivered or kept
+function effSale(s,l){if(!l||!l.now)return s;const m=s.mode==='transport'&&s.pickDate===DAYS[s.day].d?'transport':'carry';return m===s.mode?s:{...s,mode:m}}
+function limitPill(s){return (s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer</span>':'')+(todayOnly(s)?' <span class="pill p-amber">Take today · no delivery</span>':'')}
 function heldForQueue(id,queue){return sum(S.holds.filter(h=>h.id===id&&h.queue===queue).map(h=>h.qty))}
 function boughtByPhone(id,phone){return sum(S.sales.filter(s=>s.cust.phone===phone).flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
 function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -852,7 +925,11 @@ function openModal(html,onMount){
   const f=root.querySelector('input,select,button.primary');if(f)f.focus();
 }
 // Print = Save as PDF: prints only the open window. In the print box, choose "Save as PDF".
-function printModal(){document.body.classList.add('pm');const done=()=>document.body.classList.remove('pm');window.addEventListener('afterprint',done,{once:true});setTimeout(done,60000);
+function printModal(){document.body.classList.add('pm');
+  const docs=[...document.querySelectorAll('#modalRoot .jd')];let host,pg;
+  if(docs.length){host=document.createElement('div');host.id='printHost';docs.forEach(d=>host.appendChild(d.cloneNode(true)));document.body.appendChild(host);
+    pg=document.createElement('style');pg.textContent='@page{size:A4;margin:0}';document.head.appendChild(pg)}
+  const done=()=>{document.body.classList.remove('pm');if(host)host.remove();if(pg)pg.remove()};window.addEventListener('afterprint',done,{once:true});setTimeout(done,60000);
   try{window.print()}catch(e){done();toast('Printing is blocked in this viewer. Open the site in Chrome and try again')}}
 function closeModal(){document.getElementById('modalRoot').innerHTML=''}
 
@@ -1028,14 +1105,14 @@ function renderDash(){
       <h2>End-of-day check · combine receipts without a showroom invoice ${un.length?`<span class="pill p-red">${un.length} to settle</span>`:'<span class="pill p-green">All settled</span>'}</h2>
       <p class="muted" style="margin:0 0 8px">These customers chose "Combine with showroom order", so no delivery was charged here. Before closing the day, each one must be <b>linked</b> to their showroom invoice, or, if they didn't buy inside, <b>charged delivery</b>.</p>
       ${un.length?`<div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Customer</th><th>Assisted</th><th>Items</th><th class="num">Clearance total</th><th></th></tr></thead><tbody>
-      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp}</td>
+      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td>
         <td>${s.lines.map(l=>{const st=stockById(l.id);return esc(st?st.item:l.id)+' ×'+l.qty}).join('<br>')}</td><td class="num">${rm(s.total)}</td>
         <td style="white-space:nowrap"><button class="btn small" data-link="${s.no}">Link invoice</button> <button class="btn small primary" data-chg="${s.no}">Charge delivery</button></td></tr>`).join('')}
       </tbody></table></div>`:''}
     </div>`})()}
   <div class="card" style="margin-top:14px"><h2>Receipts</h2>
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Counter</th><th>Customer</th><th>Assisted</th><th>Collection</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
+    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
     </tbody></table></div></div>`;
   const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{myProfile=meSel.value;render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
@@ -1049,8 +1126,9 @@ function renderDash(){
       s.combineInv=v;if(s.deliv)s.deliv.showroomInv=v;closeModal();render();toast(s.no+' linked to '+v)}});});
   view.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chargeDeliveryLater(S.sales.find(x=>x.no===b.dataset.chg)));
 }
-function modeLabel(s){
-  if(s.mode==='delivery')return '<span class="pill p-blue">Delivery '+(s.deliv&&s.deliv.date?esc(fmtD(s.deliv.date)):'· date TBC')+'</span>';
+function modeLabel(s){return modeLabelMain(s)+(!s.void&&awayMixed(s)?'<br><span class="muted" style="font-size:11px">RM12 item: take today</span>':'')}
+function modeLabelMain(s){
+  if(s.mode==='delivery')return '<span class="pill p-blue">Delivery '+(s.deliv&&s.deliv.date?esc(fmtD(s.deliv.date)):'· date TBC')+'</span>'+(s.deliv&&s.deliv.waived?'<br><span class="muted" style="font-size:11px">Free delivery by '+esc(s.deliv.waived.by)+'</span>':'');
   if(s.mode==='combine'&&s.void)return '<span class="pill p-grey">Combine</span>';
   if(s.mode==='combine')return s.combineInv?'<span class="pill p-amber">With '+esc(s.combineInv)+'</span>':`<span class="pill p-red">Showroom inv. not linked</span> <button class="linkbtn" data-link="${s.no}">Link</button>`;
   if(s.mode==='transport')return '<span class="pill p-grey">Own transport '+esc(fmtD(s.pickDate))+'</span>';
@@ -1059,7 +1137,7 @@ function modeLabel(s){
 }
 // Own transport: pick-up only during the 4 event days
 const TRANSPORT_DATES = DAYS.map(d=>d.d);
-function transportDateSelect(id,val){return `<select id="${id}"><option value="">— select —</option>${DAYS.map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
+function transportDateSelect(id,val,only){return `<select id="${id}"><option value="">— select —</option>${DAYS.filter(d=>!only||d.d===only).map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
 function fmtD(d){if(!d)return '';const [y,m,dd]=d.split('-');return dd+'/'+m+(y!=='2026'?'/'+y:'')}
 
 /* ===== Item fulfilment status (operations) ===== */
@@ -1070,10 +1148,10 @@ const FLOW = {
   delivery:['To schedule (delivery counter)','Scheduled','Delivered'],
   combine:['To schedule (with showroom order)','Scheduled','Delivered']};
 const MODE_NAME = {carry:'1 · Self pick-up today',transport:'2 · Own transport',delivery:'3 · JOY delivery',combine:'3b · JOY delivery + showroom order',later:'4 · Pick up later (Bangsar)'};
-function lineStatus(s,l){const f=FLOW[s.mode];return (l.status&&f.includes(l.status))?l.status:f[0]}
-function isDone(s,l){const f=FLOW[s.mode];return lineStatus(s,l)===f[f.length-1]}
+function lineStatus(s,l){s=effSale(s,l);const f=FLOW[s.mode];return (l.status&&f.includes(l.status))?l.status:f[0]}
+function isDone(s,l){s=effSale(s,l);const f=FLOW[s.mode];return lineStatus(s,l)===f[f.length-1]}
 function dueDate(s){return s.mode==='carry'?DAYS[s.day].d:(s.mode==='delivery'||s.mode==='combine')?(s.deliv&&s.deliv.date)||'':s.pickDate||''}
-function isOverdue(s,l){if(isDone(s,l))return false;const today=DAYS[S.day].d,d=dueDate(s);
+function isOverdue(s,l){s=effSale(s,l);if(isDone(s,l))return false;const today=DAYS[S.day].d,d=dueDate(s);
   if(s.mode==='carry')return d<today;  // self pick-up not taken by end of its day
   return !!d&&d<today}
 
@@ -1309,14 +1387,14 @@ function upsertCustomer(d,source){
   next.createdAt=cur.createdAt||stamp(); next.updatedAt=stamp();
   S.customers[ph]=next;
 }
-// Edit a customer's details (same modal for the Clearance list and the Showroom list). Keyed by phone; fixes the customer record, queue entries and receipts together.
-function editCust(ph0){
+// Edit a customer's details (Clearance list, Showroom list and counter sheet). Keyed by phone; fixes the customer record, queue entries, receipts and quotations together.
+function editCust(ph0,after){
   const key=cleanPhone(ph0);
-  const c={...(S.customers[key]||S.queue.find(q=>cleanPhone(q.phone)===key)||(S.sales.find(s=>cleanPhone(s.cust.phone)===key)||{}).cust||{phone:key})};
+  const c={...(S.customers[key]||S.queue.find(q=>cleanPhone(q.phone)===key)||(S.sales.find(s=>cleanPhone(s.cust.phone)===key)||{}).cust||((S.quotes||[]).find(x=>cleanPhone(x.cust.phone)===key)||{}).cust||{phone:key})};
   const areas=AREAS.map(a=>a[0]);if(c.area&&!areas.includes(c.area))areas.push(c.area);
   const showSr=!!c.showroom||(c.sources||[]).includes('Showroom QR');
   openModal(`<h2>Edit customer details</h2>
-    <p class="muted" style="margin:0 0 10px">Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry and receipts.</p>
+    <p class="muted" style="margin:0 0 10px">Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry, receipts and quotations.</p>
     <div class="field"><label for="ecN">Name</label><input id="ecN" type="text" value="${esc(c.name||'')}"></div>
     <div class="field"><label for="ecP">Phone</label><input id="ecP" type="tel" value="${esc(c.phone||key)}"></div>
     <div class="field"><label for="ecE">Email</label><input id="ecE" type="text" value="${esc(c.email||'')}"></div>
@@ -1326,7 +1404,7 @@ function editCust(ph0){
     <div class="note red" id="ecErr" hidden style="margin-top:8px"></div>
     <div class="actions"><button class="btn" id="ecNo">Cancel</button><button class="btn primary" id="ecYes">Save changes</button></div>`,
   r=>{const g=s=>r.querySelector(s);
-    g('#ecNo').onclick=closeModal;
+    g('#ecNo').onclick=()=>{closeModal();if(after)after()};
     g('#ecYes').onclick=()=>{
       const name=g('#ecN').value.trim().toUpperCase(),np=cleanPhone(g('#ecP').value),email=g('#ecE').value.trim().toLowerCase(),address=g('#ecAd').value.trim(),area=g('#ecAr').value,showroom=g('#ecS')?g('#ecS').value:c.showroom;
       const err=m=>{const e=g('#ecErr');e.textContent=m;e.hidden=false};
@@ -1337,7 +1415,9 @@ function editCust(ph0){
       S.customers[np]={...base,name,phone:np,email,address,area,showroom,updatedAt:stamp()};
       S.queue.filter(q=>cleanPhone(q.phone)===key).forEach(q=>Object.assign(q,{name,phone:np,email,address,area}));
       S.sales.filter(s=>cleanPhone(s.cust.phone)===key).forEach(s=>Object.assign(s.cust,{name,phone:np,email,address}));
-      closeModal();render();toast('Customer details updated');
+      (S.quotes||[]).filter(x=>cleanPhone(x.cust.phone)===key).forEach(x=>Object.assign(x.cust,{name,phone:np,email,address,area}));
+      if(ui.qt&&cleanPhone(ui.qt.phone||'')===key)Object.assign(ui.qt,{name,phone:np,email,address,area});
+      closeModal();render();toast('Customer details updated');if(after)after();
     };
   });
 }
@@ -1561,6 +1641,9 @@ function tickTimers(){
 
 /* ================= COUNTER ================= */
 function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
+const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
+// A bill with only today-only items cannot be delivered or kept, and own transport must collect today
+function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
 function cartSale(){
   const c=ui.counter;
   const lines=cartHolds().map(h=>({id:h.id,qty:h.qty}));
@@ -1569,24 +1652,30 @@ function cartSale(){
   if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:c.combineInv&&c.combineInv!=='INVBS'?c.combineInv:'',date:''};return base;}
   const showroomInv=c.mode==='combine'?c.combineInv:'';
   const showroomAmt=c.mode==='combine'?(+c.showroomAmt||0):0;
-  const clearanceNet=saleSub(base)-(+c.extraDisc||0);
+  const away=lines.filter(l=>!isNowId(l.id));   // today-only items are not delivered
+  const clearanceNet=saleSub({lines:away})-(+c.extraDisc||0);
   const zone=c.area?AREAS.find(a=>a[0]===c.area)[1]:0;
   const eligible=zone===1||zone===2;
-  const free=!!zone&&eligible&&!c.express&&clearanceNet+showroomAmt>=FREE_DELIVERY_MIN;
-  const {suggested,breakdown}=delivQuote(lines,zone,c.express);
-  const charge=free?0:(c.delivCharge!==''?(+c.delivCharge||0):suggested);
-  base.deliv={date:'',charge,suggested,breakdown,zone,area:c.area,express:c.express,eligible,showroomInv,showroomAmt,free,combinedValue:clearanceNet+showroomAmt};
+  const autoFree=!!zone&&eligible&&!c.express&&clearanceNet+showroomAmt>=FREE_DELIVERY_MIN;
+  const {suggested,breakdown}=delivQuote(away,zone,c.express);
+  const normal=Math.max(+c.delivCharge||0,suggested);
+  const waived=!!zone&&!autoFree&&freeApproved(c.freeDel,normal);
+  const free=autoFree||waived;
+  const charge=free?0:normal;
+  base.deliv={date:'',charge,suggested,breakdown,zone,area:c.area,express:c.express,eligible,showroomInv,showroomAmt,free,normal,waived:waived?{by:c.freeDel.by,amt:normal,at:c.freeDel.at}:null,combinedValue:clearanceNet+showroomAmt};
   return base;
 }
 function renderCounter(){
   const c=ui.counter;
   const holds=cartHolds();
+  fixCartMode();
+  const allNow=cartAllNow(), anyNow=holds.some(h=>isNowId(h.id)), off=allNow?'disabled':'';
   const sale=cartSale();
   const sub=saleSub(sale), total=saleTotal(sale);
   const paid=sum(c.payments.map(p=>p.amt));
   const diff=+(total-paid).toFixed(2);
-  const spFromHolds=[...new Set(holds.map(h=>h.sp))];
-  if(!c.sp && spFromHolds.length) c.sp=spFromHolds[0];
+  const spFromHolds=[...new Set(holds.map(h=>h.sp).filter(Boolean))];
+  if(!c.sp && !c.spSet && spFromHolds.length) c.sp=spFromHolds[0];
   const rrpTotal=sum(sale.lines.map(l=>{const s=stockById(l.id);return s?s.rrp*l.qty:0}));
 
   view.innerHTML=`
@@ -1597,7 +1686,7 @@ function renderCounter(){
       <div class="row">
         <div class="field" style="min-width:240px;flex:1"><label for="cQ">Queue no., phone or name</label><input id="cQ" type="text" value="${esc(c.queue)}" placeholder="e.g. 17, 012-345 6789 or Tan" autocomplete="off"></div>
         <button class="btn dark" id="cLoad" style="margin-bottom:10px">Start / load</button>
-        <div class="field"><label for="cSp">Assisted by</label><select id="cSp"><option value="">— select —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
+        <div class="field"><label for="cSp">Assisted by (optional)</label><select id="cSp"><option value="">— none —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
@@ -1638,10 +1727,11 @@ function renderCounter(){
       <div class="seg" role="group" aria-label="Collection">
         <button type="button" data-mode="carry" aria-pressed="${c.mode==='carry'}">1 · Self pick-up<br><span class="muted" style="font-weight:400">take today</span></button>
         <button type="button" data-mode="transport" aria-pressed="${c.mode==='transport'}">2 · Own transport<br><span class="muted" style="font-weight:400">customer arranges</span></button>
-        <button type="button" data-mode="delivery" aria-pressed="${c.mode==='delivery'}">3 · JOY delivery<br><span class="muted" style="font-weight:400">address + charge</span></button>
-        <button type="button" data-mode="combine" aria-pressed="${c.mode==='combine'}">3b · JOY delivery<br><span class="muted" style="font-weight:400">with showroom order</span></button>
-        <button type="button" data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">keep at Bangsar</span></button>
+        <button type="button" ${off} data-mode="delivery" aria-pressed="${c.mode==='delivery'}">3 · JOY delivery<br><span class="muted" style="font-weight:400">address + charge</span></button>
+        <button type="button" ${off} data-mode="combine" aria-pressed="${c.mode==='combine'}">3b · JOY delivery<br><span class="muted" style="font-weight:400">with showroom order</span></button>
+        <button type="button" ${off} data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">keep at Bangsar</span></button>
       </div>
+      ${allNow?'<div class="note" style="margin-top:8px"><b>RM12 item only:</b> no delivery and no pick-up later. Self pick-up or own transport, <b>today</b>.</div>':anyNow?'<div class="note" style="margin-top:8px"><b>The RM12 item is taken today</b> (self or own transport). Delivery or pick-up later is for the other items only.</div>':''}
       <div style="margin-top:10px">
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
         <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
@@ -1649,6 +1739,7 @@ function renderCounter(){
       ${c.mode==='delivery'?(()=>{const d=sale.deliv, what=c.mode==='combine'?'clearance + showroom order':'clearance total';
         let note='';
         if(!d.zone) note='<div class="note blue">Pick the delivery area to get the zone and charge.</div>';
+        else if(d.waived) note='';
         else if(d.free) note=`<div class="note green">Free delivery: Zone ${d.zone}, ${what} is ${rm(d.combinedValue)} (RM2,500 or more).</div>`;
         else if(!d.eligible) note=`<div class="note">Zone 3 is always charged. Free delivery is for Zone 1 &amp; 2 only.</div>`;
         else if(c.express) note=`<div class="note">Express delivery is always charged (no free delivery).</div>`;
@@ -1660,13 +1751,14 @@ function renderCounter(){
 
         </div>
         ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="cExp" ${c.express?'checked':''}><span><b>Express delivery (within 1 week)</b> · Zone ${d.zone}: RM${ZONES[d.zone].express}</span></label>`:''}
-        ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:200px"><label for="cDChg">Delivery charge (RM) *</label><input id="cDChg" type="number" min="0" step="1" value="${esc(c.delivCharge!==''?c.delivCharge:d.suggested)}"></div>
+        ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:200px"><label for="cDChg">Delivery charge (RM) *</label><input id="cDChg" type="number" min="${d.suggested}" step="1" value="${d.normal}"></div>
           <div class="field"><span class="flabel">Dynamod Stock ID</span><span class="mono" style="padding-top:10px">${c.express?DELIV_STOCK.express:ZONES[d.zone].stock}</span></div></div>
-          <div class="hint" style="margin:-4px 0 10px">${c.express?`Express Zone ${d.zone}: RM${d.suggested} flat.`:d.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(d.breakdown)}${c.delivCharge!==''&&+c.delivCharge!==d.suggested?` <b>Changed from RM${d.suggested}.</b>`:''}</div>`:''}
+          <div class="hint" style="margin:-4px 0 10px">${c.express?`Express Zone ${d.zone}: RM${d.suggested} flat.`:d.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(d.breakdown)}${d.normal>d.suggested?` <b>Changed from RM${d.suggested}.</b>`:''}</div>`:''}
         ${note}
+        ${d.zone&&(!d.free||d.waived)?freeDelHTML(c.freeDel,d.normal,!!d.waived,'id="cFree"','id="cFreeX"'):''}
         <div class="hint" style="margin-top:8px">📅 No delivery date here. Send the customer to the <b>delivery counter</b>: Fadhil slots in the date by area and keys it into <b>Items sold</b>.</div>`;})():''}
       ${c.mode==='carry'?'<div class="hint muted">Customer takes the item(s) today. Address not needed.</div>':''}
-      ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate)}</div>
+      ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate,allNow?DAYS[S.day].d:'')}</div>
         <div class="field"><label for="cTrans">Lorry / driver name &amp; phone</label><input id="cTrans" type="text" value="${esc(c.transporter)}" placeholder="optional, e.g. Ali 012-3456789"></div></div>
         <div class="hint muted">Customer's own transport collects from the tent / Bangsar. No delivery charge.</div>`:''}
       ${c.mode==='later'?`<div class="field" style="max-width:200px"><label>Pick-up date * (22/12/2026 onwards)</label>${dateFieldHTML('later',c.pickDate)}</div>
@@ -1707,13 +1799,14 @@ function renderCounter(){
   const keep=(sel,key,tf)=>{const el=$(sel);if(el)el.addEventListener('input',e=>{c[key]=tf?tf(e.target.value):e.target.value})};
   const loadQ=()=>{let v=$('#cQ').value.trim();
     if(/[a-z]/i.test(v)){const r=cFind(v);if(r.length===1)v=r[0].phone;else{toast(r.length?'Pick the customer from the list below':'No customer found. Key in the queue no. or phone');return}}
-    c.sp='';c.err='';
+    c.sp='';c.spSet=false;c.err='';
     // A phone number typed here finds today's QR registration and uses its queue number
     const digits=cleanPhone(v);
     if(digits.length>=9){const r=regByPhone(digits);
       if(r){v=String(r.no)}
       else{const cu=S.customers[digits];toast(cu?`${cu.name} didn't register a queue number today. Key in a queue no.; their details will fill in from the phone.`:'No registration today for that phone. Key in a queue no.');
         if(cu){c.phone=digits;c.name=cu.name;c.email=cu.email||'';c.address=cu.address||'';c.area=cu.area||''}render();return}}
+    if(v!==c.queue){c.extraDisc=0;c.approvals=[];c.freeDel=null;c.delivCharge=''}
     c.queue=v;
     const reg=c.queue&&regByNo(c.queue);
     if(reg){c.phone=reg.phone;c.name=reg.name;c.email=reg.email;c.address=reg.address;c.area=reg.area}
@@ -1730,7 +1823,7 @@ function renderCounter(){
   $('#cQ').addEventListener('input',cShowRes);
   $('#cLoad').onclick=loadQ;
   $('#cQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=cFind($('#cQ').value);if(r.length===1){$('#cQ').value=r[0].phone}loadQ()}});
-  $('#cSp').onchange=e=>{c.sp=e.target.value};
+  $('#cSp').onchange=e=>{c.sp=e.target.value;c.spSet=true};
   const add=(codeArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();const s=stockById(code);
     if(!c.queue){toast('Key in the queue no. (or phone) first');$('#cQ').focus();return}
     if(!s){toast('Article not found');return}
@@ -1757,8 +1850,10 @@ function renderCounter(){
   keep('#cPDate','pickDate'); keep('#cTrans','transporter');
   bindDateFields(view,(k,iso)=>{if(k==='later')c.pickDate=iso});
   if($('#cSAmt'))$('#cSAmt').addEventListener('change',e=>{c.showroomAmt=e.target.value;render()});
-  if($('#cDChg'))$('#cDChg').addEventListener('change',e=>{c.delivCharge=e.target.value;render()});
+  if($('#cDChg'))$('#cDChg').addEventListener('change',e=>{const min=sale.deliv.suggested,v=e.target.value;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));c.delivCharge=+v>min?v:'';render()});
   if($('#cArea'))$('#cArea').onchange=e=>{c.area=e.target.value;c.delivCharge='';render()};
+  if($('#cFree'))$('#cFree').onclick=()=>askFreeDelivery('queue '+(c.queue||'—'),sale.deliv.normal,a=>{c.freeDel=a;render()});
+  if($('#cFreeX'))$('#cFreeX').onclick=()=>{c.freeDel=null;render()};
   if($('#cExp'))$('#cExp').onchange=e=>{c.express=e.target.checked;c.delivCharge='';render()};
   view.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{c.mode=b.dataset.mode;render()});
   view.querySelectorAll('[data-pm]').forEach(el=>el.onchange=e=>{c.payments[+el.dataset.pm].method=e.target.value});
@@ -1774,11 +1869,11 @@ function renderCounter(){
   c.err=''; // the error list shows once; the next change clears it
 }
 function completeSale(){
+  fixCartMode();
   const c=ui.counter; const holds=cartHolds(); const sale=cartSale();
   const total=saleTotal(sale), paid=sum(c.payments.map(p=>p.amt)), diff=+(total-paid).toFixed(2);
   const errs=[];
   if(!holds.length)errs.push('No items in the bill.');
-  if(!c.sp)errs.push('Select who assisted the customer.');
   if(cleanPhone(c.phone).length<9)errs.push('Phone no. is required.');
   if(!c.name.trim())errs.push('Customer name is required.');
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
@@ -1800,7 +1895,7 @@ function completeSale(){
   const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
   const rec={no:'CLR-'+String(S.seq++).padStart(4,'0'),day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
     lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
-    mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.slice(),photo:true,terms:true};
+    mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
   rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
   S.sales.push(rec); upsertCustomer(cust,'Clearance sale');
   S.holds=S.holds.filter(h=>h.queue!==c.queue);
@@ -1811,7 +1906,7 @@ function completeSale(){
 /* ================= ITEMS SOLD · OPERATIONS ================= */
 function opsLines(){
   const out=[];
-  S.sales.forEach(s=>s.lines.forEach((l,i)=>out.push({s,l,i,st:stockById(l.id)})));
+  S.sales.forEach(s=>s.lines.forEach((l,i)=>out.push({s:effSale(s,l),l,i,st:stockById(l.id)})));
   return out;
 }
 // done=false → open list (ui.opsQ/opsMode/opsStatus); done=true → completed list (ui.cQ/cMode/cStatus)
@@ -1876,7 +1971,7 @@ function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=DATE_MIN&&v<=DATE
 function setDeliveryDate(no,val,silent){
   const s=S.sales.find(x=>x.no===no);if(!s||!s.deliv)return;
   s.deliv.date=val;const f=FLOW[s.mode];
-  s.lines.forEach(l=>{const cur=lineStatus(s,l);
+  s.lines.filter(l=>!l.now).forEach(l=>{const cur=lineStatus(s,l);
     if(val&&cur===f[0]){l.status=f[1];l.statusAt=stamp()}
     if(!val&&cur===f[1]){l.status=f[0];l.statusAt=stamp()}});
   if(silent)return;
@@ -1953,11 +2048,11 @@ function renderOps(){
   const wire=()=>{
     bindDateFields(view.querySelector('#oBody'),(no,iso)=>setDeliveryDate(no,iso));
     view.querySelectorAll('#oBody [data-st]').forEach(el=>el.onchange=e=>{const s=S.sales.find(x=>x.no===el.dataset.st.split('|')[0]);
-      if(needsSchedule(s)&&e.target.value!==FLOW[s.mode][0]){toast('Set the delivery date first');render();return}
+      if(needsSchedule(effSale(s,s.lines[+i]))&&e.target.value!==FLOW[effSale(s,s.lines[+i]).mode][0]){toast('Set the delivery date first');render();return}
       setLineStatus(el.dataset.st,e.target.value)});
-    view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[s.mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
+    view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
     view.querySelectorAll('#oBody [data-chcol]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.chcol);editCollection(s,'Operations',()=>{closeModal();render()})});
-    view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[s.mode];setLineStatus(b.dataset.undo,f[f.length-2])});
+    view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[effSale(s,s.lines[+i]).mode];setLineStatus(b.dataset.undo,f[f.length-2])});
   };
   $('#oQ').addEventListener('input',e=>{ui.opsQ=e.target.value;const r=opsFiltered(false);$('#oBody').innerHTML=opsRowsHTML(r);$('#oCount').textContent=`${r.length} item line(s) · ${sum(r.map(x=>x.l.qty))} unit(s)`;wire()});
   $('#dQ').addEventListener('input',e=>{ui.cQ=e.target.value;const r=opsFiltered(true);$('#dBody').innerHTML=doneRowsHTML(r);$('#dCount').textContent=`${r.length} item line(s) · ${sum(r.map(x=>x.l.qty))} unit(s)`;wire()});
@@ -1976,7 +2071,7 @@ function renderOps(){
 }
 function setLineStatus(key,val){
   const [no,i]=key.split('|');const s=S.sales.find(x=>x.no===no);if(!s)return;const l=s.lines[+i];
-  const f=FLOW[s.mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
+  const f=FLOW[effSale(s,l).mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
   if(val===last&&lineStatus(s,l)!==last){
     openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
       <div class="field"><label for="cRm">Remark * (who took it, ID checked, condition)</label><textarea id="cRm" placeholder="e.g. Collected by customer's husband, IC checked, no damage"></textarea></div>
@@ -2016,9 +2111,11 @@ function receiptMatches(){
 // Receipt-level delivery / collection status, rolled up from its items (same data as Items sold · Operations)
 function fulfilState(s){
   if(s.void||!s.lines.length)return {key:'none'};
-  const f=FLOW[s.mode], idx=s.lines.map(l=>f.indexOf(lineStatus(s,l))), done=idx.filter(i=>i===f.length-1).length;
-  const lo=Math.min(...idx), od=s.lines.some(l=>isOverdue(s,l));
-  return {key:done===idx.length?'done':needsSchedule(s)?'schedule':od?'overdue':'open',label:f[lo],done,total:idx.length,last:f[f.length-1]};
+  const main=s.lines.filter(l=>!l.now), pend=l=>!isDone(s,l);
+  const base=main.some(pend)?main.filter(pend):s.lines.some(pend)?s.lines.filter(pend):main.length?main:s.lines;
+  const eff=effSale(s,base[0]), f=FLOW[eff.mode], lo=Math.min(...base.map(l=>f.indexOf(lineStatus(s,l))));
+  const done=s.lines.filter(l=>isDone(s,l)).length, total=s.lines.length, od=s.lines.some(l=>isOverdue(s,l));
+  return {key:done===total?'done':main.length&&needsSchedule(s)?'schedule':od?'overdue':'open',label:f[Math.max(0,lo)],done,total,last:f[f.length-1]};
 }
 function fulfilPill(s){
   const st=fulfilState(s);if(st.key==='none')return '<span class="muted">—</span>';
@@ -2083,7 +2180,7 @@ function renderReceipts(){
 function openReceiptActions(s){
   const paidTxt=s.payments.map(p=>`${esc(p.method)} ${rm(p.amt)}`).join(' · ');
   openModal(`<h2>${s.no} <span class="muted" style="font-weight:400">${esc(s.cust.name)} · ${esc(s.cust.phone)}</span></h2>
-    <div style="margin-bottom:10px">${receiptStatus(s)} <span class="muted">${esc(DAYS[s.day].l)} ${s.time} · ${s.counter} · assisted by ${esc(staffName(s.sp))}</span></div>
+    <div style="margin-bottom:10px">${receiptStatus(s)} <span class="muted">${esc(DAYS[s.day].l)} ${s.time} · ${s.counter}${s.sp?' · assisted by '+esc(staffName(s.sp)):''}</span></div>
     <table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th></tr></thead><tbody>
     ${s.lines.map(l=>{const st=stockById(l.id)||{item:l.id};return `<tr><td class="mono">${esc(l.id)}</td><td>${esc(st.item)}</td><td class="num">${l.qty}</td><td class="num">${rm(unitPrice(l))}</td><td class="num">${rm(lineCP(l))}</td></tr>`}).join('')}
     </tbody></table>
@@ -2109,21 +2206,23 @@ function openReceiptActions(s){
 function balanceOf(s){return +(s.total-s.paid).toFixed(2)}
 function editCollection(s,actor,back){
   const st={mode:s.mode,pickDate:s.pickDate||'',transporter:s.transporter||'',addr:s.cust.address||'',
-    area:s.deliv&&s.deliv.area||'',date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
-  const net=saleSub(s)-(+s.extraDisc||0);
+    area:s.deliv&&s.deliv.area||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
+  const away=s.lines.filter(l=>!l.now), allNow=!away.length&&s.lines.length>0;
+  const net=saleSub(s)-(+s.extraDisc||0), awayNet=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{
     if(st.mode!=='delivery')return {zone:0,charge:0,free:false,breakdown:''};
     const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
-    const free=!!zone&&zone!==3&&!st.express&&net>=FREE_DELIVERY_MIN;
-    const q=delivQuote(s.lines,zone,st.express);
-    return {zone,free,charge:free?0:q.suggested,breakdown:q.breakdown,suggested:q.suggested};
+    const autoFree=!!zone&&zone!==3&&!st.express&&awayNet>=FREE_DELIVERY_MIN;
+    const q=delivQuote(away,zone,st.express);
+    const waived=!!zone&&!autoFree&&freeApproved(st.freeDel,q.suggested), free=autoFree||waived;
+    return {zone,free,waived:waived?st.freeDel:null,charge:free?0:q.suggested,breakdown:q.breakdown,suggested:q.suggested};
   };
   const draw=()=>{const d=calc(), newTotal=+(net+d.charge).toFixed(2), bal=+(newTotal-s.paid).toFixed(2);
     openModal(`<h2>Change collection option · ${s.no}</h2>
     <p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)} · now: <b>${MODE_NAME[s.mode]}</b></p>
-    <div class="seg" role="group" aria-label="Collection">${['carry','transport','delivery','combine','later'].map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Collection">${(allNow?['carry','transport']:['carry','transport','delivery','combine','later']).map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
     <div style="margin-top:10px">
-    ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate)}</div>
+    ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate,allNow?DAYS[s.day].d:'')}</div>
       <div class="field"><label for="eT">Lorry / driver</label><input id="eT" type="text" value="${esc(st.transporter)}"></div></div>`:''}
     ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${dateFieldHTML('elater',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up.</div>`:''}
     ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional now)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
@@ -2131,7 +2230,8 @@ function editCollection(s,actor,back){
       <div class="row"><div class="field"><label for="eZ">Delivery area *</label><select id="eZ"><option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===st.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div>
 </div>
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="eX" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
-      ${d.zone?`<div class="hint">${d.free?`Free delivery (clearance ${rm(net)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)}</div>`:''}`:''}
+      ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.suggested,!!d.waived,'id="eFree"','id="eFreeX"'):''}
+      ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)}</div>`:''}`:''}
     ${st.mode==='carry'?'<div class="hint">Customer takes the item(s) today.</div>':''}
     </div>
     <div class="field" style="margin-top:10px"><label for="eN">Note (why it changed)</label><input id="eN" type="text" value="${esc(st.note)}" placeholder="optional, e.g. customer called, now needs delivery"></div>
@@ -2144,13 +2244,16 @@ function editCollection(s,actor,back){
     <div id="eErr" class="note red" style="margin-top:8px" hidden></div>
     <div class="actions"><button class="btn" id="eNo">Back</button><button class="btn primary" id="eGo">Save change</button></div>`,
     r=>{const g=x=>r.querySelector(x);
-      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(st.mode==='transport'&&!TRANSPORT_DATES.includes(st.pickDate))st.pickDate='';draw()});
+      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(st.mode==='transport'&&!TRANSPORT_DATES.includes(st.pickDate))st.pickDate='';if(st.mode==='transport'&&allNow)st.pickDate=DAYS[s.day].d;draw()});
       if(g('#eP'))g('#eP').onchange=e=>st.pickDate=e.target.value;
       if(g('#eT'))g('#eT').oninput=e=>st.transporter=e.target.value;
       if(g('#eI'))g('#eI').oninput=e=>st.combineInv=e.target.value.toUpperCase();
       if(g('#eA'))g('#eA').oninput=e=>st.addr=e.target.value;
       if(g('#eZ'))g('#eZ').onchange=e=>{st.area=e.target.value;draw()};
       if(g('#eX'))g('#eX').onchange=e=>{st.express=e.target.checked;draw()};
+      // The PIN box replaces this window, so redraw it when approval is given or cancelled
+      if(g('#eFree'))g('#eFree').onclick=()=>requestApproval(`Free delivery for ${s.no}. Delivery charge of ${rm(d.suggested)} will not be collected.`,who=>{st.freeDel={by:who,amt:d.suggested,at:stamp()};draw()},draw);
+      if(g('#eFreeX'))g('#eFreeX').onclick=()=>{st.freeDel=null;draw()};
       g('#eN').oninput=e=>st.note=e.target.value;
       bindDateFields(r,(k,iso)=>{if(k==='elater')st.pickDate=iso});
       g('#eNo').onclick=back;
@@ -2165,12 +2268,13 @@ function editCollection(s,actor,back){
         s.pickDate=(st.mode==='transport'||st.mode==='later')?st.pickDate:'';
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
         s.combineInv=st.mode==='combine'?st.combineInv:'';
-        s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free}
+        s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived}
               :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
+        s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
         if(st.mode==='delivery'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
-        s.lines.forEach(l=>{delete l.status;delete l.statusAt});
+        s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
         s.total=saleTotal(s);
-        const detail=`${MODE_NAME[oldMode]} → ${MODE_NAME[s.mode]}${s.mode==='delivery'?` (Zone ${d.zone}, ${d.free?'free':rm(d.charge)})`:''}`;
+        const detail=`${MODE_NAME[oldMode]} → ${MODE_NAME[s.mode]}${s.mode==='delivery'?` (Zone ${d.zone}, ${d.waived?'free, approved by '+d.waived.by:d.free?'free':rm(d.charge)})`:''}`;
         logChange(s,'Collection change',detail,+(s.total-oldTotal).toFixed(2),actor,st.note||'—','');
         toast(s.no+': '+MODE_NAME[s.mode]);
         if(Math.abs(balanceOf(s))>0.009)settleBalance(s,actor,back);else{render();back();}
@@ -2280,11 +2384,12 @@ function changePrice(s){
 /* ===== End-of-day: customer chose "combine" but bought nothing inside ===== */
 function chargeDeliveryLater(s){
   const st={addr:s.cust.address||'',area:'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
-  const net=saleSub(s)-(+s.extraDisc||0);
+  const away=s.lines.filter(l=>!l.now), net=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
-    const free=!!zone&&(zone===1||zone===2)&&!st.express&&net>=FREE_DELIVERY_MIN;
-    const q=delivQuote(s.lines,zone,st.express);
-    return {zone,free,...q,charge:free?0:(st.charge!==''?+st.charge||0:q.suggested)}};
+    const autoFree=!!zone&&(zone===1||zone===2)&&!st.express&&net>=FREE_DELIVERY_MIN;
+    const q=delivQuote(away,zone,st.express);
+    const normal=Math.max(+st.charge||0,q.suggested), waived=!!zone&&!autoFree&&freeApproved(st.freeDel,normal), free=autoFree||waived;
+    return {zone,free,normal,waived:waived?st.freeDel:null,...q,charge:free?0:normal}};
   const draw=()=>{const d=calc();
     openModal(`<h2>Charge delivery · ${s.no}</h2>
       <p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)} didn't buy inside, so this becomes a normal delivery and the charge is collected now.</p>
@@ -2293,8 +2398,9 @@ function chargeDeliveryLater(s){
         ${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===st.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div>
 </div>
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="xExp" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
-      ${d.zone&&d.free?`<div class="note green">Free delivery: Zone ${d.zone}, clearance total ${rm(net)} is RM2,500 or more. Nothing to collect.</div>`:''}
-      ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:160px"><label for="xChg">Charge (RM) *</label><input id="xChg" type="number" min="0" step="1" value="${esc(st.charge!==''?st.charge:d.suggested)}"></div>
+      ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.normal,!!d.waived,'id="xFree"','id="xFreeX"'):''}
+      ${d.zone&&d.free&&!d.waived?`<div class="note green">Free delivery: Zone ${d.zone}, clearance total ${rm(net)} is RM2,500 or more. Nothing to collect.</div>`:''}
+      ${d.zone&&!d.free?`<div class="row"><div class="field" style="max-width:160px"><label for="xChg">Charge (RM) *</label><input id="xChg" type="number" min="${d.suggested}" step="1" value="${d.normal}"></div>
         <div class="field"><label for="xMeth">Paid by</label><select id="xMeth">${PAY_METHODS.map(m=>`<option ${m===st.method?'selected':''}>${m}</option>`).join('')}</select></div>
         <div class="field"><label for="xRef">Reference</label><input id="xRef" type="text" value="${esc(st.ref)}" placeholder="optional"></div></div>
         <div class="hint" style="margin-top:-4px">${d.zone===3?'Zone 3: RM349 flat.':st.express?'Express flat rate.':esc(d.breakdown)}</div>`:''}
@@ -2304,7 +2410,10 @@ function chargeDeliveryLater(s){
       g('#xAddr').oninput=e=>st.addr=e.target.value;
       g('#xArea').onchange=e=>{st.area=e.target.value;st.charge='';draw()};
       if(g('#xExp'))g('#xExp').onchange=e=>{st.express=e.target.checked;st.charge='';draw()};
-      if(g('#xChg'))g('#xChg').oninput=e=>{st.charge=e.target.value;g('#xGo').textContent='Collect '+rm(+st.charge||0)+' & update receipt'};
+      if(g('#xChg')){g('#xChg').oninput=e=>{st.charge=e.target.value;g('#xGo').textContent='Collect '+rm(calc().charge)+' & update receipt'};
+        g('#xChg').onchange=e=>{const min=calc().suggested;if(e.target.value!==''&&+e.target.value<min)toast(LOW_DELIVERY_MSG(min));e.target.value=calc().normal}}
+      if(g('#xFree'))g('#xFree').onclick=()=>{const d=calc();requestApproval(`Free delivery for ${s.no}. Delivery charge of ${rm(d.normal)} will not be collected.`,who=>{st.freeDel={by:who,amt:d.normal,at:stamp()};draw()},draw)};
+      if(g('#xFreeX'))g('#xFreeX').onclick=()=>{st.freeDel=null;draw()};
       if(g('#xMeth'))g('#xMeth').onchange=e=>st.method=e.target.value;
       if(g('#xRef'))g('#xRef').oninput=e=>st.ref=e.target.value;
       g('#xNo').onclick=closeModal;
@@ -2313,8 +2422,9 @@ function chargeDeliveryLater(s){
         if(d.zone&&!d.free&&!(d.charge>0))err.push('Key in the delivery charge.');
         if(err.length){g('#xErr').hidden=false;g('#xErr').innerHTML=err.join('<br>');return}
         s.mode='delivery';s.combineInv='';
-        s.deliv={date:'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,convertedFromCombine:true};
+        s.deliv={date:'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived,convertedFromCombine:true};
         s.cust.address=st.addr.trim(); upsertCustomer(s.cust,'');
+        if(d.waived)(s.approvals=s.approvals||[]).push({type:'freedelivery',...d.waived});
         if(d.charge>0)s.payments.push({method:st.method,amt:d.charge,ref:(st.ref?st.ref+' · ':'')+'delivery added at day close'});
         s.total=saleTotal(s);s.paid=sum(s.payments.map(p=>p.amt));
         closeModal();render();showReceipt(s);toast(s.no+' updated: delivery '+(d.free?'free':rm(d.charge)));
@@ -2326,7 +2436,8 @@ function chargeDeliveryLater(s){
 /* ================= RECEIPT ================= */
 // Same layout as the approved PDF (JOY_Clearance_Receipt_SAMPLE.pdf). WhatsApp text = approved template joy_clearance_receipt.
 const CS_WA_NUMBER = '601165451477'; // JOY customer service WhatsApp (011-6545 1477), connected to Respond.io
-function waCollection(s){
+function waCollection(s){return waCollectionMain(s)+(awayMixed(s)?'; RM12 item taken today':'')}
+function waCollectionMain(s){
   const dmy=v=>isoToDmy(v);
   if(s.mode==='transport')return `Own transport, pick-up on ${dmy(s.pickDate)}`;
   if(s.mode==='later')return `Self pick-up on ${dmy(s.pickDate)}, kept at JOY Bangsar showroom`;
@@ -2340,23 +2451,6 @@ function waAmount(s){return (+s.total).toLocaleString('en-US',{minimumFractionDi
 // Text of the approved template joy_clearance_receipt ({{1}} name, {{2}} receipt no., {{3}} amount, {{4}} collection)
 function waText(s){
   return `Hi ${niceName(s.cust.name)}, thank you for shopping at the Joy Clearance Sale!\nYour receipt is attached.\n\nReceipt No.: ${s.no}\nPurchase Amount: RM${waAmount(s)}\nCollection: ${waCollection(s)}\n\nPlease note that clearance items are sold as-is, with no refunds, exchanges, or warranty. For delivery questions, just reply to this chat.`;
-}
-// Builds the receipt PDF in the browser (same layout as the on-screen receipt) and returns it as base64.
-async function makeReceiptPdf(s){
-  if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
-  const host=document.createElement('div');
-  host.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
-  host.innerHTML=receiptHTML(s);
-  document.body.appendChild(host);
-  const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);
-  try{
-    const blob=await html2pdf().set({margin:8,filename:'JOY_Clearance_Receipt_'+s.no+'.pdf',image:{type:'jpeg',quality:0.92},
-      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-      pagebreak:{mode:['avoid-all']}}).from(host.firstElementChild).outputPdf('blob');
-    const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
-    for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
-    return btoa(bin);
-  }finally{host.remove();window.scrollTo(sx,sy)}
 }
 // Real send through the edge function send-whatsapp (Respond.io, template joy_clearance_receipt).
 async function sendReceiptWa(s,force){
@@ -2377,68 +2471,100 @@ function waStatusPill(s){
   if(s.wa.status==='failed')return `<span class="pill p-red">WhatsApp failed: ${esc(s.wa.error||'')}</span>`;
   return `<span class="pill p-green">✓ WhatsApp sent ${esc(s.wa.at)}</span>`;
 }
-function condLabel(c){return c==='NOS'?'NOS':c==='QC DEFECT'?'QC defect':c==='EX-DISPLAY'?'Ex-display':c||''}
-function receiptHTML(s){
-  const day=DAYS[s.day], dd=day.d.split('-').reverse().join('/');
-  const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
-  const rrpTot=sum(lines.map(l=>l.rrp*l.qty)), itemsSub=saleSub(s), net=itemsSub-(+s.extraDisc||0);
-  const d=s.deliv;
-  let delRow='';
-  if(s.mode==='delivery'&&d&&d.zone){
-    const [sid,desc]=d.free?['FREE DELIVERY','FREE DELIVERY']:d.express?['EXPRESS DELIVERY','EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[d.zone].stock,ZONES[d.zone].desc];
-    const sub=d.free?`Zone ${d.zone} · clearance total RM2,500 and above`:d.express?`Zone ${d.zone} · express flat rate`:d.zone===3?'Zone 3 flat rate':(d.breakdown||'').replace(/ = .*?(→|$)/,m=>m.includes('→')?' →':'');
-    delRow={sid,desc,sub,amt:+d.charge||0};
-  }
-  const collLines = s.mode==='delivery'?[`JOY delivery${d&&d.zone?' · Zone '+d.zone+(d.area?' · '+d.area:''):''}`, s.cust.address||'—', `Delivery date: ${d&&d.date?isoToDmy(d.date):'to be confirmed by our delivery counter'}`]
-    : s.mode==='combine'?['JOY delivery with showroom order', s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice: to be linked','Delivery charged on the showroom invoice']
-    : s.mode==='transport'?['Own transport (customer arranges)',`Pick-up on ${isoToDmy(s.pickDate)}`, s.transporter||'']
-    : s.mode==='later'?['Self pick-up later',`Pick-up on ${isoToDmy(s.pickDate)}`,'Kept at JOY Bangsar showroom until pick-up']
-    : ['Self pick-up today','Customer takes the item(s) today'];
-  const bal=balanceOf(s);
-  return `<div class="rc" id="rcpt" ${s.void?'style="opacity:.55"':''}>
-    <div class="rc-head">
-      <img src="${JOY_LOGO}" alt="JOY" class="rc-logo">
-      <div class="rc-co"><div><b>Joy Design Studio Sdn Bhd</b> <span class="muted">(1079316-K)</span></div>
-        <div class="muted">152 Jalan Maarof, Bukit Bandaraya, Bangsar,<br>59000 Kuala Lumpur, Malaysia</div>
-        <div class="rc-contact">T +603 2201 1504 &nbsp; E hello@joyd.my &nbsp; W www.joyd.my</div></div>
-      <div class="rc-no"><div class="rc-lbl">RECEIPT NO.</div><div class="rc-num">${s.no}</div><div class="rc-bar">CLEARANCE RECEIPT</div></div>
-    </div>
-    <div class="rc-amber"></div>
-    <div class="rc-info">
-      <div class="rc-box"><div class="rc-t">BILL TO</div>
-        <div class="rc-kv"><span>Name</span><b>${esc(s.cust.name)}</b></div><div class="rc-kv"><span>Phone</span><span>${esc(s.cust.phone)}</span></div><div class="rc-kv"><span>Email</span><span>${esc(s.cust.email||'—')}</span></div></div>
-      <div class="rc-box"><div class="rc-t">RECEIPT DETAILS</div>
-        <div class="rc-kv"><span>Date</span><b>${dd} · ${s.time}</b></div><div class="rc-kv"><span>Counter</span><span>${esc(s.counter)} · Queue no. ${esc(s.queue||'—')}</span></div><div class="rc-kv"><span>Assisted by</span><span>${esc(staffName(s.sp))} (${esc(s.sp)})</span></div></div>
-    </div>
-    <table class="rc-tbl"><thead><tr><th>NO</th><th>ARTICLE NO.</th><th>DESCRIPTION</th><th class="c">QTY</th><th class="r">RRP (RM)</th><th class="r">PRICE (RM)</th><th class="r">AMOUNT (RM)</th></tr></thead><tbody>
-      ${lines.map((l,i)=>`<tr><td class="muted">${i+1}</td><td class="mono">${esc(l.id)}</td><td><b class="rc-item">${esc(l.st.item)}</b><div class="rc-sub">${esc([l.st.color,condLabel(l.st.cond)].filter(Boolean).join(' · '))}${l.price!=null?` · price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''}</div></td>
-        <td class="c">${l.qty}</td><td class="r strike">${(+l.rrp).toLocaleString('en-MY',{minimumFractionDigits:2})}</td><td class="r">${unitPrice(l).toLocaleString('en-MY',{minimumFractionDigits:2})}</td><td class="r"><b>${lineCP(l).toLocaleString('en-MY',{minimumFractionDigits:2})}</b></td></tr>`).join('')}
-      ${delRow?`<tr><td class="muted">${lines.length+1}</td><td class="mono">${esc(delRow.sid)}</td><td><b class="rc-item">${esc(delRow.desc)}</b><div class="rc-sub">${esc(delRow.sub)}</div></td><td class="c">1</td><td class="r muted">—</td><td class="r">${delRow.amt.toFixed(2)}</td><td class="r"><b>${delRow.amt.toFixed(2)}</b></td></tr>`:''}
-    </tbody></table>
-    <div class="rc-bottom">
-      <div class="rc-left">
-        <div class="rc-box2"><div class="rc-t">COLLECTION</div>${collLines.filter(Boolean).map((t,i)=>`<div class="${i?'muted':''}">${i?esc(t):'<b>'+esc(t)+'</b>'}</div>`).join('')}</div>
-        <div class="rc-box2"><div class="rc-t">PAYMENT</div>${s.payments.map(p=>`<div>${esc(p.method)} · ${p.amt<0?'refund ':''}${rm(Math.abs(p.amt))}${p.ref?' · <span class="muted">'+esc(p.ref)+'</span>':''}</div>`).join('')}</div>
-      </div>
-      <div class="rc-tot">
-        <div class="muted"><span>Normal price (RRP)</span><span class="strike">${rm(rrpTot)}</span></div>
-        <div><span>Clearance price, items</span><span>${rm(itemsSub)}</span></div>
-        ${s.extraDisc?`<div><span>Extra discount (approved)</span><span>− ${rm(s.extraDisc)}</span></div>`:''}
-        ${delRow?`<div><span>Delivery (Zone ${d.zone})</span><span>${d.free?'FREE':rm(delRow.amt)}</span></div>`:''}
-        <div class="rc-total"><span>TOTAL</span><span>${rm(s.total)}</span></div>
-        <div><span>Paid</span><span>${rm(s.paid)}</span></div>
-        <div style="font-weight:700;color:${bal>0.009?'var(--red)':bal<-0.009?'var(--blue)':'var(--green)'}"><span>${bal>0.009?'Balance to pay':bal<-0.009?'Refund due':'Balance'}</span><span>${rm(Math.abs(bal))}</span></div>
-        ${rrpTot>net?`<div class="rc-saved">You saved ${rm(rrpTot-net)} with clearance prices</div>`:''}
-      </div>
-    </div>
-    <div class="rc-terms"><b>CLEARANCE TERMS &amp; CONDITIONS</b><ul>
-      <li>All clearance items are sold AS-IS.</li><li>NO REFUND and NO EXCHANGE.</li>
-      <li>NO WARRANTY: the JOY two (2) years limited warranty does not apply to clearance items.</li>
-      <li>The customer has inspected and photographed the item(s) before payment.</li>
-      <li>Please keep this receipt and show it when collecting or receiving your item(s).</li></ul></div>
-    <div class="rc-foot"><div>Thank you for shopping at the JOY Bangsar Clearance!</div><span>This is a computer-generated receipt. No signature is required. · www.joyd.my</span></div>
-  </div>`;
+/* ===== Receipt + quotation document ===== */
+let CONTACTS={};   // sales, customer service and delivery WhatsApp numbers (Supabase table clearance_contacts)
+const money=n=>(+n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+function fmtPh(v){const d=String(v||'').replace(/\D/g,'');return /^01\d{8,9}$/.test(d)?d.slice(0,3)+'-'+d.slice(3,d.length-4)+' '+d.slice(-4):String(v||'')}
+function jdQr(num,ref){try{const q=qrcode(0,'M');q.addData('https://wa.me/6'+num+'?text='+encodeURIComponent('Hi JOY, about '+ref));q.make();return q.createDataURL(4,0)}catch(e){return ''}}
+function jdContacts(code,ref){
+  const sp=CONTACTS[code],cs=CONTACTS.CS||{whatsapp:'0'+CS_WA_NUMBER.slice(2)},del=CONTACTS.DEL;
+  const list=[sp&&['Your sales person',staffName(code),sp.whatsapp],['Customer service','JOY Customer Service',cs.whatsapp],del&&['Delivery arrangement','JOY Delivery',del.whatsapp]].filter(Boolean);
+  return `<div class="jd-help"><div class="jd-help-t">Need help? Scan to WhatsApp us and quote ${esc(ref)}</div><div class="jd-cols">${list.map(([a,b,n])=>{const src=jdQr(n,ref);return `<div class="jd-c">${src?`<img src="${src}" alt="">`:''}<div><div class="jd-dim">${a}</div><b>${esc(b)}</b><div class="jd-num">${esc(fmtPh(n))}</div></div></div>`}).join('')}</div></div>`;
 }
+function jdRow(n,code,name,sub,qty,rrp,price){
+  return `<tr><td>${n}</td><td>${esc(code)}</td><td><b>${esc(name)}</b>${sub?`<div class="jd-dim">${esc(sub)}</div>`:''}</td><td class="c">${qty}</td><td class="r jd-strike">${money(rrp)}</td><td class="r">${money(price)}</td><td class="r"><b>${money(price*qty)}</b></td></tr>`;
+}
+const jdTable=rows=>`<table class="jd-table rc-tbl"><colgroup><col style="width:36px"><col style="width:86px"><col><col style="width:46px"><col style="width:82px"><col style="width:82px"><col style="width:104px"></colgroup><thead><tr><th>No</th><th>Article no.</th><th>Description</th><th class="c">Qty</th><th class="r">RRP</th><th class="r">Price</th><th class="r">Amount (RM)</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+// A numbered section: the four things the counter confirms with the customer
+const jdSec=(n,title,note,body)=>`<div class="jd-sec"><div class="jd-sh"><i>${n}</i><b>${title}</b>${note?`<span>${note}</span>`:''}</div>${body}</div>`;
+const jdKv=pairs=>`<div class="jd-card"><div class="jd-kv">${pairs.map(([a,b])=>`<span>${a}</span><b>${esc(b||'—')}</b>`).join('')}</div></div>`;
+const jdWho=(c,address,details)=>`<div class="jd-two">${jdKv([['Name',niceName(c.name)],['Phone',fmtPh(c.phone)],['Email',c.email],['Address',address]])}${jdKv(details)}</div>`;
+const jdOpt=(on,title,lines)=>`<div class="jd-opt${on?' on':''}"><b>${on?'✓ ':''}${esc(title)}</b>${lines.filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+const jdLine=(a,b,k)=>`<div><span>${a}</span><span${k?` class="${k}"`:''}>${b}</span></div>`;
+const jdPrice=(lines,total,note)=>`<div class="jd-price"><div class="jd-lines">${lines.join('')}</div><div class="jd-total"><small>Total</small><b>${rm(total)}</b>${note?`<span>${note}</span>`:''}</div></div>`;
+const jdTerms=terms=>`<div class="jd-terms">${terms.map((t,i)=>`<div>${i+1}. ${t}</div>`).join('')}</div>`;
+// Splits the item rows over as many A4 pages as needed; delivery, price and contacts always sit together on the last page.
+function jdPages(o){
+  const host=document.createElement('div');host.style.cssText='position:absolute;left:-9999px;top:0;width:794px;visibility:hidden';
+  host.innerHTML=`<div class="jd"><div class="jd-page"><div class="jd-body"><div data-m="head">${o.head}</div><div data-m="items">${jdSec(2,'Items',o.count,jdTable(o.rows))}</div><div data-m="tail">${o.tail}</div></div>${o.help}</div></div>`;
+  document.body.appendChild(host);
+  const h=q=>host.querySelector(q).offsetHeight;
+  const hs=[...host.querySelectorAll('tbody>tr')].map(e=>e.offsetHeight||40);
+  const H=h('[data-m=head]'),T=h('[data-m=tail]'),S=h('[data-m=items]')-sum(hs),P=h('.jd-help');
+  host.remove();
+  const pages=[];let i=0;
+  for(;;){
+    const first=!pages.length,top=first?172:112,fixed=(first?H:0)+S,left=hs.slice(i);
+    if(!left.length||top+fixed+sum(left)+T<=1121-28-P-10){pages.push({top,rows:o.rows.slice(i),last:true});break}
+    const room=1121-30-top-fixed;
+    let n=0,used=0;while(i+n<hs.length&&used+hs[i+n]<=room){used+=hs[i+n];n++}
+    if(n===left.length&&n>1)n--; n=Math.max(1,n);
+    pages.push({top,rows:o.rows.slice(i,i+n)});i+=n;
+  }
+  return pages.map((p,k)=>`<div class="jd-page ${k?'jd-cont':''}"><div class="jd-sun"></div>
+    <div class="jd-title"><div class="jd-h1">${o.title}</div><div class="jd-ref">${esc(o.ref)}${k?' · continued':''}</div>${o.flag?`<div class="jd-flag">${esc(o.flag)}</div>`:''}</div>
+    <div class="jd-brand"><img src="${JOY_LOGO}" alt="JOY"><div><b>Joy Design Studio</b><span class="jd-dim">Sdn Bhd · 1079316-K</span></div></div>
+    ${k?'':'<div class="jd-addr">152 Jalan Maarof, Bukit Bandaraya, Bangsar, 59000 Kuala Lumpur<br>+603 2201 1504 · hello@joyd.my · www.joyd.my</div>'}
+    <div class="jd-body">${k?'':o.head}${p.rows.length?jdSec(2,'Items',k?'continued':o.count,jdTable(p.rows)):''}${p.last?o.tail:''}</div>
+    ${p.last?o.help:''}
+    <div class="jd-ft">Computer-generated document. No signature required.${pages.length>1?` · Page ${k+1} of ${pages.length}`:''}</div></div>`).join('');
+}
+const jdCount=lines=>lines.length+(lines.length===1?' item':' items')+' · '+sum(lines.map(l=>+l.qty))+' units';
+// Scale the A4 pages to the width of the screen
+function fitDocs(root){root.querySelectorAll('.jd-wrap').forEach(w=>{const d=w.querySelector('.jd');if(d&&w.clientWidth)d.style.zoom=Math.min(1,w.clientWidth/794)})}
+function receiptHTML(s){
+  const day=DAYS[s.day];
+  const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
+  const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=saleSub(s),net=itemsSub-(+s.extraDisc||0),d=s.deliv,bal=balanceOf(s);
+  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.now&&AWAY_MODES.includes(s.mode)?'taken today, not delivered':'',l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
+  const delAmt=s.mode==='delivery'&&d&&d.zone?+d.charge||0:null;
+  const coll=s.mode==='delivery'?['JOY delivery',[[d&&d.zone?'Zone '+d.zone:'',d&&d.express?'express (within 1 week)':'','to the address above'].filter(Boolean).join(' · '),d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
+    :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
+    :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
+    :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
+    :['Self pick-up today',['You are taking your item(s) with you.']];
+  if(awayMixed(s))coll[1].push('The RM12 item is taken today and is not delivered or kept.');
+  const date=new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'});
+  const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(s.cust,s.cust.address,[['Date',date+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]].concat(s.sp?[['Assisted by',staffName(s.sp)]]:[])));
+  const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
+    .concat(s.extraDisc?[jdLine('Extra discount (approved)','− '+rm(s.extraDisc))]:[],delAmt!=null?[jdLine('Delivery',d.free?'FREE':rm(delAmt))]:[],
+      s.payments.map(p=>jdLine(`${p.amt<0?'Refunded':'Paid'} · ${esc(p.method)}${p.ref?' · '+esc(p.ref):''}`,rm(Math.abs(p.amt)))),
+      [jdLine(bal>0.009?'<b>Balance to pay</b>':bal<-0.009?'<b>Refund due</b>':'Balance',rm(Math.abs(bal)))]);
+  const tail=jdSec(3,'Collection','',`<div class="jd-opts" style="grid-template-columns:1fr">${jdOpt(true,coll[0],coll[1])}</div>`)
+    +jdSec(4,'Final price',bal>0.009?'Balance still to pay':'Payment received',jdPrice(money2,s.total,rrpTot>net?'You saved '+rm(rrpTot-net):''))
+    +jdTerms(['All clearance items are sold as-is. No refund and no exchange.','No warranty: the JOY 2-year limited warranty does not apply to clearance items.','You have inspected and photographed the item(s) before payment.','Keep this receipt and show it when collecting or receiving your item(s).']);
+  return `<div class="jd-wrap"><div class="jd" id="rcpt">${jdPages({title:'Receipt',ref:s.no,flag:s.void?'CANCELLED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(s.sp,s.no)})}</div></div>`;
+}
+// Builds a PDF in the browser (same pages as on screen) and returns it as base64.
+async function makeDocPdf(html,filename){
+  if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
+  const host=document.createElement('div');
+  host.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
+  host.innerHTML=html;
+  document.body.appendChild(host);
+  const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);
+  try{
+    if(document.fonts)await document.fonts.ready;
+    const blob=await html2pdf().set({margin:0,filename,image:{type:'jpeg',quality:0.92},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:[]}}).from(host.querySelector('.jd')).outputPdf('blob');
+    const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
+    for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    return btoa(bin);
+  }finally{host.remove();window.scrollTo(sx,sy)}
+}
+function makeReceiptPdf(s){return makeDocPdf(receiptHTML(s),'JOY_Clearance_Receipt_'+s.no+'.pdf')}
+function condLabel(c){return c==='NOS'?'NOS':c==='QC DEFECT'?'QC defect':c==='EX-DISPLAY'?'Ex-display':c||''}
 function showReceipt(s,justDone){
   const wa=waText(s);
   const qrText=`Hi JOY, my receipt ${s.no}`;
@@ -2455,14 +2581,14 @@ function showReceipt(s,justDone){
       <div class="rc-t" style="margin-bottom:6px">WHATSAPP RECEIPT → ${esc(s.cust.phone)}</div>
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(s)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${s.wa&&s.wa.status==='sending'?'disabled':''}>${s.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
-      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Test mode: only the test number receives it.</div>
+      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached.</div>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
         <div class="hint" style="margin-top:6px">Customer scans → WhatsApp opens to JOY CS with <b>"${esc(qrText)}"</b> ready. When they press Send, the system replies with the PDF.</div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">Opens JOY CS · 011-6545 1477</div></div>
     </div></div>`}
   <div class="actions"><button class="btn" id="rPrint">Print</button><button class="btn primary" id="rClose">${justDone?'Next customer':'Close'}</button></div>`,
-  r=>{
+  r=>{r.querySelector('.modal').style.maxWidth='840px';fitDocs(r);
     r.querySelector('.modal').style.maxWidth='860px';
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelector('#rClose').onclick=closeModal;
@@ -2510,6 +2636,15 @@ function qtDiscInfo(o){const listTot=sum(o.lines.map(l=>(+l.qty||0)*qtLp(l))),gi
 // Items asked for beyond warehouse stock = pre-order; needs Sheikh Azrul or Shazwan
 function qtOver(o){return o.lines.filter(l=>{const b=whBal(l.code);return b!==null&&(+l.qty||0)>b})}
 function qtOverSig(o){return qtOver(o).map(l=>l.code+':'+l.qty).join('|')}
+// Free delivery given by a manager (Sheikh Azrul or Shazwan PIN). It covers the delivery charge shown when approved; a higher charge needs approval again.
+const freeApproved=(appr,charge)=>!!(appr&&charge>0&&appr.amt>=charge-0.005);
+function askFreeDelivery(what,charge,onOk){requestApproval(`Free delivery for ${what}. Delivery charge of ${rm(charge)} will not be collected.`,who=>{onOk({by:who,amt:charge,at:stamp()});toast('Free delivery approved by '+who)})}
+function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
+  if(waived)return `<div class="note green">Free delivery approved by <b>${esc(appr.by)}</b> (${rm(charge)} not charged). <button type="button" class="linkbtn" ${removeAttr}>Remove</button></div>`;
+  return (appr?`<div class="note">${esc(appr.by)} approved free delivery up to ${rm(appr.amt)}. The charge is now ${rm(charge)}, so ask for approval again.</div>`:'')
+    +`<div style="margin:0 0 10px"><button type="button" class="btn small" ${addAttr}>Free delivery (needs approval)</button></div>`;
+}
+const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
 function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
@@ -2530,10 +2665,13 @@ function qtCalc(o,d){
   const sub=sum(o.lines.map(l=>(+l.qty||0)*(+l.price||0))),disc=Math.min(sub,+o.disc||0),net=sub-disc;
   const rrp=sum(o.lines.map(l=>(+l.qty||0)*(+(l.rrp||l.price)||0))),save=Math.max(0,rrp-net);
   const a=d.area?AREAS.find(x=>x[0]===d.area):null,zone=o.mode==='delivery'&&a?a[1]:0;
-  const eligible=zone===1||zone===2,free=!!zone&&eligible&&!o.express&&net>=FREE_DELIVERY_MIN;
+  const eligible=zone===1||zone===2,autoFree=!!zone&&eligible&&!o.express&&net>=FREE_DELIVERY_MIN;
   const {suggested,breakdown}=zone?qtDelivQuote(o.lines,zone,o.express):{suggested:0,breakdown:''};
-  const charge=!zone?0:free?0:(o.delivCharge!==''?(+o.delivCharge||0):suggested);
-  return {sub,disc,net,rrp,save,pct:rrp?Math.round(save/rrp*100):0,zone,eligible,free,suggested,breakdown,charge,total:net+charge};
+  // The charge can be raised but never lowered; only the approval button makes it free
+  const normal=Math.max(+o.delivCharge||0,suggested);
+  const waived=!!zone&&!autoFree&&freeApproved(o.freeDel,normal),free=autoFree||waived;
+  const charge=!zone||free?0:normal;
+  return {sub,disc,net,rrp,save,pct:rrp?Math.round(save/rrp*100):0,zone,eligible,free,waived:waived?{...o.freeDel}:null,normal,suggested,breakdown,charge,total:net+charge};
 }
 function renderQuote(){
   qtInit();const d=ui.qt,pl=qtList(),n=d.opts.length;
@@ -2565,9 +2703,11 @@ function renderQuote(){
     ${o.mode==='delivery'?`<div class='row'><div class='field'><label>Delivery area *</label><select class='qArea'><option value=''>— select —</option>
         ${[1,2,3].map(z=>`<optgroup label='Zone ${z} · RM${ZONES[z].rate} · ${ZONES[z].lead}'>${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===d.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div></div>
       ${t.zone?`<label class='check' style='padding:8px 10px'><input type='checkbox' class='qExp' data-oi='${i}' ${o.express?'checked':''}><span><b>Express delivery (within 1 week)</b> · Zone ${t.zone}: RM${ZONES[t.zone].express}</span></label>`:''}
-      ${t.zone&&!t.free?`<div class='row'><div class='field' style='max-width:200px'><label>Delivery charge (RM)</label><input type='number' class='qDChg' data-oi='${i}' min='0' step='1' value='${esc(o.delivCharge!==''?o.delivCharge:t.suggested)}'></div></div>
-        <div class='hint' style='margin:-4px 0 10px'>${o.express?'Express Zone '+t.zone+': RM'+t.suggested+' flat.':t.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(t.breakdown)}${o.delivCharge!==''&&+o.delivCharge!==t.suggested?` <b>Changed from RM${t.suggested}.</b>`:''}</div>`:''}
+      ${t.zone&&!t.free?`<div class='row'><div class='field' style='max-width:200px'><label>Delivery charge (RM)</label><input type='number' class='qDChg' data-oi='${i}' min='${t.suggested}' step='1' value='${t.normal}'></div></div>
+        <div class='hint' style='margin:-4px 0 10px'>${o.express?'Express Zone '+t.zone+': RM'+t.suggested+' flat.':t.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(t.breakdown)}${t.normal>t.suggested?` <b>Changed from RM${t.suggested}.</b>`:''}</div>`:''}
+      ${t.zone&&(!t.free||t.waived)?freeDelHTML(o.freeDel,t.normal,!!t.waived,`data-qfree='${i}'`,`data-qfreex='${i}'`):''}
       ${!t.zone?`<div class='note blue'>Pick the delivery area to get the zone and charge.</div>`
+        :t.waived?''
         :t.free?`<div class='note green'>Free delivery: Zone ${t.zone}, quotation total is ${rm(t.net)} (RM2,500 or more).</div>`
         :!t.eligible?`<div class='note'>Zone 3 is always charged. Free delivery is for Zone 1 &amp; 2 only.</div>`
         :o.express?`<div class='note'>Express delivery is always charged (no free delivery).</div>`
@@ -2666,7 +2806,9 @@ function renderQuote(){
   $$('[data-mode]').forEach(b=>b.onclick=()=>{opt(b).mode=b.dataset.mode;render()});
   $$('.qArea').forEach(s=>s.onchange=e=>{d.area=e.target.value;d.opts.forEach(x=>x.delivCharge='');render()});
   $$('.qExp').forEach(c=>c.onchange=e=>{const o=opt(c);o.express=e.target.checked;o.delivCharge='';render()});
-  $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{opt(inp).delivCharge=e.target.value;render()}));
+  $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),v=e.target.value,min=qtCalc(o,d).suggested;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));o.delivCharge=+v>min?v:'';render()}));
+  $$('[data-qfree]').forEach(b=>b.onclick=()=>{const o=d.opts[+b.dataset.qfree];askFreeDelivery('Quotation '+(+b.dataset.qfree+1)+(d.name.trim()?' · '+d.name.trim():''),qtCalc(o,d).normal,a=>{o.freeDel=a;render()})});
+  $$('[data-qfreex]').forEach(b=>b.onclick=()=>{d.opts[+b.dataset.qfreex].freeDel=null;render()});
   $('#qtClear').onclick=()=>{ui.qt=qtNew();render()};
   $$('[data-gadj]').forEach(b=>b.onclick=()=>{const o=opt(b);if(giftAdjust(o,b.dataset.gid,+b.dataset.gadj,d.phone,d.savedNo,qtCalc(o,d).total))render()});
   $('#qtFile').onchange=e=>{const f=e.target.files[0];if(f)qtImport(f)};
@@ -2720,50 +2862,49 @@ function qtWaText(q,sel){
   const head=one?'Your quotation '+q.no+' (Quotation '+(sel+1)+') for '+rm(one.snap.total)+' is attached.':q.opts.length>1?'Your quotation '+q.no+' with '+q.opts.length+' options is attached:\n'+q.opts.map((o,i)=>'Quotation '+(i+1)+': '+rm(o.snap.total)).join('\n'):'Your quotation '+q.no+' for '+rm(q.opts[0].snap.total)+' is attached.';
   return 'Hi '+nm+', thank you for visiting JOY Design Studio! '+head+giftWaText(q,sel)+'\n\nValid until '+qtFmt(q.validUntil)+' ('+QT_VALID_DAYS+' days only). No payment is needed now; you can check out at the showroom. For questions, just reply to this chat.';
 }
-// Quotation document in the same layout as the clearance receipt
+// Quotation document: each option gets its own page(s)
 function qtDocHTML(q,sel){
-  const exp=Date.now()>q.validUntil,fmt=n=>(+n).toLocaleString('en-MY',{minimumFractionDigits:2}),idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust;
-  const sec=i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
-    const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));let del=null;
-    if(o.mode==='delivery'&&s.zone){const [sid,desc]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];
-      del={sid,desc,sub:s.free?'Zone '+s.zone+' · total RM2,500 and above':o.express?'Zone '+s.zone+' · express flat rate':s.zone===3?'Zone 3 flat rate':'Zone '+s.zone,amt:s.charge}}
-    const coll=o.mode==='delivery'?['JOY delivery'+(s.zone?' · Zone '+s.zone:'')+(c.area?' · '+c.area:''),c.address||'—']:o.mode==='warehouse'?['Self collect at warehouse']:['Self pick-up','Customer takes the item(s) from the showroom'];
-    return `<div style="margin-top:14px;break-inside:avoid"><div class="rc-t" style="font-size:14px;margin-bottom:6px">QUOTATION ${i+1}</div>
-    <table class="rc-tbl"><thead><tr><th>NO</th><th>ARTICLE NO.</th><th>DESCRIPTION</th><th class="c">QTY</th><th class="r">RRP (RM)</th><th class="r">PRICE (RM)</th><th class="r">AMOUNT (RM)</th></tr></thead><tbody>
-      ${lines.map((l,k)=>`<tr><td class="muted">${k+1}</td><td class="mono">${esc(l.code)}</td><td><b class="rc-item">${esc(l.item)}</b><div class="rc-sub">${esc(l.color||'')}</div></td><td class="c">${l.qty}</td><td class="r strike">${fmt(l.rrp)}</td><td class="r">${fmt(l.price)}</td><td class="r"><b>${fmt(l.price*l.qty)}</b></td></tr>`).join('')}
-      ${del?`<tr><td class="muted">${lines.length+1}</td><td class="mono">${esc(del.sid)}</td><td><b class="rc-item">${esc(del.desc)}</b><div class="rc-sub">${esc(del.sub)}</div></td><td class="c">1</td><td class="r muted">—</td><td class="r">${fmt(del.amt)}</td><td class="r"><b>${fmt(del.amt)}</b></td></tr>`:''}
-    </tbody></table>
-    <div class="rc-bottom"><div class="rc-left">
-      <div class="rc-box2"><div class="rc-t">COLLECTION</div>${coll.map((t,k)=>`<div class="${k?'muted':''}">${k?esc(t):'<b>'+esc(t)+'</b>'}</div>`).join('')}</div>
-      <div class="rc-box2"><div class="rc-t">PAYMENT</div><div><b>No payment taken</b></div><div class="muted">Pay when you check out at the showroom</div></div>${giftBoxHTML(q,i)}</div>
-      <div class="rc-tot">
-        <div class="muted"><span>Normal price (RRP)</span><span class="strike">${rm(rrpTot)}</span></div>
-        <div><span>Showroom price, items</span><span>${rm(itemsSub)}</span></div>
-        ${s.disc?`<div><span>Extra discount</span><span>− ${rm(s.disc)}</span></div>`:''}
-        ${del?`<div><span>Delivery (Zone ${s.zone})</span><span>${s.free?'FREE':rm(del.amt)}</span></div>`:''}
-        <div class="rc-total"><span>TOTAL</span><span>${rm(s.total)}</span></div>
-        ${s.save?`<div class="rc-saved">You save ${rm(s.save)} (${s.pct}% off RRP) with showroom prices</div>`:''}
-      </div></div></div>`};
-  return `<div class="rc" id="rcpt">
-    <div class="rc-head"><img src="${JOY_LOGO}" alt="JOY" class="rc-logo">
-      <div class="rc-co"><div><b>Joy Design Studio Sdn Bhd</b> <span class="muted">(1079316-K)</span></div><div class="muted">152 Jalan Maarof, Bukit Bandaraya, Bangsar,<br>59000 Kuala Lumpur, Malaysia</div><div class="rc-contact">T +603 2201 1504 &nbsp; E hello@joyd.my &nbsp; W www.joyd.my</div></div>
-      <div class="rc-no"><div class="rc-lbl">QUOTATION NO.</div><div class="rc-num">${q.no}</div><div class="rc-bar">SHOWROOM QUOTATION</div></div></div>
-    <div class="rc-amber"></div>
-    ${exp?`<div class="note red" style="margin-top:10px"><b>EXPIRED</b> on ${qtFmt(q.validUntil)}</div>`:''}
-    <div class="rc-info">
-      <div class="rc-box"><div class="rc-t">BILL TO</div><div class="rc-kv"><span>Name</span><b>${esc(c.name)}</b></div><div class="rc-kv"><span>Phone</span><span>${esc(c.phone)}</span></div>${c.email?`<div class="rc-kv"><span>Email</span><span>${esc(c.email)}</span></div>`:''}${c.address&&q.opts.some(o=>o.mode==='delivery')?`<div class="rc-kv"><span>Address</span><span>${esc(c.address)}</span></div>`:''}</div>
-      <div class="rc-box"><div class="rc-t">QUOTATION DETAILS</div><div class="rc-kv"><span>Date</span><b>${qtFmt(q.created)}</b></div><div class="rc-kv"><span>Valid until</span><b>${qtFmt(q.validUntil)} (${QT_VALID_DAYS} days only)</b></div>${q.by?`<div class="rc-kv"><span>Assisted by</span><span>${esc(q.by)}</span></div>`:''}</div></div>
-    ${idx.map(sec).join('')}
-    <div class="rc-terms"><b>QUOTATION TERMS &amp; CONDITIONS</b><ul>
-      <li>This quotation is valid for ${QT_VALID_DAYS} days from ${qtFmt(q.created)}, until ${qtFmt(q.validUntil)}.</li>
-      <li>No payment is taken on this quotation. Payment is made when you check out at the showroom.</li>
-      <li>Please keep this quotation and show it at the showroom counter when you check out.</li></ul></div>
-    <div class="rc-foot"><div>Thank you for visiting JOY Design Studio!</div><span>This is a computer-generated quotation. No signature is required. · www.joyd.my</span></div>
-  </div>`;
+  const exp=Date.now()>q.validUntil,idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust,code=(STAFF.find(p=>p.name===q.by)||{}).code;
+  const pages=idx.map(i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
+    const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));
+    const rows=lines.map((l,k)=>jdRow(k+1,l.code,l.item,l.color,l.qty,l.rrp,l.price));
+    const del=o.mode==='delivery'&&s.zone;
+    const details=[['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)],['Assisted by',q.by]];
+    if(q.opts.length>1)details.push(['Option',(i+1)+' of '+q.opts.length]);
+    const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(c,[c.address,c.area&&!String(c.address||'').toLowerCase().includes(c.area.toLowerCase())?c.area:''].filter(Boolean).join(', '),details));
+    const opts=jdOpt(o.mode==='delivery','JOY delivery',[del?'Zone '+s.zone+(o.express?' · express (within 1 week)':'')+' · '+(s.free?'FREE':rm(s.charge)):'To your address'])
+      +jdOpt(o.mode!=='delivery'&&o.mode!=='warehouse','Self pick-up',['From our showroom'])
+      +jdOpt(o.mode==='warehouse','Warehouse collect',['Self collect at warehouse']);
+    const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
+      .concat(s.disc?[jdLine('Extra discount','− '+rm(s.disc))]:[],del?[jdLine('Delivery',s.free?'FREE':rm(s.charge))]:[]);
+    const g=giftSummary(q,i);
+    const gift=!g.earned?'':`<div class="jd-gift"><div class="jd-gift-h"><b>Free electrical appliances from JOY</b><span>${g.earned} JOY Points</span></div><div class="jd-gift-b">${g.flat.length?g.flat.map(f=>`<div class="jd-free"><i>FREE</i><span>${f.qty}× ${esc(f.item)}${f.pre?' (pre-order, collect at Damansara Utama)':''}</span></div>`).join(''):`<div class="jd-free"><i>FREE</i><span>Your order qualifies. Ask us to help you choose your gift.</span></div>`}<div>Comparing prices? Remember these gifts come with your JOY order at no extra cost.</div><div class="jd-dim">${g.flat.length?'Points used '+g.used+'. ':''}Unused points are not refunded and cannot be exchanged for cash or discount.</div></div></div>`;
+    const tail=jdSec(3,'Delivery option','',`<div class="jd-opts">${opts}</div>`)
+      +jdSec(4,'Final price','Not paid yet. Pay at the showroom counter.',jdPrice(money2,s.total,[s.save?'You save '+rm(s.save):'',g.earned?'+ FREE gifts below':''].filter(Boolean).join(' · ')))
+      +gift
+      +jdTerms(['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']);
+    return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(code,q.no)});
+  }).join('');
+  return `<div class="jd-wrap"><div class="jd" id="rcpt">${pages}</div></div>`;
+}
+// Quotation WhatsApp: values for the approved template joy_showroom_quotation
+function qtWaTotal(q,sel){const idx=sel==='all'?q.opts.map((o,i)=>i):[sel];return idx.length===1?rm(q.opts[idx[0]].snap.total):idx.map(i=>'Option '+(i+1)+' '+rm(q.opts[i].snap.total)).join(' / ')}
+function qtTemplateText(q,sel){const code=(STAFF.find(p=>p.name===q.by)||{}).code,sp=CONTACTS[code];
+  return `Hi ${niceName(q.cust.name)}, thank you for visiting JOY Design Studio.\nYour quotation is attached.\n\nQuotation No.: ${q.no}\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${qtFmt(q.validUntil)}\n\nYour sales person is ${q.by||'JOY'}. You can WhatsApp them directly at ${fmtPh(sp?sp.whatsapp:'0'+CS_WA_NUMBER.slice(2))}.\n\nNo payment has been made yet. For help, just reply to this chat.`}
+async function sendQuoteWa(q,sel,force){
+  const file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf';
+  const pdf=await makeDocPdf(qtDocHTML(q,sel),file);
+  const {data,error}=await SB.functions.invoke('send-quotation-whatsapp',{body:{quote_no:q.no,option:sel==='all'?'':String(sel+1),phone:q.cust.phone,name:niceName(q.cust.name),
+    total:qtWaTotal(q,sel),valid_until:qtFmt(q.validUntil),sales_code:(STAFF.find(p=>p.name===q.by)||{}).code||'',pdf_base64:pdf,force:!!force}});
+  if(error){let msg=error.message||'Could not reach the server';
+    try{const j=await error.context.json();if(j&&j.error)msg=j.error}catch(e){}
+    const e=new Error(msg);e.already=/already sent/i.test(msg);throw e}
+  if(!data||!data.ok)throw new Error((data&&data.error)||'WhatsApp was not sent');
+  return data;
 }
 function qtPreview(q,sel){
   sel=(sel===undefined||sel===null)?'all':sel;
-  const wa=qtWaText(q,sel),file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf',qrText='Hi JOY, my quotation '+q.no,qrUrl=`https://wa.me/${CS_WA_NUMBER}?text=${encodeURIComponent(qrText)}`;
+  const wa=qtTemplateText(q,sel),file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf',qrText='Hi JOY, my quotation '+q.no,qrUrl=`https://wa.me/${CS_WA_NUMBER}?text=${encodeURIComponent(qrText)}`;
   openModal(`<h2>Quotation <span class="muted" style="font-weight:400">${q.no}</span></h2>
   <div class='seg' role='group' aria-label='Quotation option' style='max-width:600px;margin-bottom:12px'><button type='button' data-qps='all' aria-pressed='${sel==='all'}'>All options</button>${q.opts.map((o,i)=>`<button type='button' data-qps='${i}' aria-pressed='${sel===i}'>Quotation ${i+1}</button>`).join('')}</div>
   ${qtDocHTML(q,sel)}
@@ -2775,21 +2916,23 @@ function qtPreview(q,sel){
       <div class="rc-t" style="margin-bottom:6px">WHATSAPP QUOTATION → ${esc(q.cust.phone)}</div>
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(q)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${q.wa&&q.wa.status==='sending'?'disabled':''}>${q.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
-      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Mockup only: nothing is really sent.</div>
+      <div class="hint" style="margin:6px 0 12px">Send WhatsApp goes from the customer-service number through Respond.io, with the PDF attached.</div>
+      <a class='btn' id='qpChat' href='${qtWaLink(q,sel)}' target='_blank' rel='noopener' style='width:100%;display:block;text-align:center;text-decoration:none;margin-bottom:8px'>Open WhatsApp on this phone</a>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
         <div class="hint" style="margin-top:6px">Customer scans → WhatsApp opens to JOY CS with <b>"${esc(qrText)}"</b> ready. When they press Send, the system replies with the PDF.</div></div>
     </div></div>
   <div class='actions'><button class='btn' id='qpClose'>Close (keep editing)</button><button class='btn' id='qpSend'>Confirm order${sel==='all'?'':' · Quotation '+(sel+1)}</button><button class='btn primary' id='qpPrint'>Print${sel==='all'?' all':' Quotation '+(sel+1)}</button></div>${q.sent?`<div class='hint' style='text-align:right'>Sent to counter: Quotation ${q.sent.opt+1}</div>`:''}`,
-  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#qpClose').onclick=closeModal;
+  r=>{r.querySelector('.modal').style.maxWidth='860px';fitDocs(r);r.querySelector('#qpClose').onclick=closeModal;
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelectorAll('[data-qps]').forEach(b=>b.onclick=()=>qtPreview(q,b.dataset.qps==='all'?'all':+b.dataset.qps));
     r.querySelector('#qpSend').onclick=()=>{if(sel==='all'){qtSendPick(q);return}qtSend(q,sel)};
     r.querySelector('#qpPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
-    send.onclick=()=>{q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
-      setTimeout(()=>{q.wa={status:'sent',at:stamp(),to:q.cust.phone};const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);
-        const b=document.querySelector('#waSend');if(b){b.disabled=false;b.textContent='Resend WhatsApp'}toast('WhatsApp quotation sent to '+q.cust.phone)},900)};
+    send.onclick=async()=>{const again=!!(q.wa&&q.wa.status==='sent');q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
+      try{await sendQuoteWa(q,sel,again);q.wa={status:'sent',at:stamp(),to:q.cust.phone};toast('WhatsApp quotation sent to '+q.cust.phone)}
+      catch(e){q.wa=e.already?{status:'sent',at:stamp(),to:q.cust.phone}:{status:'failed',at:stamp(),error:e.message};toast(e.already?'Already sent to that number. Press Resend to send again':'WhatsApp not sent: '+e.message)}
+      render();const st=r.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);send.disabled=false;send.textContent=q.wa.status==='sent'?'Resend WhatsApp':'Send WhatsApp'};
     r.querySelector('#waQr').onclick=()=>{const box=r.querySelector('#qrBox');box.hidden=!box.hidden;
       if(!box.hidden&&!r.querySelector('#qrImg').innerHTML){
         try{const qq=qrcode(0,'M');qq.addData(qrUrl);qq.make();r.querySelector('#qrImg').innerHTML=qq.createSvgTag({cellSize:4,margin:2})}
@@ -2859,14 +3002,20 @@ function qtCounter(q,i){
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
   if(s.disc)rows.push(['','ADDITIONAL DISCOUNT','','',-s.disc,-s.disc]);
   const tsv=rows.map(r=>r.join('\t')).join('\n'),mode=o.mode==='delivery'?'JOY delivery · '+(q.cust.area||''):o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up';
+  const c=q.cust,areaZone=(AREAS.find(a=>a[0]===c.area)||[])[1];
+  const zoneWarn=o.mode==='delivery'&&areaZone&&s.zone&&areaZone!==s.zone;
   openModal(`<h2>Counter sheet · ${q.no} · Quotation ${i+1}</h2>
+    <div style='border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px'>
+      <div style='display:grid;grid-template-columns:72px 1fr;row-gap:3px;font-size:13px'>${[['Name',c.name],['Phone',c.phone],['Email',c.email],['Address',c.address],['Area',c.area]].map(([a,b])=>`<span class='muted'>${a}</span><b style='overflow-wrap:anywhere'>${esc(b||'—')}</b>`).join('')}</div>
+      <button class='btn small' id='csEdit' style='margin-top:8px'>✎ Edit customer details</button></div>
+    ${zoneWarn?`<div class='note red' style='margin-bottom:10px;font-size:12.5px'>The address is now in <b>Zone ${areaZone}</b>, but delivery was priced for <b>Zone ${s.zone}</b>. Use <b>Edit draft</b> to recalculate before taking payment.</div>`:''}
     <div class='note green' style='margin-bottom:10px;font-size:12.5px'>Sent to counter for <b>${esc(q.cust.name)}</b> · ${esc(q.cust.phone)} · ${esc(mode)}. No payment is taken at quotation; the cashier collects it and keys the sale into Dynamod.</div>
     <div class='tscroll'><table><thead><tr><th>JY code</th><th>Item</th><th>Colour</th><th class='num'>Qty</th><th class='num'>Unit price</th><th class='num'>Amount</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td class='mono'>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class='num'>${r[3]}</td><td class='num'>${rm(r[4])}</td><td class='num'>${rm(r[5])}</td></tr>`).join('')}
     </tbody></table></div>
     <div class='grand' style='margin-top:10px'><span>Final amount</span><span>${rm(s.total)}</span></div>${giftCounterHTML(q,i)}
     <div class='actions'><button class='btn' id='csBack'>Back to preview</button><button class='btn' id='csCust'>Customer for Dynamod</button><button class='btn' id='csCopy'>Copy lines</button><button class='btn primary' id='csDone'>Done</button></div>`,
-  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
+  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csEdit').onclick=()=>editCust(c.phone,()=>qtCounter(q,i));r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
     r.querySelector('#csCust').onclick=()=>dynamodCard(S.customers[cleanPhone(q.cust.phone)]||q.cust);
     r.querySelector('#csCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tsv);toast('Lines copied. Paste into Excel or Dynamod')}catch(e){toast('Copy blocked in this viewer')}}});
 }
@@ -3016,7 +3165,7 @@ function qtStatusTd(x){
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
   const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
-  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
+  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
   if(!x.sent)return '<td><span class="muted">—</span></td>';
@@ -3062,7 +3211,7 @@ function renderQuotes(){
     bindDateFields(view.querySelector('#lBody'),(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, Complete':': delivery date cleared, Pending'))});
     view.querySelectorAll('#lBody [data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
     view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
-    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:'',opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined}))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
+    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:'',opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined}))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
   };
   view.querySelector('#lQ').addEventListener('input',e=>{ui.ql.q=e.target.value;const r=qtMatches();view.querySelector('#lBody').innerHTML=qtRowsHTML(r);view.querySelector('#lCount').textContent=`${r.length} of ${all.length} quotations`;wire()});
   view.querySelector('#lS').onchange=e=>{ui.ql.status=e.target.value;render()};
@@ -3451,7 +3600,7 @@ function exportRows(){
     s.lines.forEach((l,i)=>{const st=stockById(l.id)||{item:l.id,rrp:0,cp:0};
       let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
       const rrp=l.rrp!=null?l.rrp:st.rrp, rrpTot=rrp*l.qty, disc=+(rrpTot-lineCP(l)+extra).toFixed(2);
-      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',l.id,st.item,l.qty,rrp,disc,+(rrpTot-disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(s)]);});
+      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',l.id,st.item,l.qty,rrp,disc,+(rrpTot-disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(effSale(s,l))]);});
     if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){
       const d=s.deliv, z=ZONES[d.zone];
       const [sid,desc]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
@@ -3459,7 +3608,7 @@ function exportRows(){
     }
   });
   const pay=[];
-  sales.forEach(s=>s.payments.forEach(p=>pay.push([s.no,DAYS[s.day].d.split('-').reverse().join('/'),s.cust.name,p.method,p.amt,p.ref,s.counter,s.approvals.map(a=>(a.type==='deposit'?'Deposit':'Discount')+': '+a.by).join('; ')])));
+  sales.forEach(s=>s.payments.forEach(p=>pay.push([s.no,DAYS[s.day].d.split('-').reverse().join('/'),s.cust.name,p.method,p.amt,p.ref,s.counter,s.approvals.map(a=>(a.type==='deposit'?'Deposit':a.type==='freedelivery'?'Free delivery':'Discount')+': '+a.by).join('; ')])));
   const chg=S.changes.filter(c=>ui.exportDay==='all'||c.day===+ui.exportDay).map(c=>{const s=allReceipts().find(x=>x.no===c.no);
     return [c.when,c.no,s?s.cust.name:'',c.type,c.detail,c.amount,c.method,c.by,c.reason]});
   return {sales,cust,inv,pay,chg};
@@ -3548,6 +3697,7 @@ async function afterLogin(){
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
   if(st&&st.code&&STAFF.some(x=>x.code===st.code)){ui.floor.sp=st.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
+  try{const {data:cl}=await SB.from('clearance_contacts').select('code,whatsapp');CONTACTS=Object.fromEntries((cl||[]).map(x=>[x.code,x]))}catch(e){}
   SYNC.ready=true;render();
   SB.channel('clearance').on('postgres_changes',{event:'UPDATE',schema:'public',table:'clearance_state',filter:'id=eq.'+SYNC.id},p=>{if(p.new&&p.new.version>SYNC.version)pullRemote()}).subscribe();
 }
