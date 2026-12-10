@@ -1233,7 +1233,7 @@ function renderQueue(){
       <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
       <div style="font-weight:800;margin-top:6px">Scan to get your queue number</div>
-      <div class="hint">Opens the registration page (${esc(location.origin)}/q). Registration is open 17–20 Dec from 9:00 AM.</div>
+      <div class="hint">Opens the registration page (joyclearance.netlify.app/q, same as the printed QR). Registration is open 17–20 Dec from 9:00 AM.</div>
     </div>
   </div>
   <div class="grid" style="align-content:start">
@@ -1283,7 +1283,7 @@ function renderQueue(){
   // customer form
   bindCustomerScreen();
   // poster QR
-  try{const q=qrcode(0,'M');q.addData(location.origin+'/q');q.make();$('#posterQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#posterQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
+  try{const q=qrcode(0,'M');q.addData('https://joyclearance.netlify.app/q');q.make();$('#posterQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#posterQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
   $('#qBatch').onchange=e=>{ui.batchSize=+e.target.value;render()};
     if($('#qEarly'))$('#qEarly').onclick=()=>callNext();
   $('#qNext').onclick=()=>callNext();
