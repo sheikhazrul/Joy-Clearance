@@ -1467,7 +1467,7 @@ function renderCustomers(){
       <div class="rc-t" style="margin-bottom:6px">QR AT THE SHOWROOM COUNTER</div>
       <div id="srQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
       <div style="font-weight:800;margin-top:6px">Scan to fill in your details</div>
-      <div class="hint">For showroom customers (not the clearance queue). Live: joysalesworkboard.netlify.app/s · works any time.</div>
+      <div class="hint">For showroom customers (not the clearance queue). Live: joyclearance.netlify.app/s · works any time.</div>
     </div>
   </div>
   <div class="grid" style="align-content:start">
@@ -1488,7 +1488,7 @@ function renderCustomers(){
   </div></div>`;
   const $=x=>view.querySelector(x);
   bindShowroomScreen();
-  try{const q=qrcode(0,'M');q.addData('https://joysalesworkboard.netlify.app/s');q.make();$('#srQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#srQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
+  try{const q=qrcode(0,'M');q.addData('https://joyclearance.netlify.app/s');q.make();$('#srQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#srQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
   const wire=()=>view.querySelectorAll('#cuBody [data-cp]').forEach(b=>b.onclick=async()=>{const c=S.customers[b.dataset.ph];
     const t=b.dataset.cp==='addr'?`${c.address||''}${c.area?', '+c.area:''}`:[c.name,c.phone,c.email||'',c.address||'',c.area||''].join('\t');
     try{await navigator.clipboard.writeText(t);toast(b.dataset.cp==='addr'?'Address copied':'Copied. Paste into Excel or Dynamod')}catch(e){toast('Copy blocked in this viewer')}});
