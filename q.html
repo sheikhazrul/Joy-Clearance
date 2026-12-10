@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JOY Bangsar Clearance · Queue number</title><link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff7e3;color:#1f1f1f;padding:16px}
+main{max-width:420px;margin:0 auto}header{text-align:center;margin:8px 0 14px}header img{width:56px;height:56px;border-radius:12px}
+h1{font-size:19px;margin:6px 0 0}.card{background:#fff;border:1px solid #e8e2d2;border-radius:18px;padding:16px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;border:1px solid #d8d2c2;border-radius:10px;background:#fff;color:inherit}
+.check{display:flex;gap:8px;font-weight:400;align-items:flex-start}.check input{width:20px;height:20px;flex:none}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:#f7b916;font:inherit;font-weight:800;color:#1f1f1f}
+button:disabled{opacity:.5}.err{background:#ffe0e5;color:#8d1432;border-radius:10px;padding:10px;font-size:13px;margin-bottom:6px}
+.no{font-size:92px;font-weight:800;line-height:1;margin:6px 0}.center{text-align:center}.muted{color:#6c675c;font-size:12.5px}
+</style></head><body><main>
+<header><img src="icons/icon-192.png" alt="JOY"><h1>JOY Bangsar Clearance</h1><div class="muted">17–20 Dec 2026 · registration from 9:00 AM · tent opens 10:00 AM</div></header>
+<div class="card" id="box">
+<div class="err" id="err" hidden></div>
+<form id="f" novalidate>
+<label for="ph">Phone no.</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="012-345 6789">
+<label for="nm">Full name</label><input id="nm" autocomplete="name">
+<label for="em">Email</label><input id="em" type="email" autocomplete="email">
+<label for="ad">Delivery address</label><textarea id="ad" rows="2" autocomplete="street-address"></textarea>
+<label for="ar">Area / state</label><select id="ar"><option value="">— select —</option></select>
+<label class="check"><input type="checkbox" id="ok"><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts (including by WhatsApp), in line with the PDPA.</span></label>
+<button id="go">Get my queue number</button>
+<div class="muted center" style="margin-top:8px">One number per family.</div>
+</form></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+const AREAS = [
+  ['Kuala Lumpur',1],['Putrajaya',1],['Selangor (except areas below)',1],
+  ['Selangor · Hulu Selangor',2],['Selangor · Kuala Selangor',2],['Selangor · Sabak Bernam',2],['Perak',2],['Pulau Pinang',2],['Negeri Sembilan (incl. Seremban)',2],['Melaka',2],['Johor',2],
+  ['Kedah',3],['Perlis',3],['Pahang',3],['Terengganu',3],['Kelantan',3]];
+const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_publishable_OW0zKxhtHSZ8IcAnofB_tA_4LDkSR1n',{auth:{persistSession:false,storageKey:'joy-queue'}});
+const $=id=>document.getElementById(id);
+AREAS.forEach(a=>$('ar').add(new Option(a[0],a[0])));
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
+let saved=null;try{const v=JSON.parse(localStorage.getItem('joyQueue')||'null');if(v&&v.date===today())saved=v}catch(e){}
+function error(m){$('err').textContent=m;$('err').hidden=!m;if(m)window.scrollTo(0,0)}
+function ticket(){
+  $('box').innerHTML='<div class="center"><div class="muted" style="font-weight:700">YOUR QUEUE NUMBER</div><div class="no" id="no"></div><div style="font-weight:700">📸 Please screenshot this screen</div><p id="st" style="margin:12px 0 4px"></p><div class="muted">Stay nearby and listen for your number at the clearance tent.</div><button id="again" type="button">Register another person</button></div>';
+  $('again').onclick=()=>{try{localStorage.removeItem('joyQueue')}catch(e){}location.reload()};
+  $('no').textContent=saved.no;refresh();setInterval(refresh,15000);
+}
+async function refresh(){
+  const {data}=await SB.rpc('clearance_queue_status',{p_phone:saved.phone});
+  if(!data)return;
+  const now=data.from?'Now calling: '+(data.from===data.to?data.from:data.from+' – '+data.to):'Calling has not started yet.';
+  $('st').textContent=data.status==='called'?'Your number has been called. Please come to the tent entrance.':data.status==='served'?'Thank you for shopping with us!':now;
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();error('');
+  const phone=$('ph').value;$('go').disabled=true;
+  try{
+    const {data,error:er}=await SB.rpc('register_clearance_queue',{p_name:$('nm').value,p_phone:phone,p_email:$('em').value,p_address:$('ad').value,p_area:$('ar').value,p_consent:$('ok').checked});
+    if(er)throw er;
+    if(data.error){error(data.error);return}
+    saved={no:data.no,phone,date:today()};try{localStorage.setItem('joyQueue',JSON.stringify(saved))}catch(e){}
+    ticket();
+  }catch(x){error('Could not register. Check your internet and try again, or ask our staff.')}
+  finally{const b=$('go');if(b)b.disabled=false}
+};
+if(saved)ticket();
+})();
+</script></body></html>
