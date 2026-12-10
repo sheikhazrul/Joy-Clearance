@@ -161,51 +161,60 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 .modal{min-width:0}
 .jd-wrap{width:100%;min-width:0;overflow:hidden}
 .jd{width:794px;margin:0 auto}
-.jd-page{width:794px;height:1121px;position:relative;overflow:hidden;background:#fff;color:#2a261e;font:11.5px/1.45 "DM Sans",sans-serif;text-align:left;letter-spacing:0}
+.jd-page{width:794px;height:1121px;position:relative;overflow:hidden;background:#fff;color:#221e17;font:11.5px/1.45 "DM Sans",sans-serif;text-align:left;letter-spacing:0}
 .jd-page div{box-sizing:border-box}
 .jd-page b{font-weight:700}
-.jd-grey{position:absolute;left:0;top:0;bottom:0;width:214px;background:#f3f0e9}
-.jd-sun{position:absolute;width:470px;height:470px;border-radius:50%;background:#f7b916;left:-120px;top:-210px}
+.jd-page:not(:last-child){margin-bottom:1.5px}
+.jd-sun{position:absolute;width:430px;height:430px;border-radius:50%;background:#f7b916;left:-95px;top:-262px}
 .jd-cont .jd-sun{top:-340px}
-.jd-title{position:absolute;left:40px;top:38px;width:300px}
-.jd-h1{font:700 36px/1.15 "Poppins",sans-serif;text-transform:uppercase;margin-bottom:4px}
-.jd-cont .jd-title{top:24px}.jd-cont .jd-h1{font-size:22px}
-.jd-meta{display:grid;grid-template-columns:96px 1fr;font-weight:700;font-size:12px}
+.jd-title{position:absolute;left:40px;top:34px;width:300px}
+.jd-h1{font:700 34px/1.05 "Poppins",sans-serif;text-transform:uppercase}
+.jd-ref{font:600 15px/1.4 "Poppins",sans-serif;margin-top:5px}
+.jd-cont .jd-title{top:20px}.jd-cont .jd-h1{font-size:22px}.jd-cont .jd-ref{font-size:12px;margin-top:2px}
 .jd-flag{display:inline-block;margin-top:6px;background:#b3261e;color:#fff;border-radius:99px;padding:3px 12px;font-weight:700}
-.jd-brand{position:absolute;right:36px;top:36px;display:flex;gap:11px;align-items:center}
-.jd-brand img{width:52px;height:52px}
-.jd-brand b{display:block;font:600 15px/1.2 "Poppins",sans-serif}
-.jd-dim{color:#736b5a;font-size:10.5px}
-.jd-addr{position:absolute;right:36px;top:98px;text-align:right;color:#736b5a;font-size:10.5px}
-.jd-items{position:absolute;left:176px;right:36px}
-.jd-row{display:grid;grid-template-columns:38px 1fr 74px 82px 36px 92px;align-items:center;border-bottom:1px solid #cfc9bb;padding:7px 0;min-height:46px}
-.jd-row>div{padding:0 4px;overflow-wrap:anywhere}
-.jd-head{border-bottom:0;min-height:30px;padding:0 0 4px;font:600 11px "Poppins",sans-serif}
-.jd-row .n{text-align:center}.jd-row .r{text-align:right}
-.jd-strike{text-decoration:line-through;color:#8b8371}
-.jd-end{position:absolute;left:0;right:0;bottom:32px}
-.jd-sum{position:relative;display:flex;align-items:flex-start;padding:10px 0 12px}
-.jd-big{position:absolute;width:330px;height:330px;border-radius:50%;background:#eeebe3;right:-66px;top:-14px}
-.jd-dot{position:absolute;width:62px;height:62px;border-radius:50%;background:#f7b916;right:236px;top:-6px}
-.jd-who{position:relative;width:214px;padding:12px 16px 0 28px;overflow-wrap:anywhere}
-.jd-h2{font:600 13px/1.35 "Poppins",sans-serif;margin-bottom:3px}
-.jd-who hr{border:0;border-top:2px solid #2a261e;margin:11px 0 9px}
-.jd-term{display:flex;align-items:flex-start;gap:6px;font-size:10px;color:#514a3d;margin-bottom:3px}
-.jd-mid{position:relative;width:296px;padding:20px 14px 0 20px}
-.jd-term>span:last-child{flex:1;text-align:left}
-.jd-block{margin-top:9px}.jd-block b{display:block}
-.jd-tot{position:relative;width:248px;margin-right:36px;margin-left:auto;padding-top:56px}
-.jd-tot>div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-.jd-tot .jd-grand{border-top:2px solid #2a261e;margin-top:7px;padding-top:8px;font:700 18px "Poppins",sans-serif}
-.jd-tot .jd-save{display:block;margin-top:9px;background:#f7b916;border-radius:99px;text-align:center;padding:6px;font-weight:700}
-.jd-help{position:relative;margin:0 30px;background:#fff;border:1px solid #e6e0d2;border-radius:20px;padding:11px 16px 12px}
-.jd-help-t{font:600 12px "Poppins",sans-serif;margin-bottom:8px}
+.jd-brand{position:absolute;right:40px;top:28px;display:flex;gap:11px;align-items:center}
+.jd-brand img{width:46px;height:46px}
+.jd-brand b{display:block;font:600 14px/1.25 "Poppins",sans-serif}
+.jd-dim{color:#6f685b;font-size:10.5px}
+.jd-addr{position:absolute;right:40px;top:80px;text-align:right;color:#6f685b;font-size:10.5px}
+.jd-body{position:absolute;left:40px;right:40px;top:172px}
+.jd-cont .jd-body{top:112px}
+.jd-sec{padding-top:12px}.jd-sec:first-child{padding-top:0}
+.jd-sh{display:flex;align-items:center;gap:8px;padding-bottom:6px}
+.jd-sh i{width:20px;height:20px;border-radius:50%;background:#f7b916;font:700 11px/20px "Poppins",sans-serif;text-align:center;font-style:normal;flex:none}
+.jd-sh b{font:600 13px/1.4 "Poppins",sans-serif}
+.jd-sh span{margin-left:auto;font-size:10.5px;color:#6f685b}
+.jd-two{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+.jd-card{border:1px solid #e8e2d5;background:#faf7f0;border-radius:10px;padding:8px 14px}
+.jd-kv{display:grid;grid-template-columns:72px 1fr;row-gap:2px;font-size:12px}
+.jd-kv span{color:#6f685b}.jd-kv b{overflow-wrap:anywhere}
+.jd-page table.jd-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;font-size:12px;background:none}
+.jd-page .jd-table th{position:static;background:#221e17;color:#fff;font:600 9.5px "Poppins",sans-serif;text-transform:uppercase;letter-spacing:0;text-align:left;padding:6px 8px;border:0;white-space:nowrap}
+.jd-page .jd-table th:first-child{border-radius:7px 0 0 7px}.jd-page .jd-table th:last-child{border-radius:0 7px 7px 0}
+.jd-page .jd-table td{padding:5px 8px;border:0;border-bottom:1px solid #e8e2d5;vertical-align:top;overflow-wrap:anywhere;background:none;line-height:1.35}
+.jd-page .jd-table .c{text-align:center}.jd-page .jd-table .r{text-align:right}
+.jd-strike{text-decoration:line-through;color:#8b857a}
+.jd-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.jd-opt{border:1px solid #e8e2d5;border-radius:10px;padding:7px 12px;color:#8b857a}
+.jd-opt b{display:block}
+.jd-opt.on{border:2px solid #f7b916;background:#fff8e4;color:#221e17}
+.jd-price{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:stretch}
+.jd-lines>div{display:flex;justify-content:space-between;gap:10px;padding:2px}
+.jd-total{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#f7b916;border-radius:10px;padding:9px 14px}
+.jd-total small{font:600 11px "Poppins",sans-serif;text-transform:uppercase}
+.jd-total b{font:700 24px/1.3 "Poppins",sans-serif;white-space:nowrap}
+.jd-total span{font-weight:700;font-size:11px}
+.jd-gift{border:1px solid #e5c356;background:#fffbea;border-radius:10px;padding:7px 14px;margin-top:12px}
+.jd-gift b{display:block}
+.jd-terms{margin-top:10px;color:#57513f;font-size:10px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.jd-help{position:absolute;left:40px;right:40px;bottom:28px;background:#fff;border:1px solid #e8e2d5;border-radius:14px;padding:8px 14px 9px}
+.jd-help-t{font:600 11.5px "Poppins",sans-serif;margin-bottom:6px}
 .jd-cols{display:flex}
 .jd-c{flex:1;display:flex;gap:9px;align-items:center;padding-right:6px}
-.jd-c+.jd-c{border-left:1px solid #e6e0d2;padding-left:12px}
-.jd-c img{width:68px;height:68px;flex:none;image-rendering:pixelated}
-.jd-num{font:700 12.5px "Poppins",sans-serif;white-space:nowrap}
-.jd-ft{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-size:9.5px;color:#8b8371}
+.jd-c+.jd-c{border-left:1px solid #e8e2d5;padding-left:12px}
+.jd-c img{width:62px;height:62px;flex:none;image-rendering:pixelated}
+.jd-num{font:700 12px "Poppins",sans-serif;white-space:nowrap}
+.jd-ft{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:9.5px;color:#8b857a}
 #printHost{display:none}
 @media print{body.pm>*:not(#printHost){display:none!important}body.pm #printHost,body.pm #printHost *{visibility:visible!important}body.pm #printHost{display:block}#printHost .jd{zoom:1!important;margin:0}#printHost .jd-page{break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printHost .jd:last-child .jd-page:last-child{break-after:auto}}
 
@@ -1365,14 +1374,14 @@ function upsertCustomer(d,source){
   next.createdAt=cur.createdAt||stamp(); next.updatedAt=stamp();
   S.customers[ph]=next;
 }
-// Edit a customer's details (same modal for the Clearance list and the Showroom list). Keyed by phone; fixes the customer record, queue entries and receipts together.
-function editCust(ph0){
+// Edit a customer's details (Clearance list, Showroom list and counter sheet). Keyed by phone; fixes the customer record, queue entries, receipts and quotations together.
+function editCust(ph0,after){
   const key=cleanPhone(ph0);
-  const c={...(S.customers[key]||S.queue.find(q=>cleanPhone(q.phone)===key)||(S.sales.find(s=>cleanPhone(s.cust.phone)===key)||{}).cust||{phone:key})};
+  const c={...(S.customers[key]||S.queue.find(q=>cleanPhone(q.phone)===key)||(S.sales.find(s=>cleanPhone(s.cust.phone)===key)||{}).cust||((S.quotes||[]).find(x=>cleanPhone(x.cust.phone)===key)||{}).cust||{phone:key})};
   const areas=AREAS.map(a=>a[0]);if(c.area&&!areas.includes(c.area))areas.push(c.area);
   const showSr=!!c.showroom||(c.sources||[]).includes('Showroom QR');
   openModal(`<h2>Edit customer details</h2>
-    <p class="muted" style="margin:0 0 10px">Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry and receipts.</p>
+    <p class="muted" style="margin:0 0 10px">Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry, receipts and quotations.</p>
     <div class="field"><label for="ecN">Name</label><input id="ecN" type="text" value="${esc(c.name||'')}"></div>
     <div class="field"><label for="ecP">Phone</label><input id="ecP" type="tel" value="${esc(c.phone||key)}"></div>
     <div class="field"><label for="ecE">Email</label><input id="ecE" type="text" value="${esc(c.email||'')}"></div>
@@ -1382,7 +1391,7 @@ function editCust(ph0){
     <div class="note red" id="ecErr" hidden style="margin-top:8px"></div>
     <div class="actions"><button class="btn" id="ecNo">Cancel</button><button class="btn primary" id="ecYes">Save changes</button></div>`,
   r=>{const g=s=>r.querySelector(s);
-    g('#ecNo').onclick=closeModal;
+    g('#ecNo').onclick=()=>{closeModal();if(after)after()};
     g('#ecYes').onclick=()=>{
       const name=g('#ecN').value.trim().toUpperCase(),np=cleanPhone(g('#ecP').value),email=g('#ecE').value.trim().toLowerCase(),address=g('#ecAd').value.trim(),area=g('#ecAr').value,showroom=g('#ecS')?g('#ecS').value:c.showroom;
       const err=m=>{const e=g('#ecErr');e.textContent=m;e.hidden=false};
@@ -1393,7 +1402,9 @@ function editCust(ph0){
       S.customers[np]={...base,name,phone:np,email,address,area,showroom,updatedAt:stamp()};
       S.queue.filter(q=>cleanPhone(q.phone)===key).forEach(q=>Object.assign(q,{name,phone:np,email,address,area}));
       S.sales.filter(s=>cleanPhone(s.cust.phone)===key).forEach(s=>Object.assign(s.cust,{name,phone:np,email,address}));
-      closeModal();render();toast('Customer details updated');
+      (S.quotes||[]).filter(x=>cleanPhone(x.cust.phone)===key).forEach(x=>Object.assign(x.cust,{name,phone:np,email,address,area}));
+      if(ui.qt&&cleanPhone(ui.qt.phone||'')===key)Object.assign(ui.qt,{name,phone:np,email,address,area});
+      closeModal();render();toast('Customer details updated');if(after)after();
     };
   });
 }
@@ -2445,68 +2456,68 @@ function jdContacts(code,ref){
   const list=[sp&&['Your sales person',staffName(code),sp.whatsapp],['Customer service','JOY Customer Service',cs.whatsapp],del&&['Delivery arrangement','JOY Delivery',del.whatsapp]].filter(Boolean);
   return `<div class="jd-help"><div class="jd-help-t">Need help? Scan to WhatsApp us and quote ${esc(ref)}</div><div class="jd-cols">${list.map(([a,b,n])=>{const src=jdQr(n,ref);return `<div class="jd-c">${src?`<img src="${src}" alt="">`:''}<div><div class="jd-dim">${a}</div><b>${esc(b)}</b><div class="jd-num">${esc(fmtPh(n))}</div></div></div>`}).join('')}</div></div>`;
 }
-function jdRow(n,name,sub,rrp,price,qty){
-  return `<div class="jd-row"><div class="n">${n}</div><div><b>${esc(name)}</b><div class="jd-dim">${esc(sub)}</div></div><div class="r ${rrp==null?'':'jd-strike'}">${rrp==null?'—':money(rrp)}</div><div class="r">${money(price)}</div><div class="r">${qty}</div><div class="r"><b>${money(price*qty)}</b></div></div>`;
+function jdRow(n,code,name,sub,qty,rrp,price){
+  return `<tr><td>${n}</td><td>${esc(code)}</td><td><b>${esc(name)}</b>${sub?`<div class="jd-dim">${esc(sub)}</div>`:''}</td><td class="c">${qty}</td><td class="r jd-strike">${money(rrp)}</td><td class="r">${money(price)}</td><td class="r"><b>${money(price*qty)}</b></td></tr>`;
 }
-const JD_HEAD='<div class="jd-row jd-head"><div class="n">No.</div><div>Item description</div><div class="r">RRP</div><div class="r">Price (RM)</div><div class="r">Qty</div><div class="r">Total (RM)</div></div>';
-// Splits the item rows over as many A4 pages as needed; the totals and contacts always sit together on the last page.
+const jdTable=rows=>`<table class="jd-table rc-tbl"><colgroup><col style="width:36px"><col style="width:86px"><col><col style="width:46px"><col style="width:82px"><col style="width:82px"><col style="width:104px"></colgroup><thead><tr><th>No</th><th>Article no.</th><th>Description</th><th class="c">Qty</th><th class="r">RRP</th><th class="r">Price</th><th class="r">Amount (RM)</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+// A numbered section: the four things the counter confirms with the customer
+const jdSec=(n,title,note,body)=>`<div class="jd-sec"><div class="jd-sh"><i>${n}</i><b>${title}</b>${note?`<span>${note}</span>`:''}</div>${body}</div>`;
+const jdKv=pairs=>`<div class="jd-card"><div class="jd-kv">${pairs.map(([a,b])=>`<span>${a}</span><b>${esc(b||'—')}</b>`).join('')}</div></div>`;
+const jdWho=(c,address,details)=>`<div class="jd-two">${jdKv([['Name',niceName(c.name)],['Phone',fmtPh(c.phone)],['Email',c.email],['Address',address]])}${jdKv(details)}</div>`;
+const jdOpt=(on,title,lines)=>`<div class="jd-opt${on?' on':''}"><b>${on?'✓ ':''}${esc(title)}</b>${lines.filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+const jdLine=(a,b,k)=>`<div><span>${a}</span><span${k?` class="${k}"`:''}>${b}</span></div>`;
+const jdPrice=(lines,total,note)=>`<div class="jd-price"><div class="jd-lines">${lines.join('')}</div><div class="jd-total"><small>Total</small><b>${rm(total)}</b>${note?`<span>${note}</span>`:''}</div></div>`;
+const jdTerms=terms=>`<div class="jd-terms">${terms.map((t,i)=>`<div>${i+1}. ${t}</div>`).join('')}</div>`;
+// Splits the item rows over as many A4 pages as needed; delivery, price and contacts always sit together on the last page.
 function jdPages(o){
   const host=document.createElement('div');host.style.cssText='position:absolute;left:-9999px;top:0;width:794px;visibility:hidden';
-  host.innerHTML=`<div class="jd"><div class="jd-page"><div class="jd-items">${o.rows.join('')}</div><div class="jd-end">${o.end}</div></div></div>`;
+  host.innerHTML=`<div class="jd"><div class="jd-page"><div class="jd-body"><div data-m="head">${o.head}</div><div data-m="items">${jdSec(2,'Items',o.count,jdTable(o.rows))}</div><div data-m="tail">${o.tail}</div></div>${o.help}</div></div>`;
   document.body.appendChild(host);
-  const hs=[...host.querySelectorAll('.jd-items>.jd-row')].map(e=>e.offsetHeight||48),E=host.querySelector('.jd-end').offsetHeight||420;
+  const h=q=>host.querySelector(q).offsetHeight;
+  const hs=[...host.querySelectorAll('tbody>tr')].map(e=>e.offsetHeight||40);
+  const H=h('[data-m=head]'),T=h('[data-m=tail]'),S=h('[data-m=items]')-sum(hs),P=h('.jd-help');
   host.remove();
   const pages=[];let i=0;
   for(;;){
-    const top=pages.length?132:262,room=1121-top-30-40,left=hs.slice(i),need=sum(left);
-    if(!left.length||need<=room-E||(pages.length&&left.length===1)){pages.push({top,rows:o.rows.slice(i),last:true});break}
-    let n=0,h=0;while(i+n<hs.length&&h+hs[i+n]<=room){h+=hs[i+n];n++}
+    const first=!pages.length,top=first?172:112,fixed=(first?H:0)+S,left=hs.slice(i);
+    if(!left.length||top+fixed+sum(left)+T<=1121-28-P-10){pages.push({top,rows:o.rows.slice(i),last:true});break}
+    const room=1121-30-top-fixed;
+    let n=0,used=0;while(i+n<hs.length&&used+hs[i+n]<=room){used+=hs[i+n];n++}
     if(n===left.length&&n>1)n--; n=Math.max(1,n);
     pages.push({top,rows:o.rows.slice(i,i+n)});i+=n;
   }
-  const meta=o.meta.map(([a,b])=>`<div>${a}</div><div>${esc(b)}</div>`).join('');
-  return pages.map((p,k)=>`<div class="jd-page ${k?'jd-cont':''}"><div class="jd-grey"></div><div class="jd-sun"></div>
-    <div class="jd-title"><div class="jd-h1">${o.title}</div>${k?`<b>${esc(o.ref)} · continued</b>`:`<div class="jd-meta">${meta}</div>`}${o.flag?`<div class="jd-flag">${esc(o.flag)}</div>`:''}</div>
+  return pages.map((p,k)=>`<div class="jd-page ${k?'jd-cont':''}"><div class="jd-sun"></div>
+    <div class="jd-title"><div class="jd-h1">${o.title}</div><div class="jd-ref">${esc(o.ref)}${k?' · continued':''}</div>${o.flag?`<div class="jd-flag">${esc(o.flag)}</div>`:''}</div>
     <div class="jd-brand"><img src="${JOY_LOGO}" alt="JOY"><div><b>Joy Design Studio</b><span class="jd-dim">Sdn Bhd · 1079316-K</span></div></div>
-    ${k?'':'<div class="jd-addr">152 Jalan Maarof, Bukit Bandaraya,<br>Bangsar, 59000 Kuala Lumpur<br>+603 2201 1504 · hello@joyd.my<br>www.joyd.my</div>'}
-    ${p.rows.length?`<div class="jd-items" style="top:${p.top}px">${JD_HEAD}${p.rows.join('')}</div>`:''}
-    ${p.last?`<div class="jd-end">${o.end}</div>`:''}
+    ${k?'':'<div class="jd-addr">152 Jalan Maarof, Bukit Bandaraya, Bangsar, 59000 Kuala Lumpur<br>+603 2201 1504 · hello@joyd.my · www.joyd.my</div>'}
+    <div class="jd-body">${k?'':o.head}${p.rows.length?jdSec(2,'Items',k?'continued':o.count,jdTable(p.rows)):''}${p.last?o.tail:''}</div>
+    ${p.last?o.help:''}
     <div class="jd-ft">Computer-generated document. No signature required.${pages.length>1?` · Page ${k+1} of ${pages.length}`:''}</div></div>`).join('');
 }
-function jdEnd({forLabel,cust,terms,mid,tot,help}){
-  return `<div class="jd-sum"><div class="jd-big"></div><div class="jd-dot"></div>
-    <div class="jd-who"><div class="jd-h2">${forLabel}:</div><b>${esc(niceName(cust.name))}</b><div>${esc(fmtPh(cust.phone))}</div>${cust.email?`<div>${esc(cust.email)}</div>`:''}<hr><div class="jd-h2">Terms &amp; Conditions</div>${terms.map((t,i)=>`<div class="jd-term"><span>${i+1}.</span><span>${t}</span></div>`).join('')}</div>
-    <div class="jd-mid">${mid}</div><div class="jd-tot">${tot}</div></div>${help}`;
-}
-const jdBlock=(label,head,lines)=>`<div class="jd-block"><div class="jd-dim">${label}</div>${head?`<b>${esc(head)}</b>`:''}${lines.filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+const jdCount=lines=>lines.length+(lines.length===1?' item':' items')+' · '+sum(lines.map(l=>+l.qty))+' units';
 // Scale the A4 pages to the width of the screen
 function fitDocs(root){root.querySelectorAll('.jd-wrap').forEach(w=>{const d=w.querySelector('.jd');if(d&&w.clientWidth)d.style.zoom=Math.min(1,w.clientWidth/794)})}
 function receiptHTML(s){
   const day=DAYS[s.day];
   const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
   const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=saleSub(s),net=itemsSub-(+s.extraDisc||0),d=s.deliv,bal=balanceOf(s);
-  const rows=lines.map((l,i)=>jdRow(i+1,l.st.item,[l.id,l.st.color,condLabel(l.st.cond),l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.rrp,unitPrice(l),l.qty));
-  let delAmt=null;
-  if(s.mode==='delivery'&&d&&d.zone){
-    const [sid,desc]=d.free?['FREE DELIVERY','FREE DELIVERY']:d.express?['EXPRESS DELIVERY','EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[d.zone].stock,ZONES[d.zone].desc];
-    delAmt=+d.charge||0;rows.push(jdRow(rows.length+1,desc,[sid,'Zone '+d.zone,d.free&&!d.waived?'clearance total RM2,500 and above':''].filter(Boolean).join(' · '),null,delAmt,1));
-  }
-  const coll=s.mode==='delivery'?['JOY delivery',[s.cust.address,d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
+  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
+  const delAmt=s.mode==='delivery'&&d&&d.zone?+d.charge||0:null;
+  const coll=s.mode==='delivery'?['JOY delivery',[[d&&d.zone?'Zone '+d.zone:'',d&&d.express?'express (within 1 week)':'','to the address above'].filter(Boolean).join(' · '),d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
     :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
     :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
     :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
     :['Self pick-up today',['You are taking your item(s) with you.']];
-  const mid='<div class="jd-h2">Thank you for shopping</div>'+jdBlock('Collection',coll[0],coll[1])
-    +jdBlock('Payment received','',s.payments.map(p=>`${p.method} · ${p.amt<0?'refund ':''}${rm(Math.abs(p.amt))}${p.ref?' · '+p.ref:''}`));
-  const line=(a,b,c)=>`<div${c?` class="${c}"`:''}><span>${a}</span><span>${b}</span></div>`;
-  const tot=`<div><span>Normal price (RRP)</span><span class="jd-strike">${rm(rrpTot)}</span></div>`+line('Subtotal',rm(itemsSub))
-    +(s.extraDisc?line('Extra discount (approved)','− '+rm(s.extraDisc)):'')+(delAmt!=null?line('Delivery',d.free?'FREE':rm(delAmt)):'')
-    +line('Total',rm(s.total),'jd-grand')+line('Paid',rm(s.paid))+line(bal>0.009?'Balance to pay':bal<-0.009?'Refund due':'Balance',rm(Math.abs(bal)))
-    +(rrpTot>net?`<div class="jd-save">You saved ${rm(rrpTot-net)}</div>`:'');
-  const end=jdEnd({forLabel:'Receipt to',cust:s.cust,mid,tot,help:jdContacts(s.sp,s.no),
-    terms:['All clearance items are sold as-is. No refund and no exchange.','No warranty: the JOY 2-year limited warranty does not apply to clearance items.','You have inspected and photographed the item(s) before payment.','Keep this receipt and show it when collecting or receiving your item(s).']});
-  return `<div class="jd-wrap"><div class="jd" id="rcpt">${jdPages({title:'Receipt',ref:s.no,flag:s.void?'CANCELLED':'',rows,end,
-    meta:[['Receipt no.',s.no],['Date',new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'})+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]]})}</div></div>`;
+  const date=new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'});
+  const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(s.cust,s.cust.address,[['Date',date+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]].concat(s.sp?[['Assisted by',staffName(s.sp)]]:[])));
+  const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
+    .concat(s.extraDisc?[jdLine('Extra discount (approved)','− '+rm(s.extraDisc))]:[],delAmt!=null?[jdLine('Delivery',d.free?'FREE':rm(delAmt))]:[],
+      s.payments.map(p=>jdLine(`${p.amt<0?'Refunded':'Paid'} · ${esc(p.method)}${p.ref?' · '+esc(p.ref):''}`,rm(Math.abs(p.amt)))),
+      [jdLine(bal>0.009?'<b>Balance to pay</b>':bal<-0.009?'<b>Refund due</b>':'Balance',rm(Math.abs(bal)))]);
+  const tail=jdSec(3,'Collection','',`<div class="jd-opts" style="grid-template-columns:1fr">${jdOpt(true,coll[0],coll[1])}</div>`)
+    +jdSec(4,'Final price',bal>0.009?'Balance still to pay':'Payment received',jdPrice(money2,s.total,rrpTot>net?'You saved '+rm(rrpTot-net):''))
+    +jdTerms(['All clearance items are sold as-is. No refund and no exchange.','No warranty: the JOY 2-year limited warranty does not apply to clearance items.','You have inspected and photographed the item(s) before payment.','Keep this receipt and show it when collecting or receiving your item(s).']);
+  return `<div class="jd-wrap"><div class="jd" id="rcpt">${jdPages({title:'Receipt',ref:s.no,flag:s.void?'CANCELLED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(s.sp,s.no)})}</div></div>`;
 }
 // Builds a PDF in the browser (same pages as on screen) and returns it as base64.
 async function makeDocPdf(html,filename){
@@ -2828,25 +2839,25 @@ function qtWaText(q,sel){
 // Quotation document: each option gets its own page(s)
 function qtDocHTML(q,sel){
   const exp=Date.now()>q.validUntil,idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust,code=(STAFF.find(p=>p.name===q.by)||{}).code;
-  const line=(a,b,k)=>`<div${k?` class="${k}"`:''}><span>${a}</span><span>${b}</span></div>`;
   const pages=idx.map(i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
     const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));
-    const rows=lines.map((l,k)=>jdRow(k+1,l.item,[l.code,l.color].filter(Boolean).join(' · '),l.rrp,l.price,l.qty));
+    const rows=lines.map((l,k)=>jdRow(k+1,l.code,l.item,l.color,l.qty,l.rrp,l.price));
     const del=o.mode==='delivery'&&s.zone;
-    if(del){const [sid,desc]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];
-      rows.push(jdRow(rows.length+1,desc,[sid,'Zone '+s.zone,s.free&&!s.waived?'total RM2,500 and above':''].filter(Boolean).join(' · '),null,s.charge,1))}
-    const coll=o.mode==='delivery'?['JOY delivery',[c.area,c.address]]:o.mode==='warehouse'?['Self collect at warehouse',[]]:['Self pick-up',['Collect from our showroom.']];
+    const details=[['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)],['Assisted by',q.by]];
+    if(q.opts.length>1)details.push(['Option',(i+1)+' of '+q.opts.length]);
+    const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(c,[c.address,c.area&&!String(c.address||'').toLowerCase().includes(c.area.toLowerCase())?c.area:''].filter(Boolean).join(', '),details));
+    const opts=jdOpt(o.mode==='delivery','JOY delivery',[del?'Zone '+s.zone+(o.express?' · express (within 1 week)':'')+' · '+(s.free?'FREE':rm(s.charge)):'To your address'])
+      +jdOpt(o.mode!=='delivery'&&o.mode!=='warehouse','Self pick-up',['From our showroom'])
+      +jdOpt(o.mode==='warehouse','Warehouse collect',['Self collect at warehouse']);
+    const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
+      .concat(s.disc?[jdLine('Extra discount','− '+rm(s.disc))]:[],del?[jdLine('Delivery',s.free?'FREE':rm(s.charge))]:[]);
     const g=giftSummary(q,i);
-    const gift=!g.earned?'':jdBlock('Free appliance reward','You qualify for '+g.earned+' JOY Points',g.flat.length?g.flat.map(f=>`${f.qty}× ${f.item}${f.pre?' (pre-order, collect at Damansara Utama)':''}`).concat('Points used '+g.used+'. Unused points are not refunded.'):['Ask us to help you choose.'])
-      +(g.earned?'<div class="jd-dim">Points cannot be exchanged for cash or discount. Gifts depend on stock and are confirmed on payment.</div>':'');
-    const mid='<div class="jd-h2">Thank you for visiting JOY</div>'+jdBlock('Collection',coll[0],coll[1])+jdBlock('Payment','Not paid yet',['Pay at the showroom counter to confirm your order.'])+gift;
-    const tot=`<div><span>Normal price (RRP)</span><span class="jd-strike">${rm(rrpTot)}</span></div>`+line('Subtotal',rm(itemsSub))
-      +(s.disc?line('Extra discount','− '+rm(s.disc)):'')+(del?line('Delivery',s.free?'FREE':rm(s.charge)):'')+line('Total',rm(s.total),'jd-grand')+(s.save?`<div class="jd-save">You save ${rm(s.save)}</div>`:'');
-    const end=jdEnd({forLabel:'Quotation for',cust:c,mid,tot,help:jdContacts(code,q.no),
-      terms:['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']});
-    const meta=[['Quotation no.',q.no],['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)],['Assisted by',q.by||'—']];
-    if(q.opts.length>1)meta.push(['Option',(i+1)+' of '+q.opts.length]);
-    return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',rows,end,meta});
+    const gift=!g.earned?'':`<div class="jd-gift"><div class="jd-dim">Free appliance gift (extra, not part of the price)</div><b>You qualify for ${g.earned} JOY Points</b><div>${esc(g.flat.length?g.flat.map(f=>`${f.qty}× ${f.item}${f.pre?' (pre-order, collect at Damansara Utama)':''}`).join(', '):'Ask us to help you choose.')}</div><div class="jd-dim">${g.flat.length?'Points used '+g.used+'. ':''}Unused points are not refunded and cannot be exchanged for cash or discount.</div></div>`;
+    const tail=jdSec(3,'Delivery option','',`<div class="jd-opts">${opts}</div>`)
+      +jdSec(4,'Final price','Not paid yet. Pay at the showroom counter.',jdPrice(money2,s.total,s.save?'You save '+rm(s.save):''))
+      +gift
+      +jdTerms(['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']);
+    return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(code,q.no)});
   }).join('');
   return `<div class="jd-wrap"><div class="jd" id="rcpt">${pages}</div></div>`;
 }
@@ -2965,14 +2976,20 @@ function qtCounter(q,i){
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
   if(s.disc)rows.push(['','ADDITIONAL DISCOUNT','','',-s.disc,-s.disc]);
   const tsv=rows.map(r=>r.join('\t')).join('\n'),mode=o.mode==='delivery'?'JOY delivery · '+(q.cust.area||''):o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up';
+  const c=q.cust,areaZone=(AREAS.find(a=>a[0]===c.area)||[])[1];
+  const zoneWarn=o.mode==='delivery'&&areaZone&&s.zone&&areaZone!==s.zone;
   openModal(`<h2>Counter sheet · ${q.no} · Quotation ${i+1}</h2>
+    <div style='border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px'>
+      <div style='display:grid;grid-template-columns:72px 1fr;row-gap:3px;font-size:13px'>${[['Name',c.name],['Phone',c.phone],['Email',c.email],['Address',c.address],['Area',c.area]].map(([a,b])=>`<span class='muted'>${a}</span><b style='overflow-wrap:anywhere'>${esc(b||'—')}</b>`).join('')}</div>
+      <button class='btn small' id='csEdit' style='margin-top:8px'>✎ Edit customer details</button></div>
+    ${zoneWarn?`<div class='note red' style='margin-bottom:10px;font-size:12.5px'>The address is now in <b>Zone ${areaZone}</b>, but delivery was priced for <b>Zone ${s.zone}</b>. Use <b>Edit draft</b> to recalculate before taking payment.</div>`:''}
     <div class='note green' style='margin-bottom:10px;font-size:12.5px'>Sent to counter for <b>${esc(q.cust.name)}</b> · ${esc(q.cust.phone)} · ${esc(mode)}. No payment is taken at quotation; the cashier collects it and keys the sale into Dynamod.</div>
     <div class='tscroll'><table><thead><tr><th>JY code</th><th>Item</th><th>Colour</th><th class='num'>Qty</th><th class='num'>Unit price</th><th class='num'>Amount</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td class='mono'>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class='num'>${r[3]}</td><td class='num'>${rm(r[4])}</td><td class='num'>${rm(r[5])}</td></tr>`).join('')}
     </tbody></table></div>
     <div class='grand' style='margin-top:10px'><span>Final amount</span><span>${rm(s.total)}</span></div>${giftCounterHTML(q,i)}
     <div class='actions'><button class='btn' id='csBack'>Back to preview</button><button class='btn' id='csCust'>Customer for Dynamod</button><button class='btn' id='csCopy'>Copy lines</button><button class='btn primary' id='csDone'>Done</button></div>`,
-  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
+  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csEdit').onclick=()=>editCust(c.phone,()=>qtCounter(q,i));r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
     r.querySelector('#csCust').onclick=()=>dynamodCard(S.customers[cleanPhone(q.cust.phone)]||q.cust);
     r.querySelector('#csCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tsv);toast('Lines copied. Paste into Excel or Dynamod')}catch(e){toast('Copy blocked in this viewer')}}});
 }
