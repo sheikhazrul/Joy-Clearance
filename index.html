@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Joy Clearance Workboard · Trial</title>
+<title>Joy Clearance Workboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Clearance">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;400;9..40,500;9..40,700;9..40,800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -613,6 +617,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   #view table.stocktbl td[data-label^="Avail" i]{background:rgba(253,240,205,.8)}
   .kpi .val{font-size:26px}
 }
+.side .brand .joymark{display:flex;flex-direction:column;align-items:center;flex:none;gap:2px}.side .brand .joymark small{display:block;font:600 9px/1 "Poppins",sans-serif;color:var(--ink)}
 </style>
 <link rel="stylesheet" href="joy-ui.css">
 <script src="joy-appearance.js"></script>
@@ -620,16 +625,16 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 <body>
 <div class="app">
 <aside class="side">
-    <div class="brand"><img class="joylogo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIMAAACBCAMAAADUi/lfAAAAY1BMVEVMaXH+8cz5vRb95aH/++//9t75vRb////7zU/967f5vRb5vRb70Vz5vRb5vRb824H813P5vBX6xC/5vRb5vRb6yT384I/6vxz71Gf6wSX////5vRb4swD4rgD5uAX5vhj5uw4JYFEPAAAAGnRSTlMA/cX9/f1d/fz9fzv9pt/8/fz9HO79/f79/f+Dr78AAAAJcEhZcwAACxMAAAsTAQCanBgAAAAZdEVYdFNvZnR3YXJlAEFkb2JlIEltYWdlUmVhZHlxyWU8AAAIgElEQVR4nNWc6ZKjKhSAY1xwjUsSNQoH3v8pb7GYmAiIxkzXPT+mqifd8Hl2EHI67ZMsS9OiOJ8vXM7nokjTKLvuHGzH9FFxvo06uZ2LNPsX81+0089BfsmRpefRTS6/wbg6A0wYR3tHVug9wCZ1caQysmLcJ+foKILzToLDKLK9OnhSfG2RdPxeiq8IorVk4Ca3LwxSjEdJsTNQs2OU8I0q0vFYSf/SDpOcN9rjeqQdJrlsitJse2Z2kg0Q0W8IxnGM/h5hdIWIfojgCBH9FMEJIvsxggPE1X0sBvglwI6LjpvbMHx61tzzqizLsurj+4O5g9T2ZHV2BKjj0g8RGoZB/RN4SZk/MMGMrg9w+S5BU4bxo/dDPvNCgqRqMAb6TUcRrRIAgdgPBrOgJK/JOkW01x8pEFZ5w5qEpQPFdZczUEagClcJhE1KRlb84rKnYaAYx+s6eOoix5hubyeuVoKRdP6wRZKOjHSrNc42BCCxzRO1BontXnHZlqMp4HbYLq09TJexcbEgYEh2IAxDAjanuG1IDRQzd2d8F4/ZIFLnOkExc4tInYS1BaJ2jUuKYT/CCkTqpgYKeK8hFITFJ2onb6CMLNNCkHjakqWXxBIdqVNQkGoxaFtj3GxQTkuYQ2hkRjXg++KJfQIjI1ucJCd0PUcUJgRYThUIJ6Mkd2dAndElzk+G2miJZXr0ZMOGmy0uYbbGdcUjqcYSQwhg+miPNdKVasW0YRkTQ7hYJBDglsp1NalBb/PgQTAh/RY1DENpVMTVagqG9b6P2rzfWsOCGqzGKExq6IfjxKiIwpagmEENS0FBgHZ7xM3mDjjWDtbmVVVV+dMYXhk3Xdfkk/sm8nMR1KjsxQ/8sxxbVn4md8Bazw+A8OXlFBZhjAkGwJioTgvF8nPxAB7hPxDCGRJscQiDO8CobSBligLVUvhAGKUYHsBAzDSgBl4P4It5oREfdGB2CEN2wPpkPB+Wlw7K05UXJMDIXShGMDKZ43s8G6kn5gxhSNR6U7wN6/GqTGXWzrGcd2IUTnoXP5BSOorJGFdTzWSGBk4N2z6rF4CwWYUldUlejAGTdpH+q35aSmZySayvBwHlAzExrCgCVJa1BJgEi2ePLp8cmHQsJPGXEpk6SaxPUGrYLuCWEN5Zo0kluAo8v2avR2+lToSfcFUZHCI1hQXRL2pmw8ZSDaLPkjxjh+VSV4WNTAnPp5GuspTCxID1FUEOyycO8SwAAr6O6DCpm5khpzBt3zuPhZwNoclA3zC+or8SBWBStNfBCHkSVLNHn8J0Gik0OKWJAWptWLyiHzXzuBPxwrsN6Xfy0f2X70h/fugZLoaKBc+/fJNX9E8tnTJZyBgnkyVa9T7SB3E8BZiyjTtDow3NV/QrGqpQfTzCA83DZkDzMJ10pZObYYUFeob4qWpJA7O443VWhY0oWIEsEC/nVlAbGAaNzIZVcafqO2pAJCv16LN4neXb7QxIw6DSEh9WaUQVtgTLKJ0XTamT2UBmBoM/PHQMrZz4jqbxFAO6Y8o7BhU28tFViLw6oc0MnS4uZtGfzxkSImNBuaTgV6lzlm9NDBdTfhg1+UFVHaFqySA1HTLoROMkg4XxIhWo9d0s325lYLo8GYwwfTTlPFwGKOlwJxemqkXAuec/JMK8GzMxnLfUi0S6ZDcMYUcw332kI340GDog4telP/B9k2nP4Vk0dzG0GpeU0V8hH0jZqt1gAEafLW4zLbCnzZd5C2BiKLb0D7k0d3wnPAP0RHrdCKSelJaobVEM/n0WpnaG1NRHwTJBIFFzKCXkLub0G97SE/yoXjb3RevP8jAQzczbqtnMYOon4TMwwlJaG/JE4SHPL6s2eYvisK1K3/djkM3MPM2YGDJjX03e++okB+GFhuz1pq+WkebOFms1E8PVvL6I50/Hl1Pd8v91UmISe6j6LJpGhotlncVeOk4Ywbm3qMVaqYjQoOxX3iLcwFBY1pvkaQwPk0eiXNLUaD5xJYJscd6dysCQWtfdSP1tQx6vXl6/DH1KTEQ/638WTTNDZtknZtP+Q4LFs4vWTJRHiwQdydFUWVTjb2eonfZhWsIZ1CaGTMpmhhpqb0Al1uyp6RnkDmVkMIZaSQ4tgbvniTRMpabNghqAsY/F297PPTU9Q7qyL9eLv/UwAwY8CVO8uj9UEl6xRD0jHz2IniFb2Z8EOWNMGGNiU3IlKLgxGlnLKCOfSxQtw2Vtn5ZIB0Sx3NPBd4fd+uCufjn/DCAtQ7r2ZpNNHphUeZyXU52wC0qqOO7LJa6W4bq6b4/Fyv4g0TGcHd5fkPy3DJHDexy2bW98K8PN5bUe/faVmp3h7cVe/aNXiysMV9f3m3X4K4aPIym1BaILf8RwdT6AQQ/SxIIh3XAwiu59729nqDedCaIYl3smDRPfT57HmD4Zot+fA0F+XPPXCPW9DHQMl39wHqYhWHQ9gEldoiVDtu9cUOhMEPayiXhqEX0yGI6KXdbPR7kZJCjrt/NRdOT91xvD4iCK+zmxWtnWTtAtTgTx4vfGkH1zXq7urYcfkNdrT6oxkswZ0q/ODQKBe2nAQF55x/pTUfx1z+vV3qtt0MhldDm9SKDp2yQQRyfV7ChI2r6xnZ/Enuz4Lc4g5XpzP8baNXFftlzKPm7oyjlSiku5DrYcGtx8pJfB23na1XOsEOfgeNo8Gn8ltHM+3Bz9CoFJV0n//pB36oJw+ilE+j+6d3D62YH36M/uA01y23hb7PrNBblj7uOcjr+XtOu2WnTkpZx651W1a/GXdjhYFfWO+2EHq2LvZb1jbpAec3/zdDpF31BcjrpNG53/+j7vbopDCbhk6bb0/aNr5pHzJe/LoVe7t1+3r3963/8k5Bqlhq894M+fRv/sCxiySH77w02I+AaI/d//8B/fuDWc9fKDMwAAAABJRU5ErkJggg==" alt="JOY" width="38" height="38"><div><h1>Joy Clearance</h1><small>Bangsar · 17–20 Dec 2026</small></div></div>
+    <div class="brand"><span class="joymark"><img class="joylogo" src="data:image/png;base64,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" alt="JOY" width="40" height="40"><small>clearance</small></span><div><h1>Joy Clearance</h1><small>Bangsar · 17–20 Dec 2026</small></div></div>
     <nav class="tabs" id="tabs"></nav>
     <div class="evcard"><small>EVENT</small><b>Joy Clearance</b><span>17–20 Dec 2026 · Bangsar</span></div>
 </aside>
 <div class="main">
-  <div class="topbar"><div class="ttl"><h2 id="pgTitle"></h2><span class="mockflag">TRIAL · 3 demo items · shared with the team · nothing goes to Dynamod</span><span class="mockflag" id="mainStockFlag" style="display:none;background:#dcefe2;color:#141414"></span></div>
+  <div class="topbar"><div class="ttl"><h2 id="pgTitle"></h2><span class="mockflag" id="mainStockFlag" style="display:none;background:#dcefe2;color:#141414"></span></div>
     <div class="ctl">
       <label>Event day <select id="daySel"></select></label>
       <label>This laptop <select id="counterSel"><option>Counter 1</option><option>Counter 2</option><option>Counter 3</option></select></label>
-      <button class="ghost" id="resetBtn" type="button">Reset trial</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
+      <button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
     </div>
   </div>
 
@@ -1719,7 +1724,7 @@ function renderCounter(){
     <div class="card">
       <h2>2 · Customer details</h2>
       <div class="row">
-        <div class="field"><label for="cPhone">Phone no. *</label><input id="cPhone" type="tel" value="${esc(c.phone)}" placeholder="012…"><span class="hint" id="cPhoneHint">Returning customer? Their details fill in automatically. Try 0120000001.</span></div>
+        <div class="field"><label for="cPhone">Phone no. *</label><input id="cPhone" type="tel" value="${esc(c.phone)}" placeholder="012…"><span class="hint" id="cPhoneHint">Returning customer? Their details fill in automatically.</span></div>
         <div class="field"><label for="cName">Name (as in Dynamod) *</label><input id="cName" type="text" value="${esc(c.name)}" style="text-transform:uppercase"></div>
       </div>
       <div class="field"><label for="cEmail">Email (optional)</label><input id="cEmail" type="email" value="${esc(c.email)}"></div>
@@ -3078,7 +3083,7 @@ function dmItems(q){
   return items;
 }
 async function dmPush(q){
-  if(TRIAL_NO_DYNAMOD){openModal(`<h2>Trial only</h2><p>${esc(q.no)} is saved in the workboard. During the trial nothing is sent to Dynamod.</p><div class="actions"><button class="btn primary" id="tOk">OK</button></div>`,r=>{r.querySelector('#tOk').onclick=closeModal});return}
+  if(TRIAL_NO_DYNAMOD){openModal(`<h2>Not sent to Dynamod</h2><p>${esc(q.no)} is saved in the workboard. Dynamod is not connected yet, so nothing is sent to it.</p><div class="actions"><button class="btn primary" id="tOk">OK</button></div>`,r=>{r.querySelector('#tOk').onclick=closeModal});return}
   openModal(`<h2>Push ${esc(q.no)} to Dynamod</h2><p class="muted">Loading choices…</p>`,()=>{});
   let L;try{L=await dmCall({action:'lists'})}catch(e){closeModal();toast('Dynamod not reachable: '+e.message);return}
   if(L.error){closeModal();toast(L.error);return}
@@ -3237,7 +3242,7 @@ function renderStock(){
         <label class="btn" style="display:inline-flex;align-items:center" for="impFile">Import final list (.xlsx)</label>
         <input id="impFile" type="file" accept=".xlsx,.xls,.csv" class="sr">
         <button class="btn danger" id="delAll" ${S.stock.length?'':'disabled'}>Delete all stock</button>
-        ${!S.stockIsMock||!S.stock.length?'<button class="btn" id="restoreMock">Restore 3 trial items</button>':''}
+        ${!S.stockIsMock||!S.stock.length?'<button class="btn" id="restoreMock">Restore 3 test items</button>':''}
       </div></details>
     </div>
     <div class="row" style="margin-bottom:6px">
@@ -3258,7 +3263,7 @@ function renderStock(){
   $('#sC').onchange=e=>{ui.stockCond=e.target.value;render()};
   $('#sIn').onchange=e=>{ui.stockIn=e.target.checked;render()};
   $('#delAll').onclick=()=>confirmBox('Delete all stock?',`This removes all ${S.stock.length} articles${S.sales.length?', plus the '+S.sales.length+' receipts and all holds linked to them':''}. Use this to clear the mock list before importing the final one.${S.stockIsMock?'':'<div class="note red" style="margin-top:10px">This is the FINAL list. In the live system, this is blocked once the event starts.</div>'}`,'Delete all',()=>requestApproval('Delete the whole stock list ('+S.stock.length+' articles).',by=>{S.stock=[];S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Deleted all','—','Whole stock list cleared');render();toast('Stock list cleared')}),true);
-  if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.day=keepDay;S.counter=keepC;render();toast('Trial list restored')};
+  if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.day=keepDay;S.counter=keepC;render();toast('Test list restored')};
   $('#impFile').onchange=e=>{const file=e.target.files[0];if(file)importFile(file)};
   $('#addItem').onclick=()=>stockForm(null);
   view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>stockForm(stockById(b.dataset.edit)));
@@ -3680,7 +3685,7 @@ function loginScreen(msg){
   el.innerHTML=`<form class="joy-login-card">${logo?`<img class="joy-login-logo" src="${logo}" alt="JOY">`:''}<span class="joy-login-badge">Clearance · Bangsar</span>
     <h1>Hi Joy Team!</h1>
     <p class="joy-login-app">Joy Clearance Workboard</p>
-    <p class="joy-login-sub">17–20 Dec 2026 · Trial · sign in with your JOY email</p>
+    <p class="joy-login-sub">17–20 Dec 2026 · sign in with your JOY email</p>
     <div class="joy-login-fields"><div><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
     <div><label for="lgP">Password</label><input id="lgP" type="password" autocomplete="current-password" required></div>
     <div id="lgErr" class="joy-login-err" ${msg?'':'hidden'}>${esc(msg||'')}</div>
@@ -3717,7 +3722,7 @@ const daySel=document.getElementById('daySel');
 daySel.innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d.l}</option>`).join('');
 daySel.onchange=e=>{S.day=+e.target.value;render()};
 document.getElementById('counterSel').onchange=e=>{S.counter=e.target.value;render()};
-document.getElementById('resetBtn').onclick=()=>confirmBox('Reset trial for everyone?','Clears all trial receipts, holds, queue, customers and quotations for the whole team, and puts back the 3 demo items.','Reset',()=>requestApproval('Reset the shared trial data.',()=>{const d=S.day,c=S.counter;S=trialState();S.day=d;S.counter=c;ui=freshUI();render();toast('Trial reset for everyone')}),true);
+document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for everyone?','Clears all test receipts, holds, queue, customers and quotations for the whole team, and puts back the 3 demo items.','Reset',()=>requestApproval('Reset the shared test data.',()=>{const d=S.day,c=S.counter;S=trialState();S.day=d;S.counter=c;ui=freshUI();render();toast('Test data reset for everyone')}),true);
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 setInterval(()=>{
