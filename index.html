@@ -3769,10 +3769,22 @@ async function syncNow(){
   if(!await saveNow())return false;
   try{if(mergeRemote(await fetchState()))SYNC.remote=true;return true}catch(e){return false}
 }
-// Receipt, quotation, ticket and queue numbers come from the database, so two phones never get the same one
+// Receipt, quotation, ticket and queue numbers are taken from the shared record itself. The database
+// accepts a save only if nobody saved in between, so two phones can never be given the same number.
 async function nextNo(kind,floor){
-  const {data,error}=await SB.rpc('next_clearance_no',{p_key:(S.epoch||'0')+'|'+kind,p_floor:floor||0});
-  if(error||!data)throw error||new Error('no number');return data;
+  for(let i=0;i<20;i++){
+    if(!await syncNow())break;
+    const row=await fetchState(),d=JSON.parse(JSON.stringify(row.data||{}));let n;
+    if(kind==='receipt'){n=Math.max((d.seq||1)-1,floor||0)+1;d.seq=n+1}
+    else if(kind==='quote'){n=Math.max((d.qtSeq||1)-1,floor||0)+1;d.qtSeq=n+1}
+    else if(kind==='ticket'){n=Math.max(d.qtTicket||0,floor||0)+1;d.qtTicket=n}
+    else{const day=kind.split('-')[1];d.qno=d.qno||{};n=Math.max(d.qno[day]||0,floor||0)+1;d.qno[day]=n}
+    const {data:v,error}=await SB.rpc('save_clearance_state',{p_id:SYNC.id,p_version:row.version,p_data:d});
+    if(error)throw error;
+    if(v>0){if(mergeRemote({version:v,data:d}))SYNC.remote=true;return n}
+    await new Promise(r=>setTimeout(r,Math.random()*400));
+  }
+  throw new Error('no number');
 }
 const NO_NET='No internet, so nothing was saved. Check the connection and try again.';
 function blocker(msg){let el=document.getElementById('blocker');

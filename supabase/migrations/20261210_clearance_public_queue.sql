@@ -46,7 +46,8 @@ begin
 
   select coalesce(max((q->>'no')::int),0) into floor_ from jsonb_array_elements(coalesce(st->'queue','[]')) q where (q->>'day')::int = d;
   if floor_ >= 1500 then return jsonb_build_object('error','Registration is full. Please ask our staff.'); end if;
-  no_ := next_clearance_no(coalesce(st->>'epoch','0') || '|queue-' || d, floor_);
+  no_ := greatest(floor_, coalesce((st->'qno'->>d::text)::int, 0)) + 1;
+  st := jsonb_set(st, '{qno}', coalesce(st->'qno','{}') || jsonb_build_object(d::text, no_));
 
   select coalesce(max((b->>'to')::int),0) into last_to from jsonb_array_elements(coalesce(st->'batches','[]')) b where (b->>'day')::int = d;
   late := no_ <= last_to;
