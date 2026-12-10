@@ -878,7 +878,6 @@ function freshUI(){
       payments:[{method:'DuitNow QR',amt:'',ref:''}],extraDisc:0,approvals:[],photo:false,terms:false,err:'',browse:true,bq:''},
     stockQ:'', stockCond:'', exportDay:'all', rq:'', rStatus:'', opsMode:'', opsStatus:'open', opsQ:'', ql:{q:'',status:''}, ol:{q:'',status:''}, cQ:'', cMode:'', cStatus:'',
     qf:{step:'form',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
-    clock: ui&&ui.clock?ui.clock:{base:10*60+2,realAt:Date.now()},
     sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''};
 }
 
@@ -913,6 +912,14 @@ function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0'
 function toast(msg){const r=document.getElementById('toastRoot');r.innerHTML='<div class="toast">'+esc(msg)+'</div>';clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML='',2600)}
 // Digits only, and +60 / 60 country code turned into the local 0 (so +6012…, 6012… and 012… all match)
 function cleanPhone(p){let d=String(p||'').replace(/\D/g,'');if(/^60\d{8,}$/.test(d))d='0'+d.slice(2);return d}
+// Malaysian mobile only: 011 numbers have 11 digits, other 01x numbers have 10
+function validMy(p){return /^01(1\d{8}|[02-9]\d{7})$/.test(cleanPhone(p))}
+const PHONE_MSG='Check the phone no.: it must be a full Malaysian mobile number, e.g. 012-345 6789.';
+// First tap shows the number, second tap sends, so a typo is seen before a real WhatsApp goes out
+function confirmSend(btn,phone){
+  if(!validMy(phone)){toast(PHONE_MSG);return false}
+  const k=cleanPhone(phone);if(btn.dataset.armed!==k){btn.dataset.armed=k;btn.textContent='Tap again to send to '+fmtPh(k);return false}
+  delete btn.dataset.armed;return true}
 function condPill(c){if(!c)return '<span class="pill p-grey">—</span>';const cls=c==='QC DEFECT'?'p-red':c==='NOS'?'p-blue':'p-amber';return '<span class="pill '+cls+'">'+esc(c)+'</span>'}
 
 function expireHolds(){
@@ -1167,13 +1174,17 @@ const BATCH_SECONDS=180, BATCH_MS=BATCH_SECONDS*1000;   // shopping time per blo
 const CALL_GAP_MS=6*60000;                              // next block is called 6 min after the previous one (allows 1–2 min for people to come out)
 const QR_OPEN_MIN=9*60, SHOP_OPEN_MIN=10*60;          // QR released 9:00 AM, clearance opens 10:00 AM (each day)
 // Clock: live version uses the real Malaysia time. The mockup runs a demo clock you can jump (8:30 / 9:30 / 10:02).
-function dayStartMs(d){return Date.parse(DAYS[d==null?S.day:d].d+'T00:00:00+08:00')}
+// The queue runs on the real Malaysia clock (today's opening hours, whatever day is selected for testing)
+function klDate(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'})}
+function dayStartMs(){return Date.parse(klDate()+'T00:00:00+08:00')}
 function atMin(m){return dayStartMs()+m*60000}
-function simNow(){const c=ui.clock;return dayStartMs()+c.base*60000+(Date.now()-c.realAt)}
+function simNow(){return Date.now()}
+// The workboard opens on today's event day (Day 1 before the event, Day 4 after it)
+function todayIdx(){const t=klDate(),i=DAYS.findIndex(d=>d.d===t);return i>=0?i:(t<DAYS[0].d?0:DAYS.length-1)}
 function fmtClock(ms){let m=Math.floor((ms-dayStartMs())/60000);const h=Math.floor(m/60)%24;m%=60;return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')}
 function fmtLeft(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;
   return hh?`${hh}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${mm}:${String(ss).padStart(2,'0')}`}
-// <span class="cd" data-to="ms" data-end="text" data-rerender="1"> counts down on the (demo) clock every second
+// <span class="cd" data-to="ms" data-end="text" data-rerender="1"> counts down every second
 function tickCountdowns(){let need=false;
   document.querySelectorAll('.cd[data-to]').forEach(el=>{const left=+el.dataset.to-simNow();
     // only refresh the page when a countdown actually reaches zero while being watched (not when it was already over)
@@ -1222,15 +1233,14 @@ function renderQueue(){
       <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
       <div style="font-weight:800;margin-top:6px">Scan to get your queue number</div>
-      <div class="hint">Opens the registration page (live: joyclearance.netlify.app/q). Works on-site during 17–20 Dec only.</div>
+      <div class="hint">Opens the registration page (joyclearance.netlify.app/q, same as the printed QR). Registration is open 17–20 Dec from 9:00 AM.</div>
     </div>
   </div>
   <div class="grid" style="align-content:start">
     <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px">
-      <div><span class="muted" style="font-size:12px;font-weight:700">DEMO CLOCK · ${esc(dayLbl)}</span><div style="font-size:22px;font-weight:800" id="simClock">${fmtClock(simNow())}</div>
+      <div><span class="muted" style="font-size:12px;font-weight:700">TIME NOW · ${esc(dayLbl)}</span><div style="font-size:22px;font-weight:800" id="simClock">${fmtClock(simNow())}</div>
         <div class="muted" style="font-size:12px">QR opens 9:00 AM · Clearance opens 10:00 AM · ${simNow()<atMin(QR_OPEN_MIN)?'<b style="color:var(--red)">Registration closed</b>':simNow()<atMin(SHOP_OPEN_MIN)?'<b style="color:var(--amber-d)">Registration open · tent not open yet</b>':'<b style="color:var(--green)">Open</b>'}</div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${[[8*60+30,'8:30 AM'],[9*60+30,'9:30 AM'],[9*60+59,'9:59 AM'],[10*60+2,'10:02 AM'],[10*60+30,'10:30 AM']].map(([m,l])=>`<button class="btn small" data-clk="${m}">${l}</button>`).join('')}</div>
-      <div class="hint" style="width:100%;margin:0">Mockup only: jump the clock to see what customers see. The live page uses the real time.</div>
+      
     </div>
     <div class="grid g4" style="grid-template-columns:repeat(4,1fr)">
       ${[['Registered',tq.length,''],['Waiting',counts.waiting,''],['Called',counts.called,'var(--blue)'],['Bought',counts.served,'var(--green)']].map(([l,v,c])=>`<div class="card kpi"><div class="lbl">${l} · ${esc(dayLbl)}</div><div class="val" style="${c?'color:'+c:''}">${v}</div></div>`).join('')}
@@ -1245,7 +1255,7 @@ function renderQueue(){
       </div>
       <div class="row">
         <div class="field" style="max-width:170px"><label for="qBatch">Batch size</label><select id="qBatch">${[...Array(10)].map((_,i)=>`<option ${i+1===ui.batchSize?'selected':''}>${i+1}</option>`).join('')}</select></div>
-        ${(()=>{const nb=nextBlock(),early=simNow()<atMin(SHOP_OPEN_MIN),wait=batch&&simNow()<batch.at+CALL_GAP_MS,rng=nb.from===nb.to?nb.from:nb.from+' – '+nb.to;
+        ${(()=>{const nb=nextBlock(),early=simNow()<atMin(SHOP_OPEN_MIN),wait=batch&&batch.at<=simNow()&&simNow()<batch.at+CALL_GAP_MS,rng=nb.from===nb.to?nb.from:nb.from+' – '+nb.to;
           return `<div style="flex:1;margin-bottom:10px"><button class="btn primary big" id="qNext" ${nb.ok&&!early&&!wait?'':'disabled'}>${early?`Call-in starts 10:00 AM · <span class="cd" data-to="${atMin(SHOP_OPEN_MIN)}" data-rerender="1" data-end="now"></span>`
             :!nb.ok?'Waiting for more registrations':wait?`Call ${rng} in <span class="cd" data-to="${batch.at+CALL_GAP_MS}" data-rerender="1" data-end="now"></span>`:'📣 Call '+rng}</button>
             ${wait&&nb.ok&&!early?'<div style="text-align:right;margin-top:4px"><button class="linkbtn" id="qEarly" style="font-size:12px">Tent already clear? Call now</button></div>':''}</div>`})()}
@@ -1275,8 +1285,7 @@ function renderQueue(){
   // poster QR
   try{const q=qrcode(0,'M');q.addData('https://joyclearance.netlify.app/q');q.make();$('#posterQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#posterQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
   $('#qBatch').onchange=e=>{ui.batchSize=+e.target.value;render()};
-  view.querySelectorAll('[data-clk]').forEach(b=>b.onclick=()=>{ui.clock={base:+b.dataset.clk,realAt:Date.now()};render();toast('Demo clock: '+b.textContent)});
-  if($('#qEarly'))$('#qEarly').onclick=()=>callNext();
+    if($('#qEarly'))$('#qEarly').onclick=()=>callNext();
   $('#qNext').onclick=()=>callNext();
   function callNext(){
     const nb=nextBlock();if(!nb.ok)return;
@@ -1358,10 +1367,10 @@ function bindCustomerScreen(){
     if(known&&!f.known){f.known=true;f.name=niceName(known.name);f.email=known.email||f.email;f.address=known.address||f.address;f.area=known.area||f.area;
       g('#cfName').value=f.name;g('#cfEmail').value=f.email;g('#cfAddr').value=f.address;g('#cfArea').value=f.area;
       g('#cfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
-  g('#cfGo').onclick=()=>{
+  g('#cfGo').onclick=async()=>{
     if(simNow()<atMin(QR_OPEN_MIN)){toast('Registration opens at 9:00 AM');render();return}
     const ph=cleanPhone(f.phone),err=[];
-    if(!/^01\d{8,9}$/.test(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
+    if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email.');
     if(f.address.trim().length<8)err.push('Delivery address is required.');
@@ -1370,7 +1379,7 @@ function bindCustomerScreen(){
     if(err.length){f.err=err.join('<br>');render();return}
     const ex=regByPhone(ph);
     if(ex){f.step='done';f.no=ex.no;f.existing=true;f.err='';render();return}
-    const no=Math.max(0,...todayQueue().map(q=>q.no))+1;
+    if(SYNC.busy)return;SYNC.busy=true;let no;try{no=await nextNo('queue-'+S.day,Math.max(0,...todayQueue().map(q=>q.no)))}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}
     const late=no<=lastBlockTo(); // their block was already called → let them in straight away
     const reg={day:S.day,no,name:f.name.trim().toUpperCase(),phone:ph,email:f.email.trim().toLowerCase(),address:f.address.trim(),area:f.area,at:stamp(),status:late?'called':'waiting'};
     if(late){reg.calledAt=reg.at;reg.batch=S.batches.filter(b=>b.day===S.day).length}
@@ -1415,6 +1424,7 @@ function editCust(ph0,after){
       const err=m=>{const e=g('#ecErr');e.textContent=m;e.hidden=false};
       if(!name)return err('Name is required.');
       if(!np)return err('Phone is required.');
+      if(np!==key&&!validMy(np))return err(PHONE_MSG);
       if(np!==key&&S.customers[np])return err('That phone already belongs to '+(S.customers[np].name||'another customer')+'.');
       const base=S.customers[key]||{};if(np!==key)delete S.customers[key];
       S.customers[np]={...base,name,phone:np,email,address,area,showroom,updatedAt:stamp()};
@@ -1549,7 +1559,7 @@ function bindShowroomScreen(){
   g('#sfGo').onclick=()=>{
     const ph=cleanPhone(f.phone),err=[];
     if(!f.showroom)err.push('Pick the showroom you are at.');
-    if(!/^01\d{8,9}$/.test(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
+    if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email.');
     if(f.address.trim().length<8)err.push('Delivery address is required.');
@@ -1871,15 +1881,15 @@ function renderCounter(){
   $('#cTerms').onchange=e=>{c.terms=e.target.checked};
   $('#cClear').onclick=()=>confirmBox('Clear the form?','Items stay on hold for queue '+esc(c.queue||'—')+' until they expire or are removed.','Clear',()=>{ui.counter=freshUI().counter;render()});
   $('#cDone').onclick=()=>completeSale();
-  c.err=''; // the error list shows once; the next change clears it
+  // The error list stays (even when others' changes redraw the page) until this person changes something
 }
-function completeSale(){
+function saleErrors(){
   fixCartMode();
   const c=ui.counter; const holds=cartHolds(); const sale=cartSale();
   const total=saleTotal(sale), paid=sum(c.payments.map(p=>p.amt)), diff=+(total-paid).toFixed(2);
   const errs=[];
   if(!holds.length)errs.push('No items in the bill.');
-  if(cleanPhone(c.phone).length<9)errs.push('Phone no. is required.');
+  if(!validMy(c.phone))errs.push(PHONE_MSG);
   if(!c.name.trim())errs.push('Customer name is required.');
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
   if((c.mode==='transport'||c.mode==='later')&&!c.pickDate)errs.push('Key in the pick-up date.');
@@ -1896,16 +1906,36 @@ function completeSale(){
   if(diff<-0.009)errs.push('Paid more than the total. Check the amounts.');
   if(!c.photo)errs.push('Customer must take photos before payment.');
   if(!c.terms)errs.push('Confirm the no refund / as-is / no warranty terms.');
-  if(errs.length){c.err='<b>Can\'t complete yet:</b><br>'+errs.map(esc).join('<br>');render();return}
+  // Stock left after what is sold and what other queues held before this one
+  holds.forEach(h=>{const s=stockById(h.id);if(!s)return;
+    const before=sum(S.holds.filter(o=>o.id===h.id&&o.queue!==c.queue&&o.expires<h.expires).map(o=>o.qty));
+    const left=s.qty-soldQty(s.id)-before;if(h.qty>left)errs.push(`${s.item}: only ${Math.max(0,left)} left (sold or held by another queue).`)});
+  return {c,sale,errs};
+}
+async function completeSale(){
+  if(SYNC.busy)return;
+  ui.counter.err='';
+  let {c,errs}=saleErrors();
+  const fail=list=>{ui.counter.err='<b>Can\'t complete yet:</b><br>'+list.map(esc).join('<br>');render()};
+  if(errs.length)return fail(errs);
+  SYNC.busy=true;blocker('Saving the sale…');
+  try{
+    if(!await syncNow())return fail([NO_NET]);
+    const again=saleErrors();c=again.c;const sale=again.sale;
+    if(again.errs.length)return fail(again.errs);
+    let n;try{n=await nextNo('receipt',S.seq-1)}catch(e){return fail([NO_NET])}
   const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
-  const rec={no:'CLR-'+String(S.seq++).padStart(4,'0'),day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
+  const rec={no:'CLR-'+String(n).padStart(4,'0'),day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
     lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
     mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
   rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
-  S.sales.push(rec); upsertCustomer(cust,'Clearance sale');
+  S.seq=Math.max(S.seq,n+1); S.sales.push(rec); upsertCustomer(cust,'Clearance sale');
   S.holds=S.holds.filter(h=>h.queue!==c.queue);
   ui.counter=freshUI().counter;
-  render(); showReceipt(rec,true);
+  // The receipt is shown only after the database has the sale
+    while(!await saveNow()){blocker('Waiting for internet to save '+rec.no+'. Keep this page open.');await new Promise(r=>setTimeout(r,2000))}
+    render(); showReceipt(rec,true);
+  }finally{SYNC.busy=false;blocker('')}
 }
 
 /* ================= ITEMS SOLD · OPERATIONS ================= */
@@ -2052,7 +2082,7 @@ function renderOps(){
   const $=x=>view.querySelector(x);
   const wire=()=>{
     bindDateFields(view.querySelector('#oBody'),(no,iso)=>setDeliveryDate(no,iso));
-    view.querySelectorAll('#oBody [data-st]').forEach(el=>el.onchange=e=>{const s=S.sales.find(x=>x.no===el.dataset.st.split('|')[0]);
+    view.querySelectorAll('#oBody [data-st]').forEach(el=>el.onchange=e=>{const [no,i]=el.dataset.st.split('|');const s=S.sales.find(x=>x.no===no);
       if(needsSchedule(effSale(s,s.lines[+i]))&&e.target.value!==FLOW[effSale(s,s.lines[+i]).mode][0]){toast('Set the delivery date first');render();return}
       setLineStatus(el.dataset.st,e.target.value)});
     view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
@@ -2600,6 +2630,7 @@ function showReceipt(s,justDone){
     r.querySelector('#rPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
     if(send)send.onclick=async()=>{
+      if(!confirmSend(send,s.cust.phone))return;
       const again=!!(s.wa&&s.wa.status==='sent');
       s.wa={status:'sending',at:stamp(),to:s.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(s);send.disabled=true;
       try{
@@ -2817,9 +2848,10 @@ function renderQuote(){
   $('#qtClear').onclick=()=>{ui.qt=qtNew();render()};
   $$('[data-gadj]').forEach(b=>b.onclick=()=>{const o=opt(b);if(giftAdjust(o,b.dataset.gid,+b.dataset.gadj,d.phone,d.savedNo,qtCalc(o,d).total))render()});
   $('#qtFile').onchange=e=>{const f=e.target.files[0];if(f)qtImport(f)};
-  const doSave=(after)=>{
+  const doSave=async(after)=>{
     const opts=d.opts.filter(x=>x.lines.length);
     if(!cleanPhone(d.phone))return toast('Key in the customer phone no. in the top box, then press Start / load');
+    if(!validMy(d.phone))return toast(PHONE_MSG);
     if(!d.name.trim())return toast('Key in the customer name');
     if(!d.by){const el=view.querySelector('#qBy');if(el){el.style.borderColor='var(--red)';el.focus();try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}return toast('Choose who assisted this customer first')}
     if(!opts.length)return toast('Add at least one item');
@@ -2831,7 +2863,10 @@ function renderQuote(){
     const now=Date.now(),by=(STAFF.find(p=>p.code===d.by)||{}).name||'';
     const prev=d.savedNo&&S.quotes.find(x=>x.no===d.savedNo);
     if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. Sales team must go to the counter to revise it');
-    const q={no:prev?prev.no:'QT-'+String(S.qtSeq++).padStart(4,'0'),created:prev?prev.created:now,validUntil:prev?prev.validUntil:now+QT_VALID_DAYS*DAY_MS,by,sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    let no=prev&&prev.no;
+    if(!no){if(SYNC.busy)return;SYNC.busy=true;
+      try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
+    const q={no,created:prev?prev.created:now,validUntil:prev?prev.validUntil:now+QT_VALID_DAYS*DAY_MS,by,sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
@@ -2934,7 +2969,7 @@ function qtPreview(q,sel){
     r.querySelector('#qpSend').onclick=()=>{if(sel==='all'){qtSendPick(q);return}qtSend(q,sel)};
     r.querySelector('#qpPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
-    send.onclick=async()=>{const again=!!(q.wa&&q.wa.status==='sent');q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
+    send.onclick=async()=>{if(!confirmSend(send,q.cust.phone))return;const again=!!(q.wa&&q.wa.status==='sent');q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
       try{await sendQuoteWa(q,sel,again);q.wa={status:'sent',at:stamp(),to:q.cust.phone};toast('WhatsApp quotation sent to '+q.cust.phone)}
       catch(e){q.wa=e.already?{status:'sent',at:stamp(),to:q.cust.phone}:{status:'failed',at:stamp(),error:e.message};toast(e.already?'Already sent to that number. Press Resend to send again':'WhatsApp not sent: '+e.message)}
       render();const st=r.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);send.disabled=false;send.textContent=q.wa.status==='sent'?'Resend WhatsApp':'Send WhatsApp'};
@@ -2999,9 +3034,10 @@ function qtSend(q,i){const o=q.opts[i];
     const txt=qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
     return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
   qtSendGo(q,i)}
-function qtSendGo(q,i){if(Date.now()>q.validUntil){toast(q.no+' has expired. Copy it to a new quotation first');return}
+async function qtSendGo(q,i){if(Date.now()>q.validUntil){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
-  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=S.qtTicket=(S.qtTicket||0)+1}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
+  let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
+  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3141,7 +3177,7 @@ function renderOrders(){
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
 function qtStageChange(q,to){
-  const go=()=>{q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
+  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
   if(to!=='paid'){go();return}
   const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':''),'Mark as paid',go);
   if(qtOver(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
@@ -3262,8 +3298,8 @@ function renderStock(){
   $('#sQ').addEventListener('input',e=>{ui.stockQ=e.target.value;const pos=e.target.selectionStart;render();const el=view.querySelector('#sQ');el.focus();el.setSelectionRange(pos,pos)});
   $('#sC').onchange=e=>{ui.stockCond=e.target.value;render()};
   $('#sIn').onchange=e=>{ui.stockIn=e.target.checked;render()};
-  $('#delAll').onclick=()=>confirmBox('Delete all stock?',`This removes all ${S.stock.length} articles${S.sales.length?', plus the '+S.sales.length+' receipts and all holds linked to them':''}. Use this to clear the mock list before importing the final one.${S.stockIsMock?'':'<div class="note red" style="margin-top:10px">This is the FINAL list. In the live system, this is blocked once the event starts.</div>'}`,'Delete all',()=>requestApproval('Delete the whole stock list ('+S.stock.length+' articles).',by=>{S.stock=[];S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Deleted all','—','Whole stock list cleared');render();toast('Stock list cleared')}),true);
-  if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.day=keepDay;S.counter=keepC;render();toast('Test list restored')};
+  $('#delAll').onclick=()=>confirmBox('Delete all stock?',`This removes all ${S.stock.length} articles${S.sales.length?', plus the '+S.sales.length+' receipts and all holds linked to them':''}. Use this to clear the mock list before importing the final one.${S.stockIsMock?'':'<div class="note red" style="margin-top:10px">This is the FINAL list. In the live system, this is blocked once the event starts.</div>'}`,'Delete all',()=>requestApproval('Delete the whole stock list ('+S.stock.length+' articles).',by=>{S.epoch=uid();S.stock=[];S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Deleted all','—','Whole stock list cleared');render();toast('Stock list cleared')}),true);
+  if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.epoch=uid();S.day=keepDay;S.counter=keepC;render();toast('Test list restored')};
   $('#impFile').onchange=e=>{const file=e.target.files[0];if(file)importFile(file)};
   $('#addItem').onclick=()=>stockForm(null);
   view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>stockForm(stockById(b.dataset.edit)));
@@ -3585,7 +3621,7 @@ function importFile(file){
         ${problems.length?`<div class="note red"><b>${problems.length} problem(s) to fix in the Excel first:</b><br>${problems.slice(0,12).map(esc).join('<br>')}${problems.length>12?'<br>…':''}</div>`:'<div class="note green">All rows look good.</div>'}
         ${S.stock.length?'<div class="note" style="margin-top:8px">This replaces the current list of '+S.stock.length+' articles (and clears its sample sales).</div>':''}
         <div class="actions"><button class="btn" id="iNo">Cancel</button><button class="btn primary" id="iGo" ${problems.length?'disabled':''}>Import</button></div>`,
-      r=>{r.querySelector('#iNo').onclick=closeModal;r.querySelector('#iGo').onclick=()=>requestApproval('Import '+out.length+' articles and replace the current stock list.',by=>{S.stock=out;S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Imported','—',out.length+' articles from '+file.name);render();toast('Imported '+out.length+' articles')})});
+      r=>{r.querySelector('#iNo').onclick=closeModal;r.querySelector('#iGo').onclick=()=>requestApproval('Import '+out.length+' articles and replace the current stock list.',by=>{S.epoch=uid();S.stock=out;S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Imported','—',out.length+' articles from '+file.name);render();toast('Imported '+out.length+' articles')})});
     }catch(err){openModal(`<h2>Couldn't import</h2><div class="note red">${esc(err.message)}</div><div class="actions"><button class="btn primary" id="iOk">OK</button></div>`,r=>r.querySelector('#iOk').onclick=closeModal)}
   };
   rd.readAsArrayBuffer(file);
@@ -3648,36 +3684,133 @@ function renderExport(){
 
 /* ================= SHARED SYNC (Supabase) ================= */
 const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_publishable_OW0zKxhtHSZ8IcAnofB_tA_4LDkSR1n');
-const SYNC={id:'trial',version:0,last:'',timer:null,saving:false,remote:null,ready:false,me:null};
+const SYNC={id:'trial',version:0,last:'',timer:null,running:null,remote:false,ready:false,me:null,warn:'',busy:false};
 const LOCAL_KEYS=['day','counter'];   // per laptop, never shared
-function snapOf(st){const o={};for(const k in st)if(!LOCAL_KEYS.includes(k))o[k]=st[k];return JSON.stringify(o)}
+// ---- Shared data: everyone's changes are merged, so one person saving never throws away another's work ----
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+// Same data = same text, whatever order the database returns the fields in
+function canon(v){return JSON.stringify(v,(k,x)=>isObj(x)?Object.keys(x).sort().reduce((o,n)=>(o[n]=x[n],o),{}):x)}
+function snapOf(st){const o={};for(const k in st)if(!LOCAL_KEYS.includes(k))o[k]=st[k];return canon(o)}
+const MERGE_KEY={sales:x=>x.no,voided:x=>x.no,quotes:x=>x.no,holds:x=>x.hid,queue:x=>x.day+'|'+x.no,batches:x=>x.day+'|'+x.no,
+  stock:x=>x.id,warehouse:x=>x.id,priceList:x=>x.code,lines:x=>x.id||x.code,items:x=>x.id};
+const MERGE_LIST=['changes','stockLog','whLog','history','payments','approvals','undoLog','sources']; // add-only lists
+const MERGE_MAX=['seq','qtSeq','qtTicket'];
+// base = last data both sides agreed on, mine = this device (patched in place), theirs = database
+function merge3(base,mine,theirs,field){
+  const b=canon(base),m=canon(mine),t=canon(theirs);
+  if(t===b||t===m)return mine;
+  if(mine===undefined)return base===undefined?theirs:undefined;
+  if(theirs===undefined)return m===b?undefined:mine;
+  if(field==='whUsed'){const out={};new Set([...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{out[k]=Math.max(0,(+theirs[k]||0)+(+mine[k]||0)-(+(base||{})[k]||0))});return out}
+  if(isObj(mine)&&isObj(theirs)){const bo=isObj(base)?base:{};
+    new Set([...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const r=merge3(bo[k],mine[k],theirs[k],k);if(r===undefined)delete mine[k];else mine[k]=r});
+    return mine}
+  if(Array.isArray(mine)&&Array.isArray(theirs)){
+    const ba=Array.isArray(base)?base:[],key=MERGE_KEY[field];
+    if(key){
+      const map=a=>new Map(a.map(x=>[key(x),x])),bm=map(ba),mm=map(mine),tm=map(theirs),out=[];
+      theirs.forEach(x=>{const k=key(x);
+        if(!mm.has(k)){if(!bm.has(k))out.push(x);return}
+        const mx=mm.get(k),bx=bm.get(k);
+        // The counter has moved this order on: its items stay as the counter has them
+        if(field==='quotes'&&bx&&x.stage!==bx.stage&&canon(mx.opts)!==canon(bx.opts)){mx.opts=x.opts;SYNC.warn=mx.no+' is already at the counter. Your change to its items was not applied.'}
+        out.push(merge3(bx,mx,x))});
+      mine.forEach(x=>{const k=key(x);if(!tm.has(k)&&!bm.has(k))out.push(x)});
+      return out}
+    if(MERGE_LIST.includes(field)){
+      const count=a=>a.reduce((o,x)=>{const c=canon(x);o.set(c,(o.get(c)||0)+1);return o},new Map());
+      const take=(map,x)=>{const c=canon(x),n=map.get(c)||0;if(n)map.set(c,n-1);return n>0};
+      const gone=count(ba),still=count(mine);ba.forEach(x=>{if(take(still,x))take(gone,x)});
+      const had=count(ba);
+      return theirs.filter(x=>!take(gone,x)).concat(mine.filter(x=>!take(had,x)&&!theirs.some(y=>canon(y)===canon(x))))}
+  }
+  if(m===b)return theirs;
+  return MERGE_MAX.includes(field)?Math.max(+mine||0,+theirs||0):mine;
+}
 function applyRemote(row){const d=row.data||{},keepDay=S?S.day:0,keepC=S?S.counter:'Counter 1';
   S=Object.keys(d).length?d:trialState();S.day=keepDay;S.counter=keepC;SYNC.version=row.version;SYNC.last=Object.keys(d).length?snapOf(S):'';}
+function mergeRemote(row){
+  if(row.version<=SYNC.version)return false;
+  const d=row.data||{},base=SYNC.last?JSON.parse(SYNC.last):null;
+  // Test data reset or stock list replaced by someone else: take theirs as it is
+  if(!base||!Object.keys(d).length||(d.epoch||'')!==(base.epoch||'')){applyRemote(row);return true}
+  const theirs=snapOf(d);
+  if((S.epoch||'')===(base.epoch||'')){
+    new Set([...Object.keys(S),...Object.keys(d)]).forEach(k=>{if(LOCAL_KEYS.includes(k))return;const r=merge3(base[k],S[k],d[k],k);if(r===undefined)delete S[k];else S[k]=r});
+    (S.sales||[]).forEach(s=>{if(s.payments){s.paid=sum(s.payments.map(p=>p.amt));s.total=saleTotal(s)}});
+  }
+  SYNC.version=row.version;SYNC.last=theirs;
+  if(SYNC.warn){toast(SYNC.warn);SYNC.warn=''}
+  return true;
+}
 function busy(){const a=document.activeElement;return !!document.getElementById('modalRoot').innerHTML||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
 async function fetchState(){const {data,error}=await SB.from('clearance_state').select('data,version').eq('id',SYNC.id).single();if(error)throw error;return data}
 function scheduleSave(){if(!SYNC.ready)return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(saveNow,350)}
-async function saveNow(){
-  if(SYNC.saving){scheduleSave();return}
-  const s=snapOf(S);if(s===SYNC.last)return;
-  SYNC.saving=true;setSyncFlag('Saving…');
-  try{const {data:v,error}=await SB.rpc('save_clearance_state',{p_id:SYNC.id,p_version:SYNC.version,p_data:JSON.parse(s)});
-    if(error)throw error;
-    if(v>0){SYNC.version=v;SYNC.last=s;setSyncFlag('')}
-    else{const row=await fetchState();applyRemote(row);_render();setSyncFlag('');toast('Another counter saved at the same moment. Please check and redo your last step.')}
-  }catch(e){setSyncFlag('Not saved: check internet');setTimeout(scheduleSave,4000)}
-  finally{SYNC.saving=false}
+// Saves until the database has everything on this device. Returns false when there is no connection.
+function saveNow(){
+  if(!SYNC.running)SYNC.running=saveLoop().finally(()=>{SYNC.running=null});
+  return SYNC.running;
 }
+async function saveLoop(){
+  try{
+    for(let n=0;n<12;n++){
+      const s=snapOf(S);if(s===SYNC.last){setSyncFlag('');return true}
+      setSyncFlag('Saving…');
+      const {data:v,error}=await SB.rpc('save_clearance_state',{p_id:SYNC.id,p_version:SYNC.version,p_data:JSON.parse(s)});
+      if(error)throw error;
+      if(v>0){SYNC.version=v;SYNC.last=s}
+      else{if(mergeRemote(await fetchState()))SYNC.remote=true;await new Promise(r=>setTimeout(r,Math.random()*300))}
+    }
+    scheduleSave();return false;
+  }catch(e){setSyncFlag('Not saved: check internet');setTimeout(scheduleSave,4000);return false}
+}
+// Latest data from everyone, with this device's changes saved
+async function syncNow(){
+  if(!await saveNow())return false;
+  try{if(mergeRemote(await fetchState()))SYNC.remote=true;return true}catch(e){return false}
+}
+// Receipt, quotation, ticket and queue numbers are taken from the shared record itself. The database
+// accepts a save only if nobody saved in between, so two phones can never be given the same number.
+async function nextNo(kind,floor){
+  for(let i=0;i<20;i++){
+    if(!await syncNow())break;
+    const row=await fetchState(),d=JSON.parse(JSON.stringify(row.data||{}));let n;
+    if(kind==='receipt'){n=Math.max((d.seq||1)-1,floor||0)+1;d.seq=n+1}
+    else if(kind==='quote'){n=Math.max((d.qtSeq||1)-1,floor||0)+1;d.qtSeq=n+1}
+    else if(kind==='ticket'){n=Math.max(d.qtTicket||0,floor||0)+1;d.qtTicket=n}
+    else{const day=kind.split('-')[1];d.qno=d.qno||{};n=Math.max(d.qno[day]||0,floor||0)+1;d.qno[day]=n}
+    const {data:v,error}=await SB.rpc('save_clearance_state',{p_id:SYNC.id,p_version:row.version,p_data:d});
+    if(error)throw error;
+    if(v>0){if(mergeRemote({version:v,data:d}))SYNC.remote=true;return n}
+    await new Promise(r=>setTimeout(r,Math.random()*400));
+  }
+  throw new Error('no number');
+}
+const NO_NET='No internet, so nothing was saved. Check the connection and try again.';
+function blocker(msg){let el=document.getElementById('blocker');
+  if(!msg){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='blocker';el.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px';el.innerHTML='<div class="card" style="max-width:320px;text-align:center;font-weight:700"></div>';document.body.appendChild(el)}
+  el.firstChild.textContent=msg}
 function setSyncFlag(t){let f=document.getElementById('syncFlag');
   if(!f){const host=document.querySelector('.topbar .ttl');if(!host)return;f=document.createElement('span');f.id='syncFlag';f.className='mockflag';f.style.background='#ffe0e5';f.style.color='#ad1f39';host.appendChild(f)}
   f.textContent=t;f.style.display=t?'':'none'}
 const _render=render;
 render=function(){_render();scheduleSave()};
 async function pullRemote(){
-  if(snapOf(S)!==SYNC.last||SYNC.saving)return;           // our own change is on its way; the save handles any clash
-  if(busy()){SYNC.remote=true;return}                       // apply after the modal closes / typing stops
-  SYNC.remote=false;const row=await fetchState();if(row.version===SYNC.version)return;applyRemote(row);_render();
+  if(SYNC.running)return;                                   // the save in progress merges for us
+  try{if(mergeRemote(await fetchState()))SYNC.remote=true}catch(e){return}
+  if(snapOf(S)!==SYNC.last)scheduleSave();
+  showRemote();
 }
-setInterval(()=>{if(SYNC.remote&&!busy())pullRemote()},1500);
+// Redraw with other people's changes, but never while someone is typing or a window is open
+let pressing=false; // never redraw between finger down and click
+window.addEventListener('pointerdown',()=>pressing=true,true);['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,()=>setTimeout(()=>pressing=false,50),true));
+function showRemote(){if(SYNC.remote&&!pressing&&!busy()){SYNC.remote=false;_render()}}
+setInterval(showRemote,1500);
+// Catch up after the phone was locked or the signal dropped
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
+window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
+window.addEventListener('beforeunload',e=>{if(SYNC.ready&&snapOf(S)!==SYNC.last){e.preventDefault();e.returnValue=''}});
 function loginScreen(msg){
   const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
   el.style.cssText='position:fixed;inset:0;z-index:9999';
@@ -3721,8 +3854,22 @@ S=trialState(); ui=freshUI();
 const daySel=document.getElementById('daySel');
 daySel.innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d.l}</option>`).join('');
 daySel.onchange=e=>{S.day=+e.target.value;render()};
+document.addEventListener('input',()=>{if(ui.counter)ui.counter.err=''},true);
+S.day=todayIdx();daySel.value=S.day;
+let seenDate=klDate();
+setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
 document.getElementById('counterSel').onchange=e=>{S.counter=e.target.value;render()};
-document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for everyone?','Clears all test receipts, holds, queue, customers and quotations for the whole team, and puts back the 3 demo items.','Reset',()=>requestApproval('Reset the shared test data.',()=>{const d=S.day,c=S.counter;S=trialState();S.day=d;S.counter=c;ui=freshUI();render();toast('Test data reset for everyone')}),true);
+// Trial reset: clears everything keyed in during the trial, keeps the stock and price lists. Gone after 16 Dec 5pm.
+const TRIAL_END=Date.parse('2026-12-16T17:00:00+08:00');
+const RESET_KEEP=['stock','stockIsMock','stockLog','warehouse','priceList','priceUploaded'];
+function resetTrialData(){
+  if(Date.now()>=TRIAL_END){toast('The trial is over. Reset is switched off.');return}
+  const old=S, st=trialState(); RESET_KEEP.forEach(k=>{if(old[k]!==undefined)st[k]=old[k]});
+  st.epoch=uid(); st.day=old.day; st.counter=old.counter; S=st; ui=freshUI(); render(); toast('Test data reset for everyone');
+}
+function showReset(){document.getElementById('resetBtn').hidden=Date.now()>=TRIAL_END}
+showReset(); setInterval(showReset,30000);
+document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for everyone?','Clears all test receipts, holds, queue, customers and quotations for the whole team. The clearance stock list and price list stay. This cannot be undone.','Reset',()=>requestApproval('Reset the shared test data.',resetTrialData,null,['Sheikh Azrul']),true);
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 setInterval(()=>{
