@@ -3859,7 +3859,17 @@ S.day=todayIdx();daySel.value=S.day;
 let seenDate=klDate();
 setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
 document.getElementById('counterSel').onchange=e=>{S.counter=e.target.value;render()};
-document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for everyone?','Clears all test receipts, holds, queue, customers and quotations for the whole team, and puts back the 3 demo items.','Reset',()=>requestApproval('Reset the shared test data.',()=>{const d=S.day,c=S.counter;S=trialState();S.epoch=uid();S.day=d;S.counter=c;ui=freshUI();render();toast('Test data reset for everyone')}),true);
+// Trial reset: clears everything keyed in during the trial, keeps the stock and price lists. Gone after 16 Dec 5pm.
+const TRIAL_END=Date.parse('2026-12-16T17:00:00+08:00');
+const RESET_KEEP=['stock','stockIsMock','stockLog','warehouse','priceList','priceUploaded'];
+function resetTrialData(){
+  if(Date.now()>=TRIAL_END){toast('The trial is over. Reset is switched off.');return}
+  const old=S, st=trialState(); RESET_KEEP.forEach(k=>{if(old[k]!==undefined)st[k]=old[k]});
+  st.epoch=uid(); st.day=old.day; st.counter=old.counter; S=st; ui=freshUI(); render(); toast('Test data reset for everyone');
+}
+function showReset(){document.getElementById('resetBtn').hidden=Date.now()>=TRIAL_END}
+showReset(); setInterval(showReset,30000);
+document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for everyone?','Clears all test receipts, holds, queue, customers and quotations for the whole team. The clearance stock list and price list stay. This cannot be undone.','Reset',()=>requestApproval('Reset the shared test data.',resetTrialData,null,['Sheikh Azrul']),true);
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 setInterval(()=>{
