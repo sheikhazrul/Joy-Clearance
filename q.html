@@ -40,7 +40,8 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lump
 let saved=null;try{const v=JSON.parse(localStorage.getItem('joyQueue')||'null');if(v&&v.date===today())saved=v}catch(e){}
 function error(m){$('err').textContent=m;$('err').hidden=!m;if(m)window.scrollTo(0,0)}
 function ticket(){
-  $('box').innerHTML='<div class="center"><div class="muted" style="font-weight:700">YOUR QUEUE NUMBER</div><div class="no" id="no"></div><div style="font-weight:700">📸 Please screenshot this screen</div><p id="st" style="margin:12px 0 4px"></p><div class="muted">Stay nearby and listen for your number at the clearance tent.</div></div>';
+  $('box').innerHTML='<div class="center"><div class="muted" style="font-weight:700">YOUR QUEUE NUMBER</div><div class="no" id="no"></div><div style="font-weight:700">📸 Please screenshot this screen</div><p id="st" style="margin:12px 0 4px"></p><div class="muted">Stay nearby and listen for your number at the clearance tent.</div><button id="again" type="button">Register another person</button></div>';
+  $('again').onclick=()=>{try{localStorage.removeItem('joyQueue')}catch(e){}location.reload()};
   $('no').textContent=saved.no;refresh();setInterval(refresh,15000);
 }
 async function refresh(){
