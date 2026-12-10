@@ -157,6 +157,58 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 .modal h2{font-size:17px;font-weight:800;margin-bottom:12px}
 .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 
+/* ===== receipt + quotation document (A4 pages) ===== */
+.modal{min-width:0}
+.jd-wrap{width:100%;min-width:0;overflow:hidden}
+.jd{width:794px;margin:0 auto}
+.jd-page{width:794px;height:1121px;position:relative;overflow:hidden;background:#fff;color:#2a261e;font:11.5px/1.45 "DM Sans",sans-serif;text-align:left;letter-spacing:0}
+.jd-page div{box-sizing:border-box}
+.jd-page b{font-weight:700}
+.jd-grey{position:absolute;left:0;top:0;bottom:0;width:214px;background:#f3f0e9}
+.jd-sun{position:absolute;width:470px;height:470px;border-radius:50%;background:#f7b916;left:-120px;top:-210px}
+.jd-cont .jd-sun{top:-340px}
+.jd-title{position:absolute;left:40px;top:38px;width:300px}
+.jd-h1{font:700 36px/1.15 "Poppins",sans-serif;text-transform:uppercase;margin-bottom:4px}
+.jd-cont .jd-title{top:24px}.jd-cont .jd-h1{font-size:22px}
+.jd-meta{display:grid;grid-template-columns:96px 1fr;font-weight:700;font-size:12px}
+.jd-flag{display:inline-block;margin-top:6px;background:#b3261e;color:#fff;border-radius:99px;padding:3px 12px;font-weight:700}
+.jd-brand{position:absolute;right:36px;top:36px;display:flex;gap:11px;align-items:center}
+.jd-brand img{width:52px;height:52px}
+.jd-brand b{display:block;font:600 15px/1.2 "Poppins",sans-serif}
+.jd-dim{color:#736b5a;font-size:10.5px}
+.jd-addr{position:absolute;right:36px;top:98px;text-align:right;color:#736b5a;font-size:10.5px}
+.jd-items{position:absolute;left:176px;right:36px}
+.jd-row{display:grid;grid-template-columns:38px 1fr 74px 82px 36px 92px;align-items:center;border-bottom:1px solid #cfc9bb;padding:7px 0;min-height:46px}
+.jd-row>div{padding:0 4px;overflow-wrap:anywhere}
+.jd-head{border-bottom:0;min-height:30px;padding:0 0 4px;font:600 11px "Poppins",sans-serif}
+.jd-row .n{text-align:center}.jd-row .r{text-align:right}
+.jd-strike{text-decoration:line-through;color:#8b8371}
+.jd-end{position:absolute;left:0;right:0;bottom:32px}
+.jd-sum{position:relative;display:flex;align-items:flex-start;padding:10px 0 12px}
+.jd-big{position:absolute;width:330px;height:330px;border-radius:50%;background:#eeebe3;right:-66px;top:-14px}
+.jd-dot{position:absolute;width:62px;height:62px;border-radius:50%;background:#f7b916;right:236px;top:-6px}
+.jd-who{position:relative;width:214px;padding:12px 16px 0 28px;overflow-wrap:anywhere}
+.jd-h2{font:600 13px/1.35 "Poppins",sans-serif;margin-bottom:3px}
+.jd-who hr{border:0;border-top:2px solid #2a261e;margin:11px 0 9px}
+.jd-term{display:flex;align-items:flex-start;gap:6px;font-size:10px;color:#514a3d;margin-bottom:3px}
+.jd-mid{position:relative;width:296px;padding:20px 14px 0 20px}
+.jd-term>span:last-child{flex:1;text-align:left}
+.jd-block{margin-top:9px}.jd-block b{display:block}
+.jd-tot{position:relative;width:248px;margin-right:36px;margin-left:auto;padding-top:56px}
+.jd-tot>div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.jd-tot .jd-grand{border-top:2px solid #2a261e;margin-top:7px;padding-top:8px;font:700 18px "Poppins",sans-serif}
+.jd-tot .jd-save{display:block;margin-top:9px;background:#f7b916;border-radius:99px;text-align:center;padding:6px;font-weight:700}
+.jd-help{position:relative;margin:0 30px;background:#fff;border:1px solid #e6e0d2;border-radius:20px;padding:11px 16px 12px}
+.jd-help-t{font:600 12px "Poppins",sans-serif;margin-bottom:8px}
+.jd-cols{display:flex}
+.jd-c{flex:1;display:flex;gap:9px;align-items:center;padding-right:6px}
+.jd-c+.jd-c{border-left:1px solid #e6e0d2;padding-left:12px}
+.jd-c img{width:68px;height:68px;flex:none;image-rendering:pixelated}
+.jd-num{font:700 12.5px "Poppins",sans-serif;white-space:nowrap}
+.jd-ft{position:absolute;left:0;right:0;bottom:11px;text-align:center;font-size:9.5px;color:#8b8371}
+#printHost{display:none}
+@media print{body.pm>*:not(#printHost){display:none!important}body.pm #printHost,body.pm #printHost *{visibility:visible!important}body.pm #printHost{display:block}#printHost .jd{zoom:1!important;margin:0}#printHost .jd-page{break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printHost .jd:last-child .jd-page:last-child{break-after:auto}}
+
 /* receipt */
 .rc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;font-size:12.5px;font-family:"Poppins","DM Sans",sans-serif}
 .rc .muted{color:var(--muted)}
@@ -852,7 +904,11 @@ function openModal(html,onMount){
   const f=root.querySelector('input,select,button.primary');if(f)f.focus();
 }
 // Print = Save as PDF: prints only the open window. In the print box, choose "Save as PDF".
-function printModal(){document.body.classList.add('pm');const done=()=>document.body.classList.remove('pm');window.addEventListener('afterprint',done,{once:true});setTimeout(done,60000);
+function printModal(){document.body.classList.add('pm');
+  const docs=[...document.querySelectorAll('#modalRoot .jd')];let host,pg;
+  if(docs.length){host=document.createElement('div');host.id='printHost';docs.forEach(d=>host.appendChild(d.cloneNode(true)));document.body.appendChild(host);
+    pg=document.createElement('style');pg.textContent='@page{size:A4;margin:0}';document.head.appendChild(pg)}
+  const done=()=>{document.body.classList.remove('pm');if(host)host.remove();if(pg)pg.remove()};window.addEventListener('afterprint',done,{once:true});setTimeout(done,60000);
   try{window.print()}catch(e){done();toast('Printing is blocked in this viewer. Open the site in Chrome and try again')}}
 function closeModal(){document.getElementById('modalRoot').innerHTML=''}
 
@@ -2341,23 +2397,6 @@ function waAmount(s){return (+s.total).toLocaleString('en-US',{minimumFractionDi
 function waText(s){
   return `Hi ${niceName(s.cust.name)}, thank you for shopping at the Joy Clearance Sale!\nYour receipt is attached.\n\nReceipt No.: ${s.no}\nPurchase Amount: RM${waAmount(s)}\nCollection: ${waCollection(s)}\n\nPlease note that clearance items are sold as-is, with no refunds, exchanges, or warranty. For delivery questions, just reply to this chat.`;
 }
-// Builds the receipt PDF in the browser (same layout as the on-screen receipt) and returns it as base64.
-async function makeReceiptPdf(s){
-  if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
-  const host=document.createElement('div');
-  host.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
-  host.innerHTML=receiptHTML(s);
-  document.body.appendChild(host);
-  const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);
-  try{
-    const blob=await html2pdf().set({margin:8,filename:'JOY_Clearance_Receipt_'+s.no+'.pdf',image:{type:'jpeg',quality:0.92},
-      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-      pagebreak:{mode:['avoid-all']}}).from(host.firstElementChild).outputPdf('blob');
-    const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
-    for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
-    return btoa(bin);
-  }finally{host.remove();window.scrollTo(sx,sy)}
-}
 // Real send through the edge function send-whatsapp (Respond.io, template joy_clearance_receipt).
 async function sendReceiptWa(s,force){
   const pdf=await makeReceiptPdf(s);
@@ -2377,68 +2416,99 @@ function waStatusPill(s){
   if(s.wa.status==='failed')return `<span class="pill p-red">WhatsApp failed: ${esc(s.wa.error||'')}</span>`;
   return `<span class="pill p-green">✓ WhatsApp sent ${esc(s.wa.at)}</span>`;
 }
-function condLabel(c){return c==='NOS'?'NOS':c==='QC DEFECT'?'QC defect':c==='EX-DISPLAY'?'Ex-display':c||''}
+/* ===== Receipt + quotation document ===== */
+let CONTACTS={};   // sales, customer service and delivery WhatsApp numbers (Supabase table clearance_contacts)
+const money=n=>(+n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+function fmtPh(v){const d=String(v||'').replace(/\D/g,'');return /^01\d{8,9}$/.test(d)?d.slice(0,3)+'-'+d.slice(3,d.length-4)+' '+d.slice(-4):String(v||'')}
+function jdQr(num,ref){try{const q=qrcode(0,'M');q.addData('https://wa.me/6'+num+'?text='+encodeURIComponent('Hi JOY, about '+ref));q.make();return q.createDataURL(4,0)}catch(e){return ''}}
+function jdContacts(code,ref){
+  const sp=CONTACTS[code],cs=CONTACTS.CS||{whatsapp:'0'+CS_WA_NUMBER.slice(2)},del=CONTACTS.DEL;
+  const list=[sp&&['Your sales person',staffName(code),sp.whatsapp],['Customer service','JOY Customer Service',cs.whatsapp],del&&['Delivery arrangement','JOY Delivery',del.whatsapp]].filter(Boolean);
+  return `<div class="jd-help"><div class="jd-help-t">Need help? Scan to WhatsApp us and quote ${esc(ref)}</div><div class="jd-cols">${list.map(([a,b,n])=>{const src=jdQr(n,ref);return `<div class="jd-c">${src?`<img src="${src}" alt="">`:''}<div><div class="jd-dim">${a}</div><b>${esc(b)}</b><div class="jd-num">${esc(fmtPh(n))}</div></div></div>`}).join('')}</div></div>`;
+}
+function jdRow(n,name,sub,rrp,price,qty){
+  return `<div class="jd-row"><div class="n">${n}</div><div><b>${esc(name)}</b><div class="jd-dim">${esc(sub)}</div></div><div class="r ${rrp==null?'':'jd-strike'}">${rrp==null?'—':money(rrp)}</div><div class="r">${money(price)}</div><div class="r">${qty}</div><div class="r"><b>${money(price*qty)}</b></div></div>`;
+}
+const JD_HEAD='<div class="jd-row jd-head"><div class="n">No.</div><div>Item description</div><div class="r">RRP</div><div class="r">Price (RM)</div><div class="r">Qty</div><div class="r">Total (RM)</div></div>';
+// Splits the item rows over as many A4 pages as needed; the totals and contacts always sit together on the last page.
+function jdPages(o){
+  const host=document.createElement('div');host.style.cssText='position:absolute;left:-9999px;top:0;width:794px;visibility:hidden';
+  host.innerHTML=`<div class="jd"><div class="jd-page"><div class="jd-items">${o.rows.join('')}</div><div class="jd-end">${o.end}</div></div></div>`;
+  document.body.appendChild(host);
+  const hs=[...host.querySelectorAll('.jd-items>.jd-row')].map(e=>e.offsetHeight||48),E=host.querySelector('.jd-end').offsetHeight||420;
+  host.remove();
+  const pages=[];let i=0;
+  for(;;){
+    const top=pages.length?132:262,room=1121-top-30-40,left=hs.slice(i),need=sum(left);
+    if(!left.length||need<=room-E||(pages.length&&left.length===1)){pages.push({top,rows:o.rows.slice(i),last:true});break}
+    let n=0,h=0;while(i+n<hs.length&&h+hs[i+n]<=room){h+=hs[i+n];n++}
+    if(n===left.length&&n>1)n--; n=Math.max(1,n);
+    pages.push({top,rows:o.rows.slice(i,i+n)});i+=n;
+  }
+  const meta=o.meta.map(([a,b])=>`<div>${a}</div><div>${esc(b)}</div>`).join('');
+  return pages.map((p,k)=>`<div class="jd-page ${k?'jd-cont':''}"><div class="jd-grey"></div><div class="jd-sun"></div>
+    <div class="jd-title"><div class="jd-h1">${o.title}</div>${k?`<b>${esc(o.ref)} · continued</b>`:`<div class="jd-meta">${meta}</div>`}${o.flag?`<div class="jd-flag">${esc(o.flag)}</div>`:''}</div>
+    <div class="jd-brand"><img src="${JOY_LOGO}" alt="JOY"><div><b>Joy Design Studio</b><span class="jd-dim">Sdn Bhd · 1079316-K</span></div></div>
+    ${k?'':'<div class="jd-addr">152 Jalan Maarof, Bukit Bandaraya,<br>Bangsar, 59000 Kuala Lumpur<br>+603 2201 1504 · hello@joyd.my<br>www.joyd.my</div>'}
+    ${p.rows.length?`<div class="jd-items" style="top:${p.top}px">${JD_HEAD}${p.rows.join('')}</div>`:''}
+    ${p.last?`<div class="jd-end">${o.end}</div>`:''}
+    <div class="jd-ft">Computer-generated document. No signature required.${pages.length>1?` · Page ${k+1} of ${pages.length}`:''}</div></div>`).join('');
+}
+function jdEnd({forLabel,cust,terms,mid,tot,help}){
+  return `<div class="jd-sum"><div class="jd-big"></div><div class="jd-dot"></div>
+    <div class="jd-who"><div class="jd-h2">${forLabel}:</div><b>${esc(niceName(cust.name))}</b><div>${esc(fmtPh(cust.phone))}</div>${cust.email?`<div>${esc(cust.email)}</div>`:''}<hr><div class="jd-h2">Terms &amp; Conditions</div>${terms.map((t,i)=>`<div class="jd-term"><span>${i+1}.</span><span>${t}</span></div>`).join('')}</div>
+    <div class="jd-mid">${mid}</div><div class="jd-tot">${tot}</div></div>${help}`;
+}
+const jdBlock=(label,head,lines)=>`<div class="jd-block"><div class="jd-dim">${label}</div>${head?`<b>${esc(head)}</b>`:''}${lines.filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+// Scale the A4 pages to the width of the screen
+function fitDocs(root){root.querySelectorAll('.jd-wrap').forEach(w=>{const d=w.querySelector('.jd');if(d&&w.clientWidth)d.style.zoom=Math.min(1,w.clientWidth/794)})}
 function receiptHTML(s){
-  const day=DAYS[s.day], dd=day.d.split('-').reverse().join('/');
+  const day=DAYS[s.day];
   const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
-  const rrpTot=sum(lines.map(l=>l.rrp*l.qty)), itemsSub=saleSub(s), net=itemsSub-(+s.extraDisc||0);
-  const d=s.deliv;
-  let delRow='';
+  const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=saleSub(s),net=itemsSub-(+s.extraDisc||0),d=s.deliv,bal=balanceOf(s);
+  const rows=lines.map((l,i)=>jdRow(i+1,l.st.item,[l.id,l.st.color,condLabel(l.st.cond),l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.rrp,unitPrice(l),l.qty));
+  let delAmt=null;
   if(s.mode==='delivery'&&d&&d.zone){
     const [sid,desc]=d.free?['FREE DELIVERY','FREE DELIVERY']:d.express?['EXPRESS DELIVERY','EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[d.zone].stock,ZONES[d.zone].desc];
-    const sub=d.free?`Zone ${d.zone} · clearance total RM2,500 and above`:d.express?`Zone ${d.zone} · express flat rate`:d.zone===3?'Zone 3 flat rate':(d.breakdown||'').replace(/ = .*?(→|$)/,m=>m.includes('→')?' →':'');
-    delRow={sid,desc,sub,amt:+d.charge||0};
+    delAmt=+d.charge||0;rows.push(jdRow(rows.length+1,desc,[sid,'Zone '+d.zone,d.free?'clearance total RM2,500 and above':''].filter(Boolean).join(' · '),null,delAmt,1));
   }
-  const collLines = s.mode==='delivery'?[`JOY delivery${d&&d.zone?' · Zone '+d.zone+(d.area?' · '+d.area:''):''}`, s.cust.address||'—', `Delivery date: ${d&&d.date?isoToDmy(d.date):'to be confirmed by our delivery counter'}`]
-    : s.mode==='combine'?['JOY delivery with showroom order', s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice: to be linked','Delivery charged on the showroom invoice']
-    : s.mode==='transport'?['Own transport (customer arranges)',`Pick-up on ${isoToDmy(s.pickDate)}`, s.transporter||'']
-    : s.mode==='later'?['Self pick-up later',`Pick-up on ${isoToDmy(s.pickDate)}`,'Kept at JOY Bangsar showroom until pick-up']
-    : ['Self pick-up today','Customer takes the item(s) today'];
-  const bal=balanceOf(s);
-  return `<div class="rc" id="rcpt" ${s.void?'style="opacity:.55"':''}>
-    <div class="rc-head">
-      <img src="${JOY_LOGO}" alt="JOY" class="rc-logo">
-      <div class="rc-co"><div><b>Joy Design Studio Sdn Bhd</b> <span class="muted">(1079316-K)</span></div>
-        <div class="muted">152 Jalan Maarof, Bukit Bandaraya, Bangsar,<br>59000 Kuala Lumpur, Malaysia</div>
-        <div class="rc-contact">T +603 2201 1504 &nbsp; E hello@joyd.my &nbsp; W www.joyd.my</div></div>
-      <div class="rc-no"><div class="rc-lbl">RECEIPT NO.</div><div class="rc-num">${s.no}</div><div class="rc-bar">CLEARANCE RECEIPT</div></div>
-    </div>
-    <div class="rc-amber"></div>
-    <div class="rc-info">
-      <div class="rc-box"><div class="rc-t">BILL TO</div>
-        <div class="rc-kv"><span>Name</span><b>${esc(s.cust.name)}</b></div><div class="rc-kv"><span>Phone</span><span>${esc(s.cust.phone)}</span></div><div class="rc-kv"><span>Email</span><span>${esc(s.cust.email||'—')}</span></div></div>
-      <div class="rc-box"><div class="rc-t">RECEIPT DETAILS</div>
-        <div class="rc-kv"><span>Date</span><b>${dd} · ${s.time}</b></div><div class="rc-kv"><span>Counter</span><span>${esc(s.counter)} · Queue no. ${esc(s.queue||'—')}</span></div><div class="rc-kv"><span>Assisted by</span><span>${esc(staffName(s.sp))} (${esc(s.sp)})</span></div></div>
-    </div>
-    <table class="rc-tbl"><thead><tr><th>NO</th><th>ARTICLE NO.</th><th>DESCRIPTION</th><th class="c">QTY</th><th class="r">RRP (RM)</th><th class="r">PRICE (RM)</th><th class="r">AMOUNT (RM)</th></tr></thead><tbody>
-      ${lines.map((l,i)=>`<tr><td class="muted">${i+1}</td><td class="mono">${esc(l.id)}</td><td><b class="rc-item">${esc(l.st.item)}</b><div class="rc-sub">${esc([l.st.color,condLabel(l.st.cond)].filter(Boolean).join(' · '))}${l.price!=null?` · price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''}</div></td>
-        <td class="c">${l.qty}</td><td class="r strike">${(+l.rrp).toLocaleString('en-MY',{minimumFractionDigits:2})}</td><td class="r">${unitPrice(l).toLocaleString('en-MY',{minimumFractionDigits:2})}</td><td class="r"><b>${lineCP(l).toLocaleString('en-MY',{minimumFractionDigits:2})}</b></td></tr>`).join('')}
-      ${delRow?`<tr><td class="muted">${lines.length+1}</td><td class="mono">${esc(delRow.sid)}</td><td><b class="rc-item">${esc(delRow.desc)}</b><div class="rc-sub">${esc(delRow.sub)}</div></td><td class="c">1</td><td class="r muted">—</td><td class="r">${delRow.amt.toFixed(2)}</td><td class="r"><b>${delRow.amt.toFixed(2)}</b></td></tr>`:''}
-    </tbody></table>
-    <div class="rc-bottom">
-      <div class="rc-left">
-        <div class="rc-box2"><div class="rc-t">COLLECTION</div>${collLines.filter(Boolean).map((t,i)=>`<div class="${i?'muted':''}">${i?esc(t):'<b>'+esc(t)+'</b>'}</div>`).join('')}</div>
-        <div class="rc-box2"><div class="rc-t">PAYMENT</div>${s.payments.map(p=>`<div>${esc(p.method)} · ${p.amt<0?'refund ':''}${rm(Math.abs(p.amt))}${p.ref?' · <span class="muted">'+esc(p.ref)+'</span>':''}</div>`).join('')}</div>
-      </div>
-      <div class="rc-tot">
-        <div class="muted"><span>Normal price (RRP)</span><span class="strike">${rm(rrpTot)}</span></div>
-        <div><span>Clearance price, items</span><span>${rm(itemsSub)}</span></div>
-        ${s.extraDisc?`<div><span>Extra discount (approved)</span><span>− ${rm(s.extraDisc)}</span></div>`:''}
-        ${delRow?`<div><span>Delivery (Zone ${d.zone})</span><span>${d.free?'FREE':rm(delRow.amt)}</span></div>`:''}
-        <div class="rc-total"><span>TOTAL</span><span>${rm(s.total)}</span></div>
-        <div><span>Paid</span><span>${rm(s.paid)}</span></div>
-        <div style="font-weight:700;color:${bal>0.009?'var(--red)':bal<-0.009?'var(--blue)':'var(--green)'}"><span>${bal>0.009?'Balance to pay':bal<-0.009?'Refund due':'Balance'}</span><span>${rm(Math.abs(bal))}</span></div>
-        ${rrpTot>net?`<div class="rc-saved">You saved ${rm(rrpTot-net)} with clearance prices</div>`:''}
-      </div>
-    </div>
-    <div class="rc-terms"><b>CLEARANCE TERMS &amp; CONDITIONS</b><ul>
-      <li>All clearance items are sold AS-IS.</li><li>NO REFUND and NO EXCHANGE.</li>
-      <li>NO WARRANTY: the JOY two (2) years limited warranty does not apply to clearance items.</li>
-      <li>The customer has inspected and photographed the item(s) before payment.</li>
-      <li>Please keep this receipt and show it when collecting or receiving your item(s).</li></ul></div>
-    <div class="rc-foot"><div>Thank you for shopping at the JOY Bangsar Clearance!</div><span>This is a computer-generated receipt. No signature is required. · www.joyd.my</span></div>
-  </div>`;
+  const coll=s.mode==='delivery'?['JOY delivery',[s.cust.address,d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
+    :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
+    :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
+    :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
+    :['Self pick-up today',['You are taking your item(s) with you.']];
+  const mid='<div class="jd-h2">Thank you for shopping</div>'+jdBlock('Collection',coll[0],coll[1])
+    +jdBlock('Payment received','',s.payments.map(p=>`${p.method} · ${p.amt<0?'refund ':''}${rm(Math.abs(p.amt))}${p.ref?' · '+p.ref:''}`));
+  const line=(a,b,c)=>`<div${c?` class="${c}"`:''}><span>${a}</span><span>${b}</span></div>`;
+  const tot=`<div><span>Normal price (RRP)</span><span class="jd-strike">${rm(rrpTot)}</span></div>`+line('Subtotal',rm(itemsSub))
+    +(s.extraDisc?line('Extra discount (approved)','− '+rm(s.extraDisc)):'')+(delAmt!=null?line('Delivery',d.free?'FREE':rm(delAmt)):'')
+    +line('Total',rm(s.total),'jd-grand')+line('Paid',rm(s.paid))+line(bal>0.009?'Balance to pay':bal<-0.009?'Refund due':'Balance',rm(Math.abs(bal)))
+    +(rrpTot>net?`<div class="jd-save">You saved ${rm(rrpTot-net)}</div>`:'');
+  const end=jdEnd({forLabel:'Receipt to',cust:s.cust,mid,tot,help:jdContacts(s.sp,s.no),
+    terms:['All clearance items are sold as-is. No refund and no exchange.','No warranty: the JOY 2-year limited warranty does not apply to clearance items.','You have inspected and photographed the item(s) before payment.','Keep this receipt and show it when collecting or receiving your item(s).']});
+  return `<div class="jd-wrap"><div class="jd" id="rcpt">${jdPages({title:'Receipt',ref:s.no,flag:s.void?'CANCELLED':'',rows,end,
+    meta:[['Receipt no.',s.no],['Date',new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'})+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]]})}</div></div>`;
 }
+// Builds a PDF in the browser (same pages as on screen) and returns it as base64.
+async function makeDocPdf(html,filename){
+  if(typeof html2pdf==='undefined')throw new Error('PDF tool did not load. Check the internet and reload.');
+  const host=document.createElement('div');
+  host.style.cssText='position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
+  host.innerHTML=html;
+  document.body.appendChild(host);
+  const sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);
+  try{
+    if(document.fonts)await document.fonts.ready;
+    const blob=await html2pdf().set({margin:0,filename,image:{type:'jpeg',quality:0.92},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:[]}}).from(host.querySelector('.jd')).outputPdf('blob');
+    const buf=new Uint8Array(await blob.arrayBuffer());let bin='';
+    for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    return btoa(bin);
+  }finally{host.remove();window.scrollTo(sx,sy)}
+}
+function makeReceiptPdf(s){return makeDocPdf(receiptHTML(s),'JOY_Clearance_Receipt_'+s.no+'.pdf')}
+function condLabel(c){return c==='NOS'?'NOS':c==='QC DEFECT'?'QC defect':c==='EX-DISPLAY'?'Ex-display':c||''}
 function showReceipt(s,justDone){
   const wa=waText(s);
   const qrText=`Hi JOY, my receipt ${s.no}`;
@@ -2455,14 +2525,14 @@ function showReceipt(s,justDone){
       <div class="rc-t" style="margin-bottom:6px">WHATSAPP RECEIPT → ${esc(s.cust.phone)}</div>
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(s)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${s.wa&&s.wa.status==='sending'?'disabled':''}>${s.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
-      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Test mode: only the test number receives it.</div>
+      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached.</div>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
         <div class="hint" style="margin-top:6px">Customer scans → WhatsApp opens to JOY CS with <b>"${esc(qrText)}"</b> ready. When they press Send, the system replies with the PDF.</div>
         <div class="muted" style="margin-top:6px;font-size:11.5px">Opens JOY CS · 011-6545 1477</div></div>
     </div></div>`}
   <div class="actions"><button class="btn" id="rPrint">Print</button><button class="btn primary" id="rClose">${justDone?'Next customer':'Close'}</button></div>`,
-  r=>{
+  r=>{r.querySelector('.modal').style.maxWidth='840px';fitDocs(r);
     r.querySelector('.modal').style.maxWidth='860px';
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelector('#rClose').onclick=closeModal;
@@ -2720,50 +2790,49 @@ function qtWaText(q,sel){
   const head=one?'Your quotation '+q.no+' (Quotation '+(sel+1)+') for '+rm(one.snap.total)+' is attached.':q.opts.length>1?'Your quotation '+q.no+' with '+q.opts.length+' options is attached:\n'+q.opts.map((o,i)=>'Quotation '+(i+1)+': '+rm(o.snap.total)).join('\n'):'Your quotation '+q.no+' for '+rm(q.opts[0].snap.total)+' is attached.';
   return 'Hi '+nm+', thank you for visiting JOY Design Studio! '+head+giftWaText(q,sel)+'\n\nValid until '+qtFmt(q.validUntil)+' ('+QT_VALID_DAYS+' days only). No payment is needed now; you can check out at the showroom. For questions, just reply to this chat.';
 }
-// Quotation document in the same layout as the clearance receipt
+// Quotation document: each option gets its own page(s)
 function qtDocHTML(q,sel){
-  const exp=Date.now()>q.validUntil,fmt=n=>(+n).toLocaleString('en-MY',{minimumFractionDigits:2}),idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust;
-  const sec=i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
-    const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));let del=null;
-    if(o.mode==='delivery'&&s.zone){const [sid,desc]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];
-      del={sid,desc,sub:s.free?'Zone '+s.zone+' · total RM2,500 and above':o.express?'Zone '+s.zone+' · express flat rate':s.zone===3?'Zone 3 flat rate':'Zone '+s.zone,amt:s.charge}}
-    const coll=o.mode==='delivery'?['JOY delivery'+(s.zone?' · Zone '+s.zone:'')+(c.area?' · '+c.area:''),c.address||'—']:o.mode==='warehouse'?['Self collect at warehouse']:['Self pick-up','Customer takes the item(s) from the showroom'];
-    return `<div style="margin-top:14px;break-inside:avoid"><div class="rc-t" style="font-size:14px;margin-bottom:6px">QUOTATION ${i+1}</div>
-    <table class="rc-tbl"><thead><tr><th>NO</th><th>ARTICLE NO.</th><th>DESCRIPTION</th><th class="c">QTY</th><th class="r">RRP (RM)</th><th class="r">PRICE (RM)</th><th class="r">AMOUNT (RM)</th></tr></thead><tbody>
-      ${lines.map((l,k)=>`<tr><td class="muted">${k+1}</td><td class="mono">${esc(l.code)}</td><td><b class="rc-item">${esc(l.item)}</b><div class="rc-sub">${esc(l.color||'')}</div></td><td class="c">${l.qty}</td><td class="r strike">${fmt(l.rrp)}</td><td class="r">${fmt(l.price)}</td><td class="r"><b>${fmt(l.price*l.qty)}</b></td></tr>`).join('')}
-      ${del?`<tr><td class="muted">${lines.length+1}</td><td class="mono">${esc(del.sid)}</td><td><b class="rc-item">${esc(del.desc)}</b><div class="rc-sub">${esc(del.sub)}</div></td><td class="c">1</td><td class="r muted">—</td><td class="r">${fmt(del.amt)}</td><td class="r"><b>${fmt(del.amt)}</b></td></tr>`:''}
-    </tbody></table>
-    <div class="rc-bottom"><div class="rc-left">
-      <div class="rc-box2"><div class="rc-t">COLLECTION</div>${coll.map((t,k)=>`<div class="${k?'muted':''}">${k?esc(t):'<b>'+esc(t)+'</b>'}</div>`).join('')}</div>
-      <div class="rc-box2"><div class="rc-t">PAYMENT</div><div><b>No payment taken</b></div><div class="muted">Pay when you check out at the showroom</div></div>${giftBoxHTML(q,i)}</div>
-      <div class="rc-tot">
-        <div class="muted"><span>Normal price (RRP)</span><span class="strike">${rm(rrpTot)}</span></div>
-        <div><span>Showroom price, items</span><span>${rm(itemsSub)}</span></div>
-        ${s.disc?`<div><span>Extra discount</span><span>− ${rm(s.disc)}</span></div>`:''}
-        ${del?`<div><span>Delivery (Zone ${s.zone})</span><span>${s.free?'FREE':rm(del.amt)}</span></div>`:''}
-        <div class="rc-total"><span>TOTAL</span><span>${rm(s.total)}</span></div>
-        ${s.save?`<div class="rc-saved">You save ${rm(s.save)} (${s.pct}% off RRP) with showroom prices</div>`:''}
-      </div></div></div>`};
-  return `<div class="rc" id="rcpt">
-    <div class="rc-head"><img src="${JOY_LOGO}" alt="JOY" class="rc-logo">
-      <div class="rc-co"><div><b>Joy Design Studio Sdn Bhd</b> <span class="muted">(1079316-K)</span></div><div class="muted">152 Jalan Maarof, Bukit Bandaraya, Bangsar,<br>59000 Kuala Lumpur, Malaysia</div><div class="rc-contact">T +603 2201 1504 &nbsp; E hello@joyd.my &nbsp; W www.joyd.my</div></div>
-      <div class="rc-no"><div class="rc-lbl">QUOTATION NO.</div><div class="rc-num">${q.no}</div><div class="rc-bar">SHOWROOM QUOTATION</div></div></div>
-    <div class="rc-amber"></div>
-    ${exp?`<div class="note red" style="margin-top:10px"><b>EXPIRED</b> on ${qtFmt(q.validUntil)}</div>`:''}
-    <div class="rc-info">
-      <div class="rc-box"><div class="rc-t">BILL TO</div><div class="rc-kv"><span>Name</span><b>${esc(c.name)}</b></div><div class="rc-kv"><span>Phone</span><span>${esc(c.phone)}</span></div>${c.email?`<div class="rc-kv"><span>Email</span><span>${esc(c.email)}</span></div>`:''}${c.address&&q.opts.some(o=>o.mode==='delivery')?`<div class="rc-kv"><span>Address</span><span>${esc(c.address)}</span></div>`:''}</div>
-      <div class="rc-box"><div class="rc-t">QUOTATION DETAILS</div><div class="rc-kv"><span>Date</span><b>${qtFmt(q.created)}</b></div><div class="rc-kv"><span>Valid until</span><b>${qtFmt(q.validUntil)} (${QT_VALID_DAYS} days only)</b></div>${q.by?`<div class="rc-kv"><span>Assisted by</span><span>${esc(q.by)}</span></div>`:''}</div></div>
-    ${idx.map(sec).join('')}
-    <div class="rc-terms"><b>QUOTATION TERMS &amp; CONDITIONS</b><ul>
-      <li>This quotation is valid for ${QT_VALID_DAYS} days from ${qtFmt(q.created)}, until ${qtFmt(q.validUntil)}.</li>
-      <li>No payment is taken on this quotation. Payment is made when you check out at the showroom.</li>
-      <li>Please keep this quotation and show it at the showroom counter when you check out.</li></ul></div>
-    <div class="rc-foot"><div>Thank you for visiting JOY Design Studio!</div><span>This is a computer-generated quotation. No signature is required. · www.joyd.my</span></div>
-  </div>`;
+  const exp=Date.now()>q.validUntil,idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust,code=(STAFF.find(p=>p.name===q.by)||{}).code;
+  const line=(a,b,k)=>`<div${k?` class="${k}"`:''}><span>${a}</span><span>${b}</span></div>`;
+  const pages=idx.map(i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
+    const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));
+    const rows=lines.map((l,k)=>jdRow(k+1,l.item,[l.code,l.color].filter(Boolean).join(' · '),l.rrp,l.price,l.qty));
+    const del=o.mode==='delivery'&&s.zone;
+    if(del){const [sid,desc]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];
+      rows.push(jdRow(rows.length+1,desc,[sid,'Zone '+s.zone,s.free?'total RM2,500 and above':''].filter(Boolean).join(' · '),null,s.charge,1))}
+    const coll=o.mode==='delivery'?['JOY delivery',[c.area,c.address]]:o.mode==='warehouse'?['Self collect at warehouse',[]]:['Self pick-up',['Collect from our showroom.']];
+    const g=giftSummary(q,i);
+    const gift=!g.earned?'':jdBlock('Free appliance reward','You qualify for '+g.earned+' JOY Points',g.flat.length?g.flat.map(f=>`${f.qty}× ${f.item}${f.pre?' (pre-order, collect at Damansara Utama)':''}`).concat('Points used '+g.used+'. Unused points are not refunded.'):['Ask us to help you choose.'])
+      +(g.earned?'<div class="jd-dim">Points cannot be exchanged for cash or discount. Gifts depend on stock and are confirmed on payment.</div>':'');
+    const mid='<div class="jd-h2">Thank you for visiting JOY</div>'+jdBlock('Collection',coll[0],coll[1])+jdBlock('Payment','Not paid yet',['Pay at the showroom counter to confirm your order.'])+gift;
+    const tot=`<div><span>Normal price (RRP)</span><span class="jd-strike">${rm(rrpTot)}</span></div>`+line('Subtotal',rm(itemsSub))
+      +(s.disc?line('Extra discount','− '+rm(s.disc)):'')+(del?line('Delivery',s.free?'FREE':rm(s.charge)):'')+line('Total',rm(s.total),'jd-grand')+(s.save?`<div class="jd-save">You save ${rm(s.save)}</div>`:'');
+    const end=jdEnd({forLabel:'Quotation for',cust:c,mid,tot,help:jdContacts(code,q.no),
+      terms:['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']});
+    const meta=[['Quotation no.',q.no],['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)]];
+    if(q.opts.length>1)meta.push(['Option',(i+1)+' of '+q.opts.length]);
+    return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',rows,end,meta});
+  }).join('');
+  return `<div class="jd-wrap"><div class="jd" id="rcpt">${pages}</div></div>`;
+}
+// Quotation WhatsApp: values for the approved template joy_showroom_quotation
+function qtWaTotal(q,sel){const idx=sel==='all'?q.opts.map((o,i)=>i):[sel];return idx.length===1?rm(q.opts[idx[0]].snap.total):idx.map(i=>'Option '+(i+1)+' '+rm(q.opts[i].snap.total)).join(' / ')}
+function qtTemplateText(q,sel){const code=(STAFF.find(p=>p.name===q.by)||{}).code,sp=CONTACTS[code];
+  return `Hi ${niceName(q.cust.name)}, thank you for visiting JOY Design Studio.\nYour quotation is attached.\n\nQuotation No.: ${q.no}\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${qtFmt(q.validUntil)}\n\nYour sales person is ${q.by||'JOY'}. You can WhatsApp them directly at ${fmtPh(sp?sp.whatsapp:'0'+CS_WA_NUMBER.slice(2))}.\n\nNo payment has been made yet. For help, just reply to this chat.`}
+async function sendQuoteWa(q,sel,force){
+  const file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf';
+  const pdf=await makeDocPdf(qtDocHTML(q,sel),file);
+  const {data,error}=await SB.functions.invoke('send-quotation-whatsapp',{body:{quote_no:q.no,option:sel==='all'?'':String(sel+1),phone:q.cust.phone,name:niceName(q.cust.name),
+    total:qtWaTotal(q,sel),valid_until:qtFmt(q.validUntil),sales_code:(STAFF.find(p=>p.name===q.by)||{}).code||'',pdf_base64:pdf,force:!!force}});
+  if(error){let msg=error.message||'Could not reach the server';
+    try{const j=await error.context.json();if(j&&j.error)msg=j.error}catch(e){}
+    const e=new Error(msg);e.already=/already sent/i.test(msg);throw e}
+  if(!data||!data.ok)throw new Error((data&&data.error)||'WhatsApp was not sent');
+  return data;
 }
 function qtPreview(q,sel){
   sel=(sel===undefined||sel===null)?'all':sel;
-  const wa=qtWaText(q,sel),file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf',qrText='Hi JOY, my quotation '+q.no,qrUrl=`https://wa.me/${CS_WA_NUMBER}?text=${encodeURIComponent(qrText)}`;
+  const wa=qtTemplateText(q,sel),file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf',qrText='Hi JOY, my quotation '+q.no,qrUrl=`https://wa.me/${CS_WA_NUMBER}?text=${encodeURIComponent(qrText)}`;
   openModal(`<h2>Quotation <span class="muted" style="font-weight:400">${q.no}</span></h2>
   <div class='seg' role='group' aria-label='Quotation option' style='max-width:600px;margin-bottom:12px'><button type='button' data-qps='all' aria-pressed='${sel==='all'}'>All options</button>${q.opts.map((o,i)=>`<button type='button' data-qps='${i}' aria-pressed='${sel===i}'>Quotation ${i+1}</button>`).join('')}</div>
   ${qtDocHTML(q,sel)}
@@ -2775,21 +2844,23 @@ function qtPreview(q,sel){
       <div class="rc-t" style="margin-bottom:6px">WHATSAPP QUOTATION → ${esc(q.cust.phone)}</div>
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(q)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${q.wa&&q.wa.status==='sending'?'disabled':''}>${q.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
-      <div class="hint" style="margin:6px 0 12px">Sent from the customer-service number through Respond.io, with the PDF attached. Mockup only: nothing is really sent.</div>
+      <div class="hint" style="margin:6px 0 12px">Send WhatsApp goes from the customer-service number through Respond.io, with the PDF attached.</div>
+      <a class='btn' id='qpChat' href='${qtWaLink(q,sel)}' target='_blank' rel='noopener' style='width:100%;display:block;text-align:center;text-decoration:none;margin-bottom:8px'>Open WhatsApp on this phone</a>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
         <div class="hint" style="margin-top:6px">Customer scans → WhatsApp opens to JOY CS with <b>"${esc(qrText)}"</b> ready. When they press Send, the system replies with the PDF.</div></div>
     </div></div>
   <div class='actions'><button class='btn' id='qpClose'>Close (keep editing)</button><button class='btn' id='qpSend'>Confirm order${sel==='all'?'':' · Quotation '+(sel+1)}</button><button class='btn primary' id='qpPrint'>Print${sel==='all'?' all':' Quotation '+(sel+1)}</button></div>${q.sent?`<div class='hint' style='text-align:right'>Sent to counter: Quotation ${q.sent.opt+1}</div>`:''}`,
-  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#qpClose').onclick=closeModal;
+  r=>{r.querySelector('.modal').style.maxWidth='860px';fitDocs(r);r.querySelector('#qpClose').onclick=closeModal;
     setTimeout(()=>{const bg=r.querySelector('#mbg');if(bg)bg.scrollTop=0},0);
     r.querySelectorAll('[data-qps]').forEach(b=>b.onclick=()=>qtPreview(q,b.dataset.qps==='all'?'all':+b.dataset.qps));
     r.querySelector('#qpSend').onclick=()=>{if(sel==='all'){qtSendPick(q);return}qtSend(q,sel)};
     r.querySelector('#qpPrint').onclick=()=>printModal();
     const send=r.querySelector('#waSend');
-    send.onclick=()=>{q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
-      setTimeout(()=>{q.wa={status:'sent',at:stamp(),to:q.cust.phone};const st=document.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);
-        const b=document.querySelector('#waSend');if(b){b.disabled=false;b.textContent='Resend WhatsApp'}toast('WhatsApp quotation sent to '+q.cust.phone)},900)};
+    send.onclick=async()=>{const again=!!(q.wa&&q.wa.status==='sent');q.wa={status:'sending',at:stamp(),to:q.cust.phone};r.querySelector('#waStatus').innerHTML=waStatusPill(q);send.disabled=true;
+      try{await sendQuoteWa(q,sel,again);q.wa={status:'sent',at:stamp(),to:q.cust.phone};toast('WhatsApp quotation sent to '+q.cust.phone)}
+      catch(e){q.wa=e.already?{status:'sent',at:stamp(),to:q.cust.phone}:{status:'failed',at:stamp(),error:e.message};toast(e.already?'Already sent to that number. Press Resend to send again':'WhatsApp not sent: '+e.message)}
+      render();const st=r.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);send.disabled=false;send.textContent=q.wa.status==='sent'?'Resend WhatsApp':'Send WhatsApp'};
     r.querySelector('#waQr').onclick=()=>{const box=r.querySelector('#qrBox');box.hidden=!box.hidden;
       if(!box.hidden&&!r.querySelector('#qrImg').innerHTML){
         try{const qq=qrcode(0,'M');qq.addData(qrUrl);qq.make();r.querySelector('#qrImg').innerHTML=qq.createSvgTag({cellSize:4,margin:2})}
@@ -3548,6 +3619,7 @@ async function afterLogin(){
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
   if(st&&st.code&&STAFF.some(x=>x.code===st.code)){ui.floor.sp=st.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
+  try{const {data:cl}=await SB.from('clearance_contacts').select('code,whatsapp');CONTACTS=Object.fromEntries((cl||[]).map(x=>[x.code,x]))}catch(e){}
   SYNC.ready=true;render();
   SB.channel('clearance').on('postgres_changes',{event:'UPDATE',schema:'public',table:'clearance_state',filter:'id=eq.'+SYNC.id},p=>{if(p.new&&p.new.version>SYNC.version)pullRemote()}).subscribe();
 }
