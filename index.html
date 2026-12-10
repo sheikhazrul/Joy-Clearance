@@ -2107,6 +2107,7 @@ function renderOps(){
 function setLineStatus(key,val){
   const [no,i]=key.split('|');const s=S.sales.find(x=>x.no===no);if(!s)return;const l=s.lines[+i];
   const f=FLOW[effSale(s,l).mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
+  if(val===last&&lineStatus(s,l)!==last&&balanceOf(s)>0.009){toast(`Collect the balance of ${rm(balanceOf(s))} first (${no})`);render();return}
   if(val===last&&lineStatus(s,l)!==last){
     openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
       <div class="field"><label for="cRm">Remark * (who took it, ID checked, condition)</label><textarea id="cRm" placeholder="e.g. Collected by customer's husband, IC checked, no damage"></textarea></div>
