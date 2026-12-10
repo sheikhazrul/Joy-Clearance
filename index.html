@@ -1084,14 +1084,14 @@ function renderDash(){
       <h2>End-of-day check · combine receipts without a showroom invoice ${un.length?`<span class="pill p-red">${un.length} to settle</span>`:'<span class="pill p-green">All settled</span>'}</h2>
       <p class="muted" style="margin:0 0 8px">These customers chose "Combine with showroom order", so no delivery was charged here. Before closing the day, each one must be <b>linked</b> to their showroom invoice, or, if they didn't buy inside, <b>charged delivery</b>.</p>
       ${un.length?`<div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Customer</th><th>Assisted</th><th>Items</th><th class="num">Clearance total</th><th></th></tr></thead><tbody>
-      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp}</td>
+      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td>
         <td>${s.lines.map(l=>{const st=stockById(l.id);return esc(st?st.item:l.id)+' ×'+l.qty}).join('<br>')}</td><td class="num">${rm(s.total)}</td>
         <td style="white-space:nowrap"><button class="btn small" data-link="${s.no}">Link invoice</button> <button class="btn small primary" data-chg="${s.no}">Charge delivery</button></td></tr>`).join('')}
       </tbody></table></div>`:''}
     </div>`})()}
   <div class="card" style="margin-top:14px"><h2>Receipts</h2>
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Counter</th><th>Customer</th><th>Assisted</th><th>Collection</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
+    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
     </tbody></table></div></div>`;
   const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{myProfile=meSel.value;render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
@@ -1641,8 +1641,8 @@ function renderCounter(){
   const sub=saleSub(sale), total=saleTotal(sale);
   const paid=sum(c.payments.map(p=>p.amt));
   const diff=+(total-paid).toFixed(2);
-  const spFromHolds=[...new Set(holds.map(h=>h.sp))];
-  if(!c.sp && spFromHolds.length) c.sp=spFromHolds[0];
+  const spFromHolds=[...new Set(holds.map(h=>h.sp).filter(Boolean))];
+  if(!c.sp && !c.spSet && spFromHolds.length) c.sp=spFromHolds[0];
   const rrpTotal=sum(sale.lines.map(l=>{const s=stockById(l.id);return s?s.rrp*l.qty:0}));
 
   view.innerHTML=`
@@ -1653,7 +1653,7 @@ function renderCounter(){
       <div class="row">
         <div class="field" style="min-width:240px;flex:1"><label for="cQ">Queue no., phone or name</label><input id="cQ" type="text" value="${esc(c.queue)}" placeholder="e.g. 17, 012-345 6789 or Tan" autocomplete="off"></div>
         <button class="btn dark" id="cLoad" style="margin-bottom:10px">Start / load</button>
-        <div class="field"><label for="cSp">Assisted by</label><select id="cSp"><option value="">— select —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
+        <div class="field"><label for="cSp">Assisted by (optional)</label><select id="cSp"><option value="">— none —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
@@ -1763,7 +1763,7 @@ function renderCounter(){
   const keep=(sel,key,tf)=>{const el=$(sel);if(el)el.addEventListener('input',e=>{c[key]=tf?tf(e.target.value):e.target.value})};
   const loadQ=()=>{let v=$('#cQ').value.trim();
     if(/[a-z]/i.test(v)){const r=cFind(v);if(r.length===1)v=r[0].phone;else{toast(r.length?'Pick the customer from the list below':'No customer found. Key in the queue no. or phone');return}}
-    c.sp='';c.err='';
+    c.sp='';c.spSet=false;c.err='';
     // A phone number typed here finds today's QR registration and uses its queue number
     const digits=cleanPhone(v);
     if(digits.length>=9){const r=regByPhone(digits);
@@ -1786,7 +1786,7 @@ function renderCounter(){
   $('#cQ').addEventListener('input',cShowRes);
   $('#cLoad').onclick=loadQ;
   $('#cQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=cFind($('#cQ').value);if(r.length===1){$('#cQ').value=r[0].phone}loadQ()}});
-  $('#cSp').onchange=e=>{c.sp=e.target.value};
+  $('#cSp').onchange=e=>{c.sp=e.target.value;c.spSet=true};
   const add=(codeArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();const s=stockById(code);
     if(!c.queue){toast('Key in the queue no. (or phone) first');$('#cQ').focus();return}
     if(!s){toast('Article not found');return}
@@ -1834,7 +1834,6 @@ function completeSale(){
   const total=saleTotal(sale), paid=sum(c.payments.map(p=>p.amt)), diff=+(total-paid).toFixed(2);
   const errs=[];
   if(!holds.length)errs.push('No items in the bill.');
-  if(!c.sp)errs.push('Select who assisted the customer.');
   if(cleanPhone(c.phone).length<9)errs.push('Phone no. is required.');
   if(!c.name.trim())errs.push('Customer name is required.');
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
@@ -2139,7 +2138,7 @@ function renderReceipts(){
 function openReceiptActions(s){
   const paidTxt=s.payments.map(p=>`${esc(p.method)} ${rm(p.amt)}`).join(' · ');
   openModal(`<h2>${s.no} <span class="muted" style="font-weight:400">${esc(s.cust.name)} · ${esc(s.cust.phone)}</span></h2>
-    <div style="margin-bottom:10px">${receiptStatus(s)} <span class="muted">${esc(DAYS[s.day].l)} ${s.time} · ${s.counter} · assisted by ${esc(staffName(s.sp))}</span></div>
+    <div style="margin-bottom:10px">${receiptStatus(s)} <span class="muted">${esc(DAYS[s.day].l)} ${s.time} · ${s.counter}${s.sp?' · assisted by '+esc(staffName(s.sp)):''}</span></div>
     <table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th></tr></thead><tbody>
     ${s.lines.map(l=>{const st=stockById(l.id)||{item:l.id};return `<tr><td class="mono">${esc(l.id)}</td><td>${esc(st.item)}</td><td class="num">${l.qty}</td><td class="num">${rm(unitPrice(l))}</td><td class="num">${rm(lineCP(l))}</td></tr>`}).join('')}
     </tbody></table>
