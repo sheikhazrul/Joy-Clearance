@@ -890,11 +890,18 @@ function avail(id){const s=stockById(id);return s? s.qty-soldQty(s.id)-heldQty(s
 function staffName(c){const s=STAFF.find(x=>x.code===c);return s?s.name:c}
 // Price is frozen on the receipt at sale time (l.cp / l.rrp), so later stock-list edits never change old receipts
 function unitPrice(l){if(l.price!=null)return l.price;if(l.cp!=null)return l.cp;const s=stockById(l.id);return s?s.cp:0}
-function freezeLines(lines){return lines.map(l=>{const s=stockById(l.id);return {...l,cp:s?s.cp:0,rrp:s?s.rrp:0,item:s?s.item:l.id}})}
+function freezeLines(lines){return lines.map(l=>{const s=stockById(l.id);return {...l,cp:s?s.cp:0,rrp:s?s.rrp:0,item:s?s.item:l.id,...(todayOnly(s)?{now:true}:{})}})}
 function lineCP(l){return unitPrice(l)*l.qty}
 function saleSub(sale){return sum(sale.lines.map(lineCP))}
 function saleTotal(sale){return saleSub(sale)-(+sale.extraDisc||0)+(sale.mode!=='carry'&&sale.deliv?(+sale.deliv.charge||0):0)}
-function limitPill(s){return s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer</span>':''}
+// The RM12 promo item is never delivered or kept: self pick-up or own transport, on the day it is bought. Other items on the bill are not affected.
+const todayOnly=s=>!!s&&+s.cp===12;
+const isNowId=id=>todayOnly(stockById(id));
+const AWAY_MODES=['delivery','combine','later'];
+const awayMixed=s=>AWAY_MODES.includes(s.mode)&&s.lines.some(l=>l.now);
+// The sale as it applies to one line: a today-only item is collected today even when the rest of the bill is delivered or kept
+function effSale(s,l){if(!l||!l.now)return s;const m=s.mode==='transport'&&s.pickDate===DAYS[s.day].d?'transport':'carry';return m===s.mode?s:{...s,mode:m}}
+function limitPill(s){return (s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer</span>':'')+(todayOnly(s)?' <span class="pill p-amber">Take today · no delivery</span>':'')}
 function heldForQueue(id,queue){return sum(S.holds.filter(h=>h.id===id&&h.queue===queue).map(h=>h.qty))}
 function boughtByPhone(id,phone){return sum(S.sales.filter(s=>s.cust.phone===phone).flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
 function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -1119,7 +1126,8 @@ function renderDash(){
       s.combineInv=v;if(s.deliv)s.deliv.showroomInv=v;closeModal();render();toast(s.no+' linked to '+v)}});});
   view.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chargeDeliveryLater(S.sales.find(x=>x.no===b.dataset.chg)));
 }
-function modeLabel(s){
+function modeLabel(s){return modeLabelMain(s)+(!s.void&&awayMixed(s)?'<br><span class="muted" style="font-size:11px">RM12 item: take today</span>':'')}
+function modeLabelMain(s){
   if(s.mode==='delivery')return '<span class="pill p-blue">Delivery '+(s.deliv&&s.deliv.date?esc(fmtD(s.deliv.date)):'· date TBC')+'</span>'+(s.deliv&&s.deliv.waived?'<br><span class="muted" style="font-size:11px">Free delivery by '+esc(s.deliv.waived.by)+'</span>':'');
   if(s.mode==='combine'&&s.void)return '<span class="pill p-grey">Combine</span>';
   if(s.mode==='combine')return s.combineInv?'<span class="pill p-amber">With '+esc(s.combineInv)+'</span>':`<span class="pill p-red">Showroom inv. not linked</span> <button class="linkbtn" data-link="${s.no}">Link</button>`;
@@ -1129,7 +1137,7 @@ function modeLabel(s){
 }
 // Own transport: pick-up only during the 4 event days
 const TRANSPORT_DATES = DAYS.map(d=>d.d);
-function transportDateSelect(id,val){return `<select id="${id}"><option value="">— select —</option>${DAYS.map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
+function transportDateSelect(id,val,only){return `<select id="${id}"><option value="">— select —</option>${DAYS.filter(d=>!only||d.d===only).map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
 function fmtD(d){if(!d)return '';const [y,m,dd]=d.split('-');return dd+'/'+m+(y!=='2026'?'/'+y:'')}
 
 /* ===== Item fulfilment status (operations) ===== */
@@ -1140,10 +1148,10 @@ const FLOW = {
   delivery:['To schedule (delivery counter)','Scheduled','Delivered'],
   combine:['To schedule (with showroom order)','Scheduled','Delivered']};
 const MODE_NAME = {carry:'1 · Self pick-up today',transport:'2 · Own transport',delivery:'3 · JOY delivery',combine:'3b · JOY delivery + showroom order',later:'4 · Pick up later (Bangsar)'};
-function lineStatus(s,l){const f=FLOW[s.mode];return (l.status&&f.includes(l.status))?l.status:f[0]}
-function isDone(s,l){const f=FLOW[s.mode];return lineStatus(s,l)===f[f.length-1]}
+function lineStatus(s,l){s=effSale(s,l);const f=FLOW[s.mode];return (l.status&&f.includes(l.status))?l.status:f[0]}
+function isDone(s,l){s=effSale(s,l);const f=FLOW[s.mode];return lineStatus(s,l)===f[f.length-1]}
 function dueDate(s){return s.mode==='carry'?DAYS[s.day].d:(s.mode==='delivery'||s.mode==='combine')?(s.deliv&&s.deliv.date)||'':s.pickDate||''}
-function isOverdue(s,l){if(isDone(s,l))return false;const today=DAYS[S.day].d,d=dueDate(s);
+function isOverdue(s,l){s=effSale(s,l);if(isDone(s,l))return false;const today=DAYS[S.day].d,d=dueDate(s);
   if(s.mode==='carry')return d<today;  // self pick-up not taken by end of its day
   return !!d&&d<today}
 
@@ -1633,6 +1641,9 @@ function tickTimers(){
 
 /* ================= COUNTER ================= */
 function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
+const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
+// A bill with only today-only items cannot be delivered or kept, and own transport must collect today
+function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
 function cartSale(){
   const c=ui.counter;
   const lines=cartHolds().map(h=>({id:h.id,qty:h.qty}));
@@ -1641,11 +1652,12 @@ function cartSale(){
   if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:c.combineInv&&c.combineInv!=='INVBS'?c.combineInv:'',date:''};return base;}
   const showroomInv=c.mode==='combine'?c.combineInv:'';
   const showroomAmt=c.mode==='combine'?(+c.showroomAmt||0):0;
-  const clearanceNet=saleSub(base)-(+c.extraDisc||0);
+  const away=lines.filter(l=>!isNowId(l.id));   // today-only items are not delivered
+  const clearanceNet=saleSub({lines:away})-(+c.extraDisc||0);
   const zone=c.area?AREAS.find(a=>a[0]===c.area)[1]:0;
   const eligible=zone===1||zone===2;
   const autoFree=!!zone&&eligible&&!c.express&&clearanceNet+showroomAmt>=FREE_DELIVERY_MIN;
-  const {suggested,breakdown}=delivQuote(lines,zone,c.express);
+  const {suggested,breakdown}=delivQuote(away,zone,c.express);
   const normal=Math.max(+c.delivCharge||0,suggested);
   const waived=!!zone&&!autoFree&&freeApproved(c.freeDel,normal);
   const free=autoFree||waived;
@@ -1656,6 +1668,8 @@ function cartSale(){
 function renderCounter(){
   const c=ui.counter;
   const holds=cartHolds();
+  fixCartMode();
+  const allNow=cartAllNow(), anyNow=holds.some(h=>isNowId(h.id)), off=allNow?'disabled':'';
   const sale=cartSale();
   const sub=saleSub(sale), total=saleTotal(sale);
   const paid=sum(c.payments.map(p=>p.amt));
@@ -1713,10 +1727,11 @@ function renderCounter(){
       <div class="seg" role="group" aria-label="Collection">
         <button type="button" data-mode="carry" aria-pressed="${c.mode==='carry'}">1 · Self pick-up<br><span class="muted" style="font-weight:400">take today</span></button>
         <button type="button" data-mode="transport" aria-pressed="${c.mode==='transport'}">2 · Own transport<br><span class="muted" style="font-weight:400">customer arranges</span></button>
-        <button type="button" data-mode="delivery" aria-pressed="${c.mode==='delivery'}">3 · JOY delivery<br><span class="muted" style="font-weight:400">address + charge</span></button>
-        <button type="button" data-mode="combine" aria-pressed="${c.mode==='combine'}">3b · JOY delivery<br><span class="muted" style="font-weight:400">with showroom order</span></button>
-        <button type="button" data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">keep at Bangsar</span></button>
+        <button type="button" ${off} data-mode="delivery" aria-pressed="${c.mode==='delivery'}">3 · JOY delivery<br><span class="muted" style="font-weight:400">address + charge</span></button>
+        <button type="button" ${off} data-mode="combine" aria-pressed="${c.mode==='combine'}">3b · JOY delivery<br><span class="muted" style="font-weight:400">with showroom order</span></button>
+        <button type="button" ${off} data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">keep at Bangsar</span></button>
       </div>
+      ${allNow?'<div class="note" style="margin-top:8px"><b>RM12 item only:</b> no delivery and no pick-up later. Self pick-up or own transport, <b>today</b>.</div>':anyNow?'<div class="note" style="margin-top:8px"><b>The RM12 item is taken today</b> (self or own transport). Delivery or pick-up later is for the other items only.</div>':''}
       <div style="margin-top:10px">
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
         <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
@@ -1743,7 +1758,7 @@ function renderCounter(){
         ${d.zone&&(!d.free||d.waived)?freeDelHTML(c.freeDel,d.normal,!!d.waived,'id="cFree"','id="cFreeX"'):''}
         <div class="hint" style="margin-top:8px">📅 No delivery date here. Send the customer to the <b>delivery counter</b>: Fadhil slots in the date by area and keys it into <b>Items sold</b>.</div>`;})():''}
       ${c.mode==='carry'?'<div class="hint muted">Customer takes the item(s) today. Address not needed.</div>':''}
-      ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate)}</div>
+      ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate,allNow?DAYS[S.day].d:'')}</div>
         <div class="field"><label for="cTrans">Lorry / driver name &amp; phone</label><input id="cTrans" type="text" value="${esc(c.transporter)}" placeholder="optional, e.g. Ali 012-3456789"></div></div>
         <div class="hint muted">Customer's own transport collects from the tent / Bangsar. No delivery charge.</div>`:''}
       ${c.mode==='later'?`<div class="field" style="max-width:200px"><label>Pick-up date * (22/12/2026 onwards)</label>${dateFieldHTML('later',c.pickDate)}</div>
@@ -1854,6 +1869,7 @@ function renderCounter(){
   c.err=''; // the error list shows once; the next change clears it
 }
 function completeSale(){
+  fixCartMode();
   const c=ui.counter; const holds=cartHolds(); const sale=cartSale();
   const total=saleTotal(sale), paid=sum(c.payments.map(p=>p.amt)), diff=+(total-paid).toFixed(2);
   const errs=[];
@@ -1890,7 +1906,7 @@ function completeSale(){
 /* ================= ITEMS SOLD · OPERATIONS ================= */
 function opsLines(){
   const out=[];
-  S.sales.forEach(s=>s.lines.forEach((l,i)=>out.push({s,l,i,st:stockById(l.id)})));
+  S.sales.forEach(s=>s.lines.forEach((l,i)=>out.push({s:effSale(s,l),l,i,st:stockById(l.id)})));
   return out;
 }
 // done=false → open list (ui.opsQ/opsMode/opsStatus); done=true → completed list (ui.cQ/cMode/cStatus)
@@ -1955,7 +1971,7 @@ function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=DATE_MIN&&v<=DATE
 function setDeliveryDate(no,val,silent){
   const s=S.sales.find(x=>x.no===no);if(!s||!s.deliv)return;
   s.deliv.date=val;const f=FLOW[s.mode];
-  s.lines.forEach(l=>{const cur=lineStatus(s,l);
+  s.lines.filter(l=>!l.now).forEach(l=>{const cur=lineStatus(s,l);
     if(val&&cur===f[0]){l.status=f[1];l.statusAt=stamp()}
     if(!val&&cur===f[1]){l.status=f[0];l.statusAt=stamp()}});
   if(silent)return;
@@ -2032,11 +2048,11 @@ function renderOps(){
   const wire=()=>{
     bindDateFields(view.querySelector('#oBody'),(no,iso)=>setDeliveryDate(no,iso));
     view.querySelectorAll('#oBody [data-st]').forEach(el=>el.onchange=e=>{const s=S.sales.find(x=>x.no===el.dataset.st.split('|')[0]);
-      if(needsSchedule(s)&&e.target.value!==FLOW[s.mode][0]){toast('Set the delivery date first');render();return}
+      if(needsSchedule(effSale(s,s.lines[+i]))&&e.target.value!==FLOW[effSale(s,s.lines[+i]).mode][0]){toast('Set the delivery date first');render();return}
       setLineStatus(el.dataset.st,e.target.value)});
-    view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[s.mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
+    view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
     view.querySelectorAll('#oBody [data-chcol]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.chcol);editCollection(s,'Operations',()=>{closeModal();render()})});
-    view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[s.mode];setLineStatus(b.dataset.undo,f[f.length-2])});
+    view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[effSale(s,s.lines[+i]).mode];setLineStatus(b.dataset.undo,f[f.length-2])});
   };
   $('#oQ').addEventListener('input',e=>{ui.opsQ=e.target.value;const r=opsFiltered(false);$('#oBody').innerHTML=opsRowsHTML(r);$('#oCount').textContent=`${r.length} item line(s) · ${sum(r.map(x=>x.l.qty))} unit(s)`;wire()});
   $('#dQ').addEventListener('input',e=>{ui.cQ=e.target.value;const r=opsFiltered(true);$('#dBody').innerHTML=doneRowsHTML(r);$('#dCount').textContent=`${r.length} item line(s) · ${sum(r.map(x=>x.l.qty))} unit(s)`;wire()});
@@ -2055,7 +2071,7 @@ function renderOps(){
 }
 function setLineStatus(key,val){
   const [no,i]=key.split('|');const s=S.sales.find(x=>x.no===no);if(!s)return;const l=s.lines[+i];
-  const f=FLOW[s.mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
+  const f=FLOW[effSale(s,l).mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
   if(val===last&&lineStatus(s,l)!==last){
     openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
       <div class="field"><label for="cRm">Remark * (who took it, ID checked, condition)</label><textarea id="cRm" placeholder="e.g. Collected by customer's husband, IC checked, no damage"></textarea></div>
@@ -2095,9 +2111,11 @@ function receiptMatches(){
 // Receipt-level delivery / collection status, rolled up from its items (same data as Items sold · Operations)
 function fulfilState(s){
   if(s.void||!s.lines.length)return {key:'none'};
-  const f=FLOW[s.mode], idx=s.lines.map(l=>f.indexOf(lineStatus(s,l))), done=idx.filter(i=>i===f.length-1).length;
-  const lo=Math.min(...idx), od=s.lines.some(l=>isOverdue(s,l));
-  return {key:done===idx.length?'done':needsSchedule(s)?'schedule':od?'overdue':'open',label:f[lo],done,total:idx.length,last:f[f.length-1]};
+  const main=s.lines.filter(l=>!l.now), pend=l=>!isDone(s,l);
+  const base=main.some(pend)?main.filter(pend):s.lines.some(pend)?s.lines.filter(pend):main.length?main:s.lines;
+  const eff=effSale(s,base[0]), f=FLOW[eff.mode], lo=Math.min(...base.map(l=>f.indexOf(lineStatus(s,l))));
+  const done=s.lines.filter(l=>isDone(s,l)).length, total=s.lines.length, od=s.lines.some(l=>isOverdue(s,l));
+  return {key:done===total?'done':main.length&&needsSchedule(s)?'schedule':od?'overdue':'open',label:f[Math.max(0,lo)],done,total,last:f[f.length-1]};
 }
 function fulfilPill(s){
   const st=fulfilState(s);if(st.key==='none')return '<span class="muted">—</span>';
@@ -2189,21 +2207,22 @@ function balanceOf(s){return +(s.total-s.paid).toFixed(2)}
 function editCollection(s,actor,back){
   const st={mode:s.mode,pickDate:s.pickDate||'',transporter:s.transporter||'',addr:s.cust.address||'',
     area:s.deliv&&s.deliv.area||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
-  const net=saleSub(s)-(+s.extraDisc||0);
+  const away=s.lines.filter(l=>!l.now), allNow=!away.length&&s.lines.length>0;
+  const net=saleSub(s)-(+s.extraDisc||0), awayNet=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{
     if(st.mode!=='delivery')return {zone:0,charge:0,free:false,breakdown:''};
     const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
-    const autoFree=!!zone&&zone!==3&&!st.express&&net>=FREE_DELIVERY_MIN;
-    const q=delivQuote(s.lines,zone,st.express);
+    const autoFree=!!zone&&zone!==3&&!st.express&&awayNet>=FREE_DELIVERY_MIN;
+    const q=delivQuote(away,zone,st.express);
     const waived=!!zone&&!autoFree&&freeApproved(st.freeDel,q.suggested), free=autoFree||waived;
     return {zone,free,waived:waived?st.freeDel:null,charge:free?0:q.suggested,breakdown:q.breakdown,suggested:q.suggested};
   };
   const draw=()=>{const d=calc(), newTotal=+(net+d.charge).toFixed(2), bal=+(newTotal-s.paid).toFixed(2);
     openModal(`<h2>Change collection option · ${s.no}</h2>
     <p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)} · now: <b>${MODE_NAME[s.mode]}</b></p>
-    <div class="seg" role="group" aria-label="Collection">${['carry','transport','delivery','combine','later'].map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Collection">${(allNow?['carry','transport']:['carry','transport','delivery','combine','later']).map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
     <div style="margin-top:10px">
-    ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate)}</div>
+    ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate,allNow?DAYS[s.day].d:'')}</div>
       <div class="field"><label for="eT">Lorry / driver</label><input id="eT" type="text" value="${esc(st.transporter)}"></div></div>`:''}
     ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${dateFieldHTML('elater',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up.</div>`:''}
     ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional now)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
@@ -2212,7 +2231,7 @@ function editCollection(s,actor,back){
 </div>
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="eX" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
       ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.suggested,!!d.waived,'id="eFree"','id="eFreeX"'):''}
-      ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(net)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)}</div>`:''}`:''}
+      ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)}</div>`:''}`:''}
     ${st.mode==='carry'?'<div class="hint">Customer takes the item(s) today.</div>':''}
     </div>
     <div class="field" style="margin-top:10px"><label for="eN">Note (why it changed)</label><input id="eN" type="text" value="${esc(st.note)}" placeholder="optional, e.g. customer called, now needs delivery"></div>
@@ -2225,7 +2244,7 @@ function editCollection(s,actor,back){
     <div id="eErr" class="note red" style="margin-top:8px" hidden></div>
     <div class="actions"><button class="btn" id="eNo">Back</button><button class="btn primary" id="eGo">Save change</button></div>`,
     r=>{const g=x=>r.querySelector(x);
-      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(st.mode==='transport'&&!TRANSPORT_DATES.includes(st.pickDate))st.pickDate='';draw()});
+      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(st.mode==='transport'&&!TRANSPORT_DATES.includes(st.pickDate))st.pickDate='';if(st.mode==='transport'&&allNow)st.pickDate=DAYS[s.day].d;draw()});
       if(g('#eP'))g('#eP').onchange=e=>st.pickDate=e.target.value;
       if(g('#eT'))g('#eT').oninput=e=>st.transporter=e.target.value;
       if(g('#eI'))g('#eI').oninput=e=>st.combineInv=e.target.value.toUpperCase();
@@ -2253,7 +2272,7 @@ function editCollection(s,actor,back){
               :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
         s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
         if(st.mode==='delivery'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
-        s.lines.forEach(l=>{delete l.status;delete l.statusAt});
+        s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
         s.total=saleTotal(s);
         const detail=`${MODE_NAME[oldMode]} → ${MODE_NAME[s.mode]}${s.mode==='delivery'?` (Zone ${d.zone}, ${d.waived?'free, approved by '+d.waived.by:d.free?'free':rm(d.charge)})`:''}`;
         logChange(s,'Collection change',detail,+(s.total-oldTotal).toFixed(2),actor,st.note||'—','');
@@ -2365,10 +2384,10 @@ function changePrice(s){
 /* ===== End-of-day: customer chose "combine" but bought nothing inside ===== */
 function chargeDeliveryLater(s){
   const st={addr:s.cust.address||'',area:'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
-  const net=saleSub(s)-(+s.extraDisc||0);
+  const away=s.lines.filter(l=>!l.now), net=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
     const autoFree=!!zone&&(zone===1||zone===2)&&!st.express&&net>=FREE_DELIVERY_MIN;
-    const q=delivQuote(s.lines,zone,st.express);
+    const q=delivQuote(away,zone,st.express);
     const normal=Math.max(+st.charge||0,q.suggested), waived=!!zone&&!autoFree&&freeApproved(st.freeDel,normal), free=autoFree||waived;
     return {zone,free,normal,waived:waived?st.freeDel:null,...q,charge:free?0:normal}};
   const draw=()=>{const d=calc();
@@ -2417,7 +2436,8 @@ function chargeDeliveryLater(s){
 /* ================= RECEIPT ================= */
 // Same layout as the approved PDF (JOY_Clearance_Receipt_SAMPLE.pdf). WhatsApp text = approved template joy_clearance_receipt.
 const CS_WA_NUMBER = '601165451477'; // JOY customer service WhatsApp (011-6545 1477), connected to Respond.io
-function waCollection(s){
+function waCollection(s){return waCollectionMain(s)+(awayMixed(s)?'; RM12 item taken today':'')}
+function waCollectionMain(s){
   const dmy=v=>isoToDmy(v);
   if(s.mode==='transport')return `Own transport, pick-up on ${dmy(s.pickDate)}`;
   if(s.mode==='later')return `Self pick-up on ${dmy(s.pickDate)}, kept at JOY Bangsar showroom`;
@@ -2506,13 +2526,14 @@ function receiptHTML(s){
   const day=DAYS[s.day];
   const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
   const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=saleSub(s),net=itemsSub-(+s.extraDisc||0),d=s.deliv,bal=balanceOf(s);
-  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
+  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.now&&AWAY_MODES.includes(s.mode)?'taken today, not delivered':'',l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
   const delAmt=s.mode==='delivery'&&d&&d.zone?+d.charge||0:null;
   const coll=s.mode==='delivery'?['JOY delivery',[[d&&d.zone?'Zone '+d.zone:'',d&&d.express?'express (within 1 week)':'','to the address above'].filter(Boolean).join(' · '),d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
     :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
     :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
     :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
     :['Self pick-up today',['You are taking your item(s) with you.']];
+  if(awayMixed(s))coll[1].push('The RM12 item is taken today and is not delivered or kept.');
   const date=new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'});
   const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(s.cust,s.cust.address,[['Date',date+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]].concat(s.sp?[['Assisted by',staffName(s.sp)]]:[])));
   const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
@@ -3579,7 +3600,7 @@ function exportRows(){
     s.lines.forEach((l,i)=>{const st=stockById(l.id)||{item:l.id,rrp:0,cp:0};
       let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
       const rrp=l.rrp!=null?l.rrp:st.rrp, rrpTot=rrp*l.qty, disc=+(rrpTot-lineCP(l)+extra).toFixed(2);
-      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',l.id,st.item,l.qty,rrp,disc,+(rrpTot-disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(s)]);});
+      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',l.id,st.item,l.qty,rrp,disc,+(rrpTot-disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(effSale(s,l))]);});
     if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){
       const d=s.deliv, z=ZONES[d.zone];
       const [sid,desc]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
