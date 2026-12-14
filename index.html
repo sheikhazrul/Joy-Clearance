@@ -771,8 +771,6 @@ function renderLiveStock(){
   const rows=all.slice(0,200);
   const cell=n=>`<span class="pill ${n>3?'p-green':n>0?'p-amber':'p-red'}">${n||0}</span>`;
   view.innerHTML=`<div class="card">
-    <div style="margin-bottom:12px"><h2 style="margin:0">Warehouse stock <span class="pill p-green">LIVE FROM DYNAMOD</span></h2>
-      <div class="muted">${w.filter(has).length} articles with stock · available units per location (sales orders already taken out)</div></div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
       <input id="whQ" type="text" value="${esc(ui.whQ||'')}" placeholder="Search code, item or colour" autocomplete="off" style="max-width:320px">
       <label class="check" style="padding:6px 10px"><input type="checkbox" id="whOnly" ${ui.whOnly?'checked':''}><span>In stock only</span></label>
@@ -780,13 +778,16 @@ function renderLiveStock(){
       <button class="btn" id="whRefresh">Refresh</button><span class="muted" style="font-size:12px">${MAIN_STOCK.updated?'Dynamod data as of '+new Date(MAIN_STOCK.updated).toLocaleTimeString('en-MY',{hour:'numeric',minute:'2-digit'}):''}${MAIN_STOCK.error?' · last refresh failed':''}</span>
     </div>
     <div class="note blue" style="margin-bottom:12px"><b>For showroom quotations only.</b> Warehouse stock is not sold at the clearance counter and does not count in the clearance stock or dashboard target.</div>
-    <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">RRP</th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td class="mono"><b>${esc(s.id)}</b></td><td>${esc(s.item)}</td><td>${esc(s.color)}</td><td class="num">${rm0(s.rrp)}</td>${MS_LOCS.map(l=>`<td class="num">${cell(s.by[l[0]]||0)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8" class="empty">No match.</td></tr>'}
+    <div class="muted" style="margin-bottom:8px">${w.filter(has).length} articles with stock · <b>LIVE FROM DYNAMOD</b> · available units per location (sales orders already taken out)</div>
+    <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">RRP</th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}</tr></thead><tbody>
+    ${rows.map(s=>`<tr><td class="mono"><b>${esc(s.id)}</b></td><td>${esc(s.item)}</td><td>${esc(s.color)}</td><td class="num">${rm0(s.rrp)}</td><td class="num">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num">${cell(s.by[l[0]]||0)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9" class="empty">No match.</td></tr>'}
     </tbody></table></div>
   </div>`;
   document.getElementById('whQ').addEventListener('input',e=>{ui.whQ=e.target.value;const p=e.target.selectionStart;renderLiveStock();const n=document.getElementById('whQ');n.focus();n.setSelectionRange(p,p)});
   document.getElementById('whOnly').onchange=e=>{ui.whOnly=e.target.checked;renderLiveStock()};
   document.getElementById('whRefresh').onclick=e=>{e.target.disabled=true;e.target.textContent='Refreshing…';msEnsure(true).then(()=>{if(ui.view==='wstock')renderLiveStock()})};
+  // On a computer the cursor goes straight into the search box; on a phone it does not, so the keyboard stays down.
+  if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches){const q=document.getElementById('whQ'),n=q.value.length;q.focus();q.setSelectionRange(n,n)}
 }
 // Stock is downloaded only while a screen that uses it is open: on opening, every 10 minutes, or with the Refresh button.
 const MS_VIEWS=['wstock','quote','quotes'],MS_EVERY=600000,MS_RETRY=60000;
@@ -846,7 +847,11 @@ function whDeduct(q){giftConfirm(q);
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
   return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
 function whTag(l){const b=whBal(l.code);if(b===null)return '';
-  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:`<br><span class='muted' style='font-size:11.5px'>Warehouse: ${b} available</span>`}
+  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
+// Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
+function whBalCell(code,qty){const b=whBal(code);if(b===null)return `<span class='muted' title='Not in warehouse stock'>–</span>`;
+  const w=whById(code),n=Math.max(0,b),bad=qty!=null&&+qty>b;
+  return `<span class='pill ${bad?'p-red':n>3?'p-green':n>0?'p-amber':'p-red'}' title='${esc(w&&w.loc||'')}'>${n}</span>`}
 // Per-item delivery (Zone 1 & 2 standard only), capped at the zone rate. Order matters: first match wins.
 const DELIV_RULES = [
   [/STONE.*DINING TABLE|DINING TABLE.*STONE/,99],[/BED ?FRAME|MATTRESS|SOFA|SEATER|WARDROBE|SIDE ?BOARD|SHOE RACK/,99],
@@ -1077,7 +1082,8 @@ const NAV=[
   {id:'cust',label:'Customers',views:[['queue','Clearance customer'],['customers','Showroom customer']]},
   {id:'sell',label:'Counter checkout',views:[['counter','Clearance Check out'],['quote','Showroom quotation']]},
   {id:'rcpt',label:'Receipts & Quotations',views:[['receipts','Clearance Receipts'],['quotes','Quotations'],['orders','Counter Orders']]},
-  {id:'stock',label:'Stock',views:[['stock','Clearance Stock'],['wstock','Warehouse Stock'],['gstock','Free Electrical Appliances'],['gredeem','Gift Redemption List']]},
+  {id:'ssearch',label:'Stock Search',views:[['wstock','Stock Search']]},
+  {id:'stock',label:'Stock',views:[['stock','Clearance Stock'],['gstock','Free Electrical Appliances'],['gredeem','Gift Redemption List']]},
   {id:'ops',label:'Operations',views:[['ops','Items sold & delivery']]},
   {id:'admin',label:'Dynamod Export',views:[['export','Dynamod export']]}];
 const lastSub={};
@@ -1087,6 +1093,7 @@ const NAV_ICON={
   cust:_ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.6.2 4.5 2 4.5 5.3"/>'),
   sell:_ic('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/>'),
   rcpt:_ic('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>'),
+  ssearch:_ic('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
   stock:_ic('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
   ops:_ic('<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'),
   admin:_ic('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>')};
@@ -2975,9 +2982,9 @@ function renderQuote(){
       <input id='qBq' type='text' value='${esc(d.bq)}' placeholder='Search item, colour or code' autocomplete='off' style='margin-bottom:6px'>
       <div style='max-height:260px;overflow:auto'>${browseList.map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc(p.color)}</div></div>
-        <b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
-    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
-    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='7' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
+        <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
+    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
+    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
     </tbody></table></div>
     <h3>Collection</h3>
     <div class='seg' role='group' aria-label='Collection'>
