@@ -1191,7 +1191,7 @@ function renderDash(){
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h2>Assisted by salesperson</h2>
       <table><thead><tr><th>Salesperson</th><th class="num">CL receipts</th><th class="num">Paid quotations</th><th class="num">Value</th></tr></thead><tbody>
-      ${bySp.map(x=>`<tr><td><span class="nm-av">${spAv(x.p.code,32)}<span>${esc(x.p.name)} <span class="muted">(${x.p.code})</span></span></span></td><td class="num">${x.n}</td><td class="num">${x.nq}</td><td class="num">${rm0(x.v)}</td></tr>`).join('')}
+      ${[...bySp].sort((a,b)=>b.v-a.v).map((x,i,l)=>{const r=l.findIndex(y=>y.v===x.v)+1;return `<tr><td><span class="nm-av"><span class="muted" style="min-width:24px;font-weight:700">${x.v>0?(r===1?'🏆':'#'+r):'–'}</span>${spAv(x.p.code,32)}<span>${esc(x.p.name)} <span class="muted">(${x.p.code})</span></span></span></td><td class="num">${x.n}</td><td class="num">${x.nq}</td><td class="num">${rm0(x.v)}</td></tr>`}).join('')}
       </tbody></table></div>
     <div class="card"><h2>Counters</h2>
       <table><thead><tr><th>Counter</th><th class="num">Receipts</th><th class="num">Collected</th></tr></thead><tbody>
