@@ -392,6 +392,14 @@ input[readonly]{background:#f4f4f6}
 
 /* ===== MOBILE LAYER · only applies on small screens, desktop is untouched ===== */
 .mbar,.navbd{display:none}
+#view .kpibtn{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view .kpibtn:hover{filter:brightness(.98)}
+#view .kpibtn:focus-visible,#view .kpibtn[aria-pressed="true"]{outline:2px solid var(--amber);outline-offset:-2px}
+#view .card{scroll-margin-top:72px}  /* so the phone top bar does not cover it */
+#view tr.ordhead td{background:rgba(247,185,22,.22);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:8px 12px}
+html,body{overscroll-behavior-y:contain}  /* our own pull to refresh, so the page does not reload */
+.ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:#141414;color:#fff;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+.ptr[hidden]{display:none}
 body{overflow-x:hidden;-webkit-text-size-adjust:100%}
 img{max-width:100%}
 @media (max-width:900px){
@@ -421,6 +429,8 @@ img{max-width:100%}
   .topbar label{justify-content:space-between}
   .topbar select{width:100%;min-height:44px}
   .topbar button.ghost{grid-column:1/-1;min-height:44px}
+  .topbar #refreshBtn{display:none}
+  .mbar .mb-r{width:44px;height:44px;border:0;border-radius:999px;background:rgba(43,36,26,.07);color:inherit;font-size:20px;cursor:pointer;flex:none}
   .bigsearch{top:62px}
 }
 @media (max-width:700px){
@@ -655,7 +665,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
     <div class="ctl">
       <label>Event day <select id="daySel"></select></label>
       <label>This laptop <select id="counterSel"><option>Counter 1</option><option>Counter 2</option><option>Counter 3</option></select></label>
-      <button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
+      <button class="ghost" id="refreshBtn" type="button">↻ Refresh</button><button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
     </div>
   </div>
 
@@ -675,7 +685,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   var side=document.querySelector('.side'),main=document.querySelector('.main');
   if(!side||!main)return;
   var bar=document.createElement('div');bar.className='mbar';
-  bar.innerHTML='<button type="button" class="mb-btn" aria-label="Open menu">☰</button><b class="mb-t"></b><span class="mb-c"></span>';
+  bar.innerHTML='<button type="button" class="mb-btn" aria-label="Open menu">☰</button><b class="mb-t"></b><span class="mb-c"></span><button type="button" class="mb-r" aria-label="Refresh">↻</button>';
   main.insertBefore(bar,main.firstChild);
   var bd=document.createElement('div');bd.className='navbd';document.body.appendChild(bd);
   function setOpen(o){document.body.classList.toggle('nav-open',o)}
@@ -1217,15 +1227,19 @@ function renderDash(){
     </tbody></table></div></div>`;
   const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{const t=TEAM.find(x=>x[1]===meSel.value);myProfile=t[1]===ownProfile.photo?ownProfile:{name:t[0],photo:t[1]};render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
-  view.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.link);
-    openModal(`<h2>Link showroom invoice · ${s.no}</h2><p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)}. The clearance items will be delivered with this showroom order.</p>
-      <div class="field"><label for="lkInv">Showroom invoice no.</label><input id="lkInv" type="text" placeholder="INVBS…" style="text-transform:uppercase"></div>
-      <div id="lkErr" class="note red" hidden>Key in the full invoice no., e.g. INVBS3216401.</div>
-      <div class="actions"><button class="btn" id="lkNo">Cancel</button><button class="btn primary" id="lkGo">Link</button></div>`,
-    r=>{r.querySelector('#lkNo').onclick=closeModal;r.querySelector('#lkGo').onclick=()=>{const v=r.querySelector('#lkInv').value.trim().toUpperCase();
-      if(!/^INV[A-Z]{2}\d{4,}$/.test(v)){r.querySelector('#lkErr').hidden=false;return}
-      s.combineInv=v;if(s.deliv)s.deliv.showroomInv=v;closeModal();render();toast(s.no+' linked to '+v)}});});
+  view.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>linkInvoice(b.dataset.link));
   view.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chargeDeliveryLater(S.sales.find(x=>x.no===b.dataset.chg)));
+}
+function linkInvoice(no){
+  const s=S.sales.find(x=>x.no===no);if(!s)return;
+  openModal(`<h2>${s.combineInv?'Change':'Link'} showroom invoice · ${s.no}</h2><p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)}. The clearance items will be delivered with this showroom order.</p>
+    <div class="field"><label for="lkInv">Showroom invoice no.</label><input id="lkInv" type="text" value="${esc(s.combineInv||'')}" placeholder="INVBS…" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"></div>
+    <div id="lkErr" class="note red" hidden>Key in the full invoice no., e.g. INVBS3216401.</div>
+    <div class="actions"><button class="btn" id="lkNo">Cancel</button><button class="btn primary" id="lkGo">${s.combineInv?'Save':'Link'}</button></div>`,
+  r=>{r.querySelector('#lkNo').onclick=closeModal;r.querySelector('#lkGo').onclick=()=>{const v=r.querySelector('#lkInv').value.trim().toUpperCase();
+    if(!/^INV[A-Z]{2}\d{4,}$/.test(v)){r.querySelector('#lkErr').hidden=false;return}
+    const s=S.sales.find(x=>x.no===no);if(!s)return closeModal(); // shared data may have refreshed while typing
+    s.combineInv=v;if(s.deliv)s.deliv.showroomInv=v;closeModal();render();toast(s.no+' linked to '+v)}});
 }
 function modeLabel(s){return modeLabelMain(s)+(!s.void&&awayMixed(s)?'<br><span class="muted" style="font-size:11px">RM12 item: take today</span>':'')}
 function modeLabelMain(s){
@@ -2097,7 +2111,7 @@ function opsCollectionCell(r){
 function needsSchedule(s){return (s.mode==='delivery'||s.mode==='combine')&&!(s.deliv&&s.deliv.date)}
 function opsDueCell(r){
   if(r.s.mode==='delivery'||r.s.mode==='combine'){
-    const inv=r.s.mode==='combine'?(r.s.combineInv?'<div style="font-size:12px">with '+esc(r.s.combineInv)+'</div>':'<span class="pill p-red">inv. not linked</span><br>'):'';
+    const inv=r.s.mode==='combine'?(r.s.combineInv?`<div style="font-size:12px">with ${esc(r.s.combineInv)} <button class="linkbtn" style="font-size:12px" data-inv="${r.s.no}">Edit</button></div>`:`<span class="pill p-red">inv. not linked</span><br><button class="btn small" data-inv="${r.s.no}" style="margin:4px 0">Link invoice</button>`):'';
     const d=r.s.deliv&&r.s.deliv.date||'';
     return `${inv}<label class="muted" style="font-size:11px;display:block">Delivery date</label>${dateFieldHTML(r.s.no,d)}${d?'':'<br><span class="pill p-amber" style="margin-top:3px">to schedule</span>'}`;
   }
@@ -2154,8 +2168,9 @@ function opsRowsHTML(rows){
       ${opsReceiptCells(r)}
       <td class="items"><div>${items}</div></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}<br><button class="linkbtn" style="font-size:12px" data-chcol="${r.s.no}">Change</button></td>
-      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td></tr>`}).join('')
-    ||'<tr><td colspan="5" class="empty">Nothing open here</td></tr>';
+      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td>
+      <td style="white-space:nowrap">${r.s.mode==='delivery'||r.s.mode==='combine'?`<button class="btn small" data-dsc="${r.s.no}|${r.s.mode}">Copy</button>`:'<span class="muted">—</span>'}</td></tr>`}).join('')
+    ||'<tr><td colspan="6" class="empty">Nothing open here</td></tr>';
 }
 function doneRowsHTML(rows){
   return opsGroups(rows).map(g=>{const r=g[0];
@@ -2204,7 +2219,7 @@ function renderOps(){
       <button class="btn" id="oCopy" style="margin-bottom:10px">Copy list</button>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} item line(s) · ${sum(rows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th><th>Delivery schedule</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Completed <span class="pill p-green">${drows.length}</span></h2>
@@ -2226,6 +2241,8 @@ function renderOps(){
       setLineStatus(el.dataset.st,e.target.value)});
     view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
     view.querySelectorAll('#oBody [data-chcol]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.chcol);editCollection(s,'Operations',()=>{closeModal();render()})});
+    view.querySelectorAll('#oBody [data-inv]').forEach(b=>b.onclick=()=>linkInvoice(b.dataset.inv));
+    view.querySelectorAll('#oBody [data-dsc]').forEach(b=>b.onclick=()=>{const g=opsGroups(opsFiltered(false)).find(g=>g[0].s.no+'|'+g[0].s.mode===b.dataset.dsc);if(g)deliveryCard(g)});
     view.querySelectorAll('#dBody [data-photo]').forEach(b=>b.onclick=()=>showProof(b.dataset.photo));
     view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[effSale(s,s.lines[+i]).mode];setLineStatus(b.dataset.undo,f[f.length-2])});
   };
@@ -2295,6 +2312,36 @@ function setLineStatus(key,val){
 }
 
 /* ===== Operations: one Excel for pick-ups, one for deliveries ===== */
+const OPS_HEAD=['Receipt','Sale day','Customer','Phone','Article no.','Item','Colour','Qty','Status','Status updated','Balance (RM)','Remark','Done by'];
+const DELIVERY_HEAD=OPS_HEAD.concat(['Delivery date','Zone','Area','Address','Showroom invoice']);
+const opsCells=r=>[r.s.no,DAYS[r.s.day].l.split(' · ')[1],r.s.cust.name,String(r.s.cust.phone||''),r.l.id,r.st?r.st.item:'',r.st?r.st.color:'',r.l.qty,lineStatus(r.s,r.l),r.l.statusAt||'',balanceOf(r.s)>0.009?balanceOf(r.s):'',r.l.remark||'',r.l.doneBy||''];
+const deliveryCells=r=>opsCells(r).concat([isoToDmy(dueDate(r.s)),r.s.deliv?r.s.deliv.zone||'':'',r.s.deliv?r.s.deliv.area||'':'',r.s.cust.address||'',r.s.combineInv||'']);
+// Copy for Fadhil's delivery schedule: field by field, or one Excel row per item in the Delivery Excel's column order
+function deliveryCard(g){
+  const s=g[0].s,date=s.deliv&&s.deliv.date;
+  const fields=[['Receipt',s.no],['Delivery date',date?isoToDmy(date):''],['Customer',s.cust.name],['Phone',String(s.cust.phone||'')],['Address',s.cust.address||''],
+    ['Area',(s.deliv&&s.deliv.area)||''],['Zone',(s.deliv&&s.deliv.zone)||''],['Items',g.map(r=>r.l.qty+'× '+r.l.id+(r.st?' '+r.st.item+' '+r.st.color:'')).join('; ')],['Showroom invoice',s.combineInv||'']]
+    .map(([k,v])=>[k,String(v)]);
+  openModal(`<h2>For delivery schedule · ${esc(s.cust.name)}</h2>
+    <p class="muted" style="margin:0 0 10px">Tap <b>Copy</b> for one field, or <b>Copy all</b> to paste into Excel. Copy all gives one row per item, in the same columns as the Delivery Excel.</p>
+    <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">
+    ${fields.map(([k,v],i)=>`<div style="display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;${i%2?'background:#faf6ee':''}">
+      <span class="muted" style="font-size:12px;font-weight:700">${k}</span><span style="font-size:13.5px;word-break:break-word">${esc(v)||'<span class="muted">—</span>'}</span>
+      <button class="btn small" data-cf="${i}" ${v?'':'disabled'}>Copy</button></div>`).join('')}
+    </div>
+    <div class="actions"><button class="btn" id="dsAll">Copy all (Excel row)</button><button class="btn primary" id="dsClose">Done</button></div>`,
+  r=>{r.querySelector('#dsClose').onclick=()=>{closeModal();render()};
+    const done=()=>toast('Copied'),fail=()=>toast('Copy blocked in this viewer');
+    r.querySelectorAll('[data-cf]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(fields[+b.dataset.cf][1]);b.textContent='✓ Copied';setTimeout(()=>b.textContent='Copy',1200);done()}catch(e){fail()}});
+    r.querySelector('#dsAll').onclick=async()=>{const rows=g.map(deliveryCells),text=rows.map(c=>c.map(v=>String(v??'').replace(/[\t\n]+/g,' ')).join('\t')).join('\n');
+      // the table version keeps the leading 0 of the phone number when pasted into Excel
+      const html='<table>'+rows.map(c=>'<tr>'+c.map((v,i)=>`<td${DELIVERY_HEAD[i]==='Phone'?' style="mso-number-format:\'\\@\'"':''}>${esc(String(v??''))}</td>`).join('')+'</tr>').join('')+'</table>';
+      try{
+        try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})])}
+        catch(e){await navigator.clipboard.writeText(text)}
+        done()}catch(e){fail()}};
+  });
+}
 const OPS_EXPORTS={
   pickup:{file:'Joy-Clearance-Pickup',sheets:[['1 Self pick-up',r=>r.s.mode==='carry'],['2 Own transport',r=>r.s.mode==='transport'],['4 Pick up later',r=>r.s.mode==='later']]},
   delivery:{file:'Joy-Clearance-Delivery',sheets:[['3 JOY delivery',r=>r.s.mode==='delivery'],['3b Delivery + showroom',r=>r.s.mode==='combine'],['To schedule',r=>needsSchedule(r.s)&&!isDone(r.s,r.l)]]}};
@@ -2305,14 +2352,11 @@ async function exportOps(kind){
   if(pick&&paths.length){toast('Preparing Excel…');
     const {data}=await SB.storage.from('proofs').createSignedUrls(paths,60*60*24*30);
     (data||[]).forEach(d=>{if(d.signedUrl)links[d.path]=d.signedUrl})}
-  const head=['Receipt','Sale day','Customer','Phone','Article no.','Item','Colour','Qty','Status','Status updated','Balance (RM)','Remark','Done by']
-    .concat(pick?['Due date','Transporter','Photo']:['Delivery date','Zone','Area','Address','Showroom invoice']);
+  const head=pick?OPS_HEAD.concat(['Due date','Transporter','Photo']):DELIVERY_HEAD;
   const wb=XLSX.utils.book_new();
   x.sheets.forEach(([name,fn])=>{
     const rows=all.filter(fn).sort((a,b)=>a.s.no.localeCompare(b.s.no)||a.i-b.i);
-    const data=rows.map(r=>[r.s.no,DAYS[r.s.day].l.split(' · ')[1],r.s.cust.name,String(r.s.cust.phone||''),r.l.id,r.st?r.st.item:'',r.st?r.st.color:'',r.l.qty,lineStatus(r.s,r.l),r.l.statusAt||'',balanceOf(r.s)>0.009?balanceOf(r.s):'',r.l.remark||'',r.l.doneBy||'']
-      .concat(pick?[fmtD(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']
-        :[fmtD(dueDate(r.s)),r.s.deliv?r.s.deliv.zone||'':'',r.s.deliv?r.s.deliv.area||'':'',r.s.cust.address||'',r.s.combineInv||'']));
+    const data=rows.map(r=>pick?opsCells(r).concat([fmtD(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']):deliveryCells(r));
     const ws=XLSX.utils.aoa_to_sheet([head,...data]);
     if(pick)rows.forEach((r,n)=>{const u=links[r.l.photo];if(u)ws[XLSX.utils.encode_cell({r:n+1,c:head.length-1})].l={Target:u,Tooltip:'Opens the photo (link works for 30 days)'}});
     ws['!cols']=head.map((h,c)=>({wch:Math.min(45,Math.max(h.length,...data.map(d=>String(d[c]??'').length))+2)}));
@@ -3245,7 +3289,7 @@ function qtSend(q,i){const o=q.opts[i];
 async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3287,7 +3331,7 @@ function qtMatches(orders){
     if(!q)return true;
     const hay=[x.no,x.cust.name,x.by,...x.opts.flatMap(o=>o.lines.map(l=>l.code+' '+l.item+' '+l.color))].join(' ').toLowerCase();
     return hay.includes(q)||(digitsOnly&&qd.length>=1&&cleanPhone(x.cust.phone).includes(qd));
-  }).sort((a,b)=>{const rk=x=>({received:0,processing:1,paid:2})[qtStage(x)]||0;return orders?(rk(a)-rk(b)||(a.ticket||0)-(b.ticket||0)):b.created-a.created});
+  }).sort((a,b)=>{const rk=x=>({received:0,processing:1,paid:2})[qtStage(x)]||0;return orders?((ui.ol.sort==='queue'?0:rk(a)-rk(b))||(a.ticket||0)-(b.ticket||0)):b.created-a.created});
 }
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
@@ -3295,15 +3339,19 @@ function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
   ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no};
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
 }
-function ordRowsHTML(rows){
-  return rows.map(x=>{const o=x.opts[x.sent.opt],st=qtStage(x);
-    return `<tr><td class="mono"><b>#${x.ticket||'—'}</b></td>
-      <td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.sent.at)}</div></td>
+const ORD_HEAD={received:'Waiting in queue',processing:'Processing',paid:'Paid'};
+const klTime=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'});
+function ordRowsHTML(rows,empty){
+  const grouped=ui.ol.sort!=='queue';
+  return rows.map((x,i)=>{const o=x.opts[x.sent.opt],st=qtStage(x);
+    const head=grouped&&st!=='paid'&&(!i||qtStage(rows[i-1])!==st)?`<tr class="ordhead"><td colspan="8">${ORD_HEAD[st]||st} · ${rows.filter(y=>qtStage(y)===st).length}</td></tr>`:'';
+    return head+`<tr><td class="mono"><b>#${x.ticket||'—'}</b></td>
+      <td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.sent.at)}</div><div class="muted" style="font-size:11.5px;white-space:nowrap">Submitted ${klTime(x.sent.first||x.sent.at)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
       <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span></td>
       <td class="num"><b>${rm0(o.snap.total)}</b>${giftMini(x,x.sent.opt)}</td>
       ${qtStatusTd(x)}${qtDelivTd(x)}
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No order in the counter queue</td></tr>';
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
 }
 /* ===== Dynamod push (calls the Supabase function; Dynamod login never touches this page) ===== */
 const TRIAL_NO_DYNAMOD=!/[?&]dmtest=1/.test(location.search); // pushing is on only for the ?dmtest=1 link until the test passes
@@ -3363,27 +3411,41 @@ function qtWireRows(root){
 function renderOrders(){
   qtInit();const all=S.quotes.filter(x=>x.sent),rows=qtMatches(true);
   const wait=all.filter(x=>qtStage(x)==='received'),proc=all.filter(x=>qtStage(x)==='processing'),paid=all.filter(x=>qtStage(x)==='paid');
+  const openRows=r=>r.filter(x=>qtStage(x)!=='paid'),paidRows=r=>r.filter(x=>qtStage(x)==='paid');
+  const OPEN_NONE=ui.ol.status==='paid'?'Paid orders are in the card below':'No order waiting or processing';
   const isDel=x=>x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery',dn=all.filter(x=>isDel(x)&&!x.delivDate),da=all.filter(x=>isDel(x)&&x.delivDate);
-  const kpi=(l,v,sub,c)=>`<div class="card kpi"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div><div class="sub">${sub}</div></div>`;
+  const kpi=(l,v,sub,c,k)=>`<div class="card kpi kpibtn" role="button" tabindex="0" data-kpi="${k}" aria-pressed="${ui.ol.status===k}"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div><div class="sub">${sub}</div></div>`;
   const opt=(v,t)=>`<option value="${v}" ${ui.ol.status===v?'selected':''}>${t}</option>`;
   view.innerHTML=listSwitch('orders')+`
   <div class="grid g4" style="margin-bottom:14px">
-    ${kpi('Waiting in queue',wait.length,wait.length?'next: ticket #'+Math.min(...wait.map(x=>x.ticket||0)):'nobody waiting','var(--amber)')}
-    ${kpi('Processing',proc.length,'being served at the counter','var(--blue)')}
-    ${kpi('Paid',paid.length,rm0(sum(paid.map(x=>x.opts[x.sent.opt].snap.total)))+' collected','var(--green)')}
-    ${kpi('Delivery date needed',dn.length,da.length+' delivery arranged')}
+    ${kpi('Waiting in queue',wait.length,wait.length?'next: ticket #'+Math.min(...wait.map(x=>x.ticket||0)):'nobody waiting','var(--amber)','waiting')}
+    ${kpi('Processing',proc.length,'being served at the counter','var(--blue)','processing')}
+    ${kpi('Paid',paid.length,rm0(sum(paid.map(x=>x.opts[x.sent.opt].snap.total)))+' collected','var(--green)','paid')}
+    ${kpi('Delivery date needed',dn.length,da.length+' delivery arranged','','delpending')}
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.ol.q)}" placeholder="Customer name, phone, quotation no. (QT-…), item code or name, staff"></div>
       <div class="field" style="max-width:260px"><label for="oS">Show</label><select id="oS"><option value="">All orders</option>${opt('waiting','Waiting in queue')}${opt('processing','Processing')}${opt('paid','Paid')}${opt('delpending','Delivery date needed')}${opt('delarranged','Delivery arranged')}</select></div>
+      <div class="field" style="max-width:220px"><label for="oSort">Sort by</label><select id="oSort"><option value="">Status, then queue no.</option><option value="queue" ${ui.ol.sort==='queue'?'selected':''}>Queue number only</option></select></div>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. Queue first, then processing, then paid. A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
-    <div class="tscroll"><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(rows)}</tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing. Paid orders are in the card below.'} A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
+    <div class="tscroll"${ui.ol.status==='paid'?' hidden':''}><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(openRows(rows),OPEN_NONE)}</tbody></table></div>
+  </div>
+  <div class="card" id="oPaidCard" style="margin-top:14px"${paidRows(rows).length?'':' hidden'}>
+    <h2 id="oPaidTitle">Paid · ${paidRows(rows).length}</h2>
+    <div class="tscroll"><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oPaid">${ordRowsHTML(paidRows(rows))}</tbody></table></div>
   </div>`;
-  wireSwitch();qtWireRows(view.querySelector('#oBody2'));
-  view.querySelector('#oQ').addEventListener('input',e=>{ui.ol.q=e.target.value;const r=qtMatches(true),b=view.querySelector('#oBody2');b.innerHTML=ordRowsHTML(r);view.querySelector('#oCount').textContent=r.length+' of '+all.length+' orders';qtWireRows(b)});
+  wireSwitch();
+  // tap a count box to show only those orders, tap it again to show all
+  view.querySelectorAll('[data-kpi]').forEach(c=>{
+    const press=()=>{const k=c.dataset.kpi;ui.ol.status=ui.ol.status===k?'':k;ui.ol.q='';render();
+      view.querySelector(k==='paid'&&ui.ol.status&&paid.length?'#oPaidCard':'#oQ').closest('.card').scrollIntoView({behavior:'smooth',block:'start'})};
+    c.onclick=press;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}}});
+  qtWireRows(view.querySelector('#oBody2'));qtWireRows(view.querySelector('#oPaid'));
+  view.querySelector('#oQ').addEventListener('input',e=>{ui.ol.q=e.target.value;const r=qtMatches(true),done=paidRows(r),b=view.querySelector('#oBody2'),c=view.querySelector('#oPaid');b.innerHTML=ordRowsHTML(openRows(r),OPEN_NONE);c.innerHTML=ordRowsHTML(done);view.querySelector('#oPaidCard').hidden=!done.length;view.querySelector('#oPaidTitle').textContent='Paid · '+done.length;view.querySelector('#oCount').textContent=r.length+' of '+all.length+' orders';qtWireRows(b);qtWireRows(c)});
   view.querySelector('#oS').onchange=e=>{ui.ol.status=e.target.value;render()};
+  view.querySelector('#oSort').onchange=e=>{ui.ol.sort=e.target.value;render()};
 }
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
@@ -4011,7 +4073,41 @@ function setSyncFlag(t){let f=document.getElementById('syncFlag');
   if(!f){const host=document.querySelector('.topbar .ttl');if(!host)return;f=document.createElement('span');f.id='syncFlag';f.className='mockflag';f.style.background='#ffe0e5';f.style.color='#ad1f39';host.appendChild(f)}
   f.textContent=t;f.style.display=t?'':'none'}
 const _render=render;
-render=function(){_render();scheduleSave()};
+const VIEW_KEY='clearanceView';
+render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}scheduleSave()};
+/* ---- Refresh button and pull down to refresh: fetch the latest, stay on this page ---- */
+let refreshing=false;
+const ptr=document.createElement('div');ptr.className='ptr';ptr.hidden=true;ptr.setAttribute('role','status');document.body.appendChild(ptr);
+function ptrShow(t){ptr.textContent=t||'';ptr.hidden=!t}
+async function refreshNow(){
+  if(refreshing||!SYNC.ready)return;
+  refreshing=true;ptrShow('Refreshing…');
+  const ok=await syncNow();
+  refreshing=false;ptrShow('');
+  if(!ok){toast('Could not refresh. Check the internet.');return}
+  MAIN_STOCK.next=0;msEnsure();
+  showRemote();
+  toast('Up to date');
+}
+document.getElementById('refreshBtn').onclick=refreshNow;
+(document.querySelector('.mbar .mb-r')||{}).onclick=refreshNow;
+(function(){
+  const PULL=90;let x0=0,y0=0,on=false,far=false;
+  // only from the very top, and never inside the menu, a pop-up, the login screen or a scrolled list
+  function canPull(el){
+    if(!SYNC.ready||refreshing||window.scrollY>0||document.body.classList.contains('nav-open'))return false;
+    if(document.getElementById('modalRoot').innerHTML||document.getElementById('loginGate'))return false;
+    for(;el&&el!==document.body;el=el.parentElement)if(el.scrollTop>0)return false;
+    return true;
+  }
+  function end(go){if(!on)return;on=false;if(!refreshing)ptrShow('');if(go&&far)refreshNow()}
+  window.addEventListener('touchstart',e=>{if(e.touches.length!==1){end(false);return}on=canPull(e.target);far=false;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  window.addEventListener('touchmove',e=>{if(!on)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(window.scrollY>0||Math.abs(dx)>Math.max(30,dy)){end(false);return}
+    far=dy>=PULL;ptrShow(dy<30?'':far?'Release to refresh':'Pull to refresh')},{passive:true});
+  window.addEventListener('touchend',()=>end(true));
+  window.addEventListener('touchcancel',()=>end(false));
+})();
 async function pullRemote(){
   if(SYNC.running)return;                                   // the save in progress merges for us
   try{if(mergeRemote(await fetchState()))SYNC.remote=true}catch(e){return}
@@ -4118,6 +4214,7 @@ async function startSync(){
 
 /* ================= BOOT ================= */
 S=trialState(); ui=freshUI();
+try{const v=sessionStorage.getItem('clearanceView');if(v&&NAV.some(n=>n.views.some(x=>x[0]===v)))ui.view=v}catch(e){}
 const daySel=document.getElementById('daySel');
 daySel.innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d.l}</option>`).join('');
 daySel.onchange=e=>{S.day=+e.target.value;render()};
