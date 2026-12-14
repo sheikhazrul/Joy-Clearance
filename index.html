@@ -392,6 +392,10 @@ input[readonly]{background:#f4f4f6}
 
 /* ===== MOBILE LAYER · only applies on small screens, desktop is untouched ===== */
 .mbar,.navbd{display:none}
+#view .kpibtn{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view .kpibtn:hover{filter:brightness(.98)}
+#view .kpibtn:focus-visible,#view .kpibtn[aria-pressed="true"]{outline:2px solid var(--amber);outline-offset:-2px}
+#view .card{scroll-margin-top:72px}  /* so the phone top bar does not cover it */
 #view tr.ordhead td{background:rgba(247,185,22,.22);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:8px 12px}
 html,body{overscroll-behavior-y:contain}  /* our own pull to refresh, so the page does not reload */
 .ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:#141414;color:#fff;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
@@ -3374,16 +3378,16 @@ function renderOrders(){
   qtInit();const all=S.quotes.filter(x=>x.sent),rows=qtMatches(true);
   const wait=all.filter(x=>qtStage(x)==='received'),proc=all.filter(x=>qtStage(x)==='processing'),paid=all.filter(x=>qtStage(x)==='paid');
   const openRows=r=>r.filter(x=>qtStage(x)!=='paid'),paidRows=r=>r.filter(x=>qtStage(x)==='paid');
-  const OPEN_NONE='No order waiting or processing';
+  const OPEN_NONE=ui.ol.status==='paid'?'Paid orders are in the card below':'No order waiting or processing';
   const isDel=x=>x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery',dn=all.filter(x=>isDel(x)&&!x.delivDate),da=all.filter(x=>isDel(x)&&x.delivDate);
-  const kpi=(l,v,sub,c)=>`<div class="card kpi"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div><div class="sub">${sub}</div></div>`;
+  const kpi=(l,v,sub,c,k)=>`<div class="card kpi kpibtn" role="button" tabindex="0" data-kpi="${k}" aria-pressed="${ui.ol.status===k}"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div><div class="sub">${sub}</div></div>`;
   const opt=(v,t)=>`<option value="${v}" ${ui.ol.status===v?'selected':''}>${t}</option>`;
   view.innerHTML=listSwitch('orders')+`
   <div class="grid g4" style="margin-bottom:14px">
-    ${kpi('Waiting in queue',wait.length,wait.length?'next: ticket #'+Math.min(...wait.map(x=>x.ticket||0)):'nobody waiting','var(--amber)')}
-    ${kpi('Processing',proc.length,'being served at the counter','var(--blue)')}
-    ${kpi('Paid',paid.length,rm0(sum(paid.map(x=>x.opts[x.sent.opt].snap.total)))+' collected','var(--green)')}
-    ${kpi('Delivery date needed',dn.length,da.length+' delivery arranged')}
+    ${kpi('Waiting in queue',wait.length,wait.length?'next: ticket #'+Math.min(...wait.map(x=>x.ticket||0)):'nobody waiting','var(--amber)','waiting')}
+    ${kpi('Processing',proc.length,'being served at the counter','var(--blue)','processing')}
+    ${kpi('Paid',paid.length,rm0(sum(paid.map(x=>x.opts[x.sent.opt].snap.total)))+' collected','var(--green)','paid')}
+    ${kpi('Delivery date needed',dn.length,da.length+' delivery arranged','','delpending')}
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:4px">
@@ -3392,13 +3396,19 @@ function renderOrders(){
       <div class="field" style="max-width:220px"><label for="oSort">Sort by</label><select id="oSort"><option value="">Status, then queue no.</option><option value="queue" ${ui.ol.sort==='queue'?'selected':''}>Queue number only</option></select></div>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing. Paid orders are in the card below.'} A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
-    <div class="tscroll"><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(openRows(rows),OPEN_NONE)}</tbody></table></div>
+    <div class="tscroll"${ui.ol.status==='paid'?' hidden':''}><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(openRows(rows),OPEN_NONE)}</tbody></table></div>
   </div>
   <div class="card" id="oPaidCard" style="margin-top:14px"${paidRows(rows).length?'':' hidden'}>
     <h2 id="oPaidTitle">Paid · ${paidRows(rows).length}</h2>
     <div class="tscroll"><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oPaid">${ordRowsHTML(paidRows(rows))}</tbody></table></div>
   </div>`;
-  wireSwitch();qtWireRows(view.querySelector('#oBody2'));qtWireRows(view.querySelector('#oPaid'));
+  wireSwitch();
+  // tap a count box to show only those orders, tap it again to show all
+  view.querySelectorAll('[data-kpi]').forEach(c=>{
+    const press=()=>{const k=c.dataset.kpi;ui.ol.status=ui.ol.status===k?'':k;ui.ol.q='';render();
+      view.querySelector(k==='paid'&&ui.ol.status&&paid.length?'#oPaidCard':'#oQ').closest('.card').scrollIntoView({behavior:'smooth',block:'start'})};
+    c.onclick=press;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}}});
+  qtWireRows(view.querySelector('#oBody2'));qtWireRows(view.querySelector('#oPaid'));
   view.querySelector('#oQ').addEventListener('input',e=>{ui.ol.q=e.target.value;const r=qtMatches(true),done=paidRows(r),b=view.querySelector('#oBody2'),c=view.querySelector('#oPaid');b.innerHTML=ordRowsHTML(openRows(r),OPEN_NONE);c.innerHTML=ordRowsHTML(done);view.querySelector('#oPaidCard').hidden=!done.length;view.querySelector('#oPaidTitle').textContent='Paid · '+done.length;view.querySelector('#oCount').textContent=r.length+' of '+all.length+' orders';qtWireRows(b);qtWireRows(c)});
   view.querySelector('#oS').onchange=e=>{ui.ol.status=e.target.value;render()};
   view.querySelector('#oSort').onchange=e=>{ui.ol.sort=e.target.value;render()};
