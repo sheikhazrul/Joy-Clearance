@@ -4041,11 +4041,13 @@ function loginScreen(msg){
     <p class="joy-login-app">Joy Clearance Workboard</p>
     <p class="joy-login-sub">17–20 Dec 2026 · sign in with your JOY email</p>
     <div class="joy-login-fields"><div><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
-    <div><label for="lgP">Password</label><input id="lgP" type="password" autocomplete="current-password" required></div>
+    <div><label for="lgP">Password</label><div class="joy-login-pw"><input id="lgP" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
     <div id="lgErr" class="joy-login-err" ${msg?'':'hidden'}>${esc(msg||'')}</div>
     <button type="submit">Sign in</button></div></form>`;
   document.body.appendChild(el);
-  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button');b.disabled=true;b.textContent='Signing in…';
+  const eye=el.querySelector('.joy-login-eye');
+  eye.onclick=()=>{const p=el.querySelector('#lgP'),show=p.type==='password';p.type=show?'text':'password';eye.setAttribute('aria-pressed',show);eye.setAttribute('aria-label',show?'Hide password':'Show password')};
+  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button[type=submit]');b.disabled=true;b.textContent='Signing in…';
     const {error}=await SB.auth.signInWithPassword({email:el.querySelector('#lgE').value.trim(),password:el.querySelector('#lgP').value});
     if(error){const er=el.querySelector('#lgErr');er.textContent='Wrong email or password.';er.hidden=false;b.disabled=false;b.textContent='Sign in';return}
     el.remove();afterLogin()};
