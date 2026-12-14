@@ -392,6 +392,9 @@ input[readonly]{background:#f4f4f6}
 
 /* ===== MOBILE LAYER · only applies on small screens, desktop is untouched ===== */
 .mbar,.navbd{display:none}
+html,body{overscroll-behavior-y:contain}  /* our own pull to refresh, so the page does not reload */
+.ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:#141414;color:#fff;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+.ptr[hidden]{display:none}
 body{overflow-x:hidden;-webkit-text-size-adjust:100%}
 img{max-width:100%}
 @media (max-width:900px){
@@ -421,6 +424,8 @@ img{max-width:100%}
   .topbar label{justify-content:space-between}
   .topbar select{width:100%;min-height:44px}
   .topbar button.ghost{grid-column:1/-1;min-height:44px}
+  .topbar #refreshBtn{display:none}
+  .mbar .mb-r{width:44px;height:44px;border:0;border-radius:999px;background:rgba(43,36,26,.07);color:inherit;font-size:20px;cursor:pointer;flex:none}
   .bigsearch{top:62px}
 }
 @media (max-width:700px){
@@ -655,7 +660,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
     <div class="ctl">
       <label>Event day <select id="daySel"></select></label>
       <label>This laptop <select id="counterSel"><option>Counter 1</option><option>Counter 2</option><option>Counter 3</option></select></label>
-      <button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
+      <button class="ghost" id="refreshBtn" type="button">↻ Refresh</button><button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
     </div>
   </div>
 
@@ -675,7 +680,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   var side=document.querySelector('.side'),main=document.querySelector('.main');
   if(!side||!main)return;
   var bar=document.createElement('div');bar.className='mbar';
-  bar.innerHTML='<button type="button" class="mb-btn" aria-label="Open menu">☰</button><b class="mb-t"></b><span class="mb-c"></span>';
+  bar.innerHTML='<button type="button" class="mb-btn" aria-label="Open menu">☰</button><b class="mb-t"></b><span class="mb-c"></span><button type="button" class="mb-r" aria-label="Refresh">↻</button>';
   main.insertBefore(bar,main.firstChild);
   var bd=document.createElement('div');bd.className='navbd';document.body.appendChild(bd);
   function setOpen(o){document.body.classList.toggle('nav-open',o)}
@@ -4011,7 +4016,41 @@ function setSyncFlag(t){let f=document.getElementById('syncFlag');
   if(!f){const host=document.querySelector('.topbar .ttl');if(!host)return;f=document.createElement('span');f.id='syncFlag';f.className='mockflag';f.style.background='#ffe0e5';f.style.color='#ad1f39';host.appendChild(f)}
   f.textContent=t;f.style.display=t?'':'none'}
 const _render=render;
-render=function(){_render();scheduleSave()};
+const VIEW_KEY='clearanceView';
+render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}scheduleSave()};
+/* ---- Refresh button and pull down to refresh: fetch the latest, stay on this page ---- */
+let refreshing=false;
+const ptr=document.createElement('div');ptr.className='ptr';ptr.hidden=true;ptr.setAttribute('role','status');document.body.appendChild(ptr);
+function ptrShow(t){ptr.textContent=t||'';ptr.hidden=!t}
+async function refreshNow(){
+  if(refreshing||!SYNC.ready)return;
+  refreshing=true;ptrShow('Refreshing…');
+  const ok=await syncNow();
+  refreshing=false;ptrShow('');
+  if(!ok){toast('Could not refresh. Check the internet.');return}
+  MAIN_STOCK.next=0;msEnsure();
+  showRemote();
+  toast('Up to date');
+}
+document.getElementById('refreshBtn').onclick=refreshNow;
+(document.querySelector('.mbar .mb-r')||{}).onclick=refreshNow;
+(function(){
+  const PULL=90;let x0=0,y0=0,on=false,far=false;
+  // only from the very top, and never inside the menu, a pop-up, the login screen or a scrolled list
+  function canPull(el){
+    if(!SYNC.ready||refreshing||window.scrollY>0||document.body.classList.contains('nav-open'))return false;
+    if(document.getElementById('modalRoot').innerHTML||document.getElementById('loginGate'))return false;
+    for(;el&&el!==document.body;el=el.parentElement)if(el.scrollTop>0)return false;
+    return true;
+  }
+  function end(go){if(!on)return;on=false;if(!refreshing)ptrShow('');if(go&&far)refreshNow()}
+  window.addEventListener('touchstart',e=>{if(e.touches.length!==1){end(false);return}on=canPull(e.target);far=false;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  window.addEventListener('touchmove',e=>{if(!on)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(window.scrollY>0||Math.abs(dx)>Math.max(30,dy)){end(false);return}
+    far=dy>=PULL;ptrShow(dy<30?'':far?'Release to refresh':'Pull to refresh')},{passive:true});
+  window.addEventListener('touchend',()=>end(true));
+  window.addEventListener('touchcancel',()=>end(false));
+})();
 async function pullRemote(){
   if(SYNC.running)return;                                   // the save in progress merges for us
   try{if(mergeRemote(await fetchState()))SYNC.remote=true}catch(e){return}
@@ -4118,6 +4157,7 @@ async function startSync(){
 
 /* ================= BOOT ================= */
 S=trialState(); ui=freshUI();
+try{const v=sessionStorage.getItem('clearanceView');if(v&&NAV.some(n=>n.views.some(x=>x[0]===v)))ui.view=v}catch(e){}
 const daySel=document.getElementById('daySel');
 daySel.innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d.l}</option>`).join('');
 daySel.onchange=e=>{S.day=+e.target.value;render()};
