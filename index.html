@@ -2224,12 +2224,12 @@ function receiptRowsHTML(rows){
       <td><button class="btn small" data-open="${s.no}">Open</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No receipt matches</td></tr>';
 }
 function listSwitch(cur){
-  qtInit();const dr=S.quotes.filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=x.validUntil).length,wt=S.quotes.filter(x=>qtStage(x)==='received').length,od=S.quotes.filter(x=>x.sent).length;
+  qtInit();const dr=S.quotes.filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=QT_UNTIL).length,wt=S.quotes.filter(x=>qtStage(x)==='received').length,od=S.quotes.filter(x=>x.sent).length;
   const b=(id,t,sub)=>`<button type="button" data-ls="${id}" aria-pressed="${cur===id}">${t}<br><span class="muted" style="font-weight:400">${sub}</span></button>`;
   return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+dr.length,vd+' drafts still valid')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
 }
 function listSwitchOld(cur){
-  qtInit();const act=allReceipts().filter(x=>!x.void).length,vq=S.quotes.filter(q=>Date.now()<=q.validUntil).length;
+  qtInit();const act=allReceipts().filter(x=>!x.void).length,vq=S.quotes.filter(q=>Date.now()<=QT_UNTIL).length;
   return `<div class="seg" role="group" aria-label="Listing" style="max-width:520px;margin-bottom:12px"><button type="button" data-ls="receipts" aria-pressed="${cur==='receipts'}">Receipts · ${allReceipts().length}<br><span class="muted" style="font-weight:400">clearance sales</span></button><button type="button" data-ls="quotes" aria-pressed="${cur==='quotes'}">Quotations · ${S.quotes.length}<br><span class="muted" style="font-weight:400">${vq} still valid</span></button></div>`;
 }
 function wireSwitch(){view.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{ui.view=b.dataset.ls;render();window.scrollTo(0,0)})}
@@ -2716,7 +2716,9 @@ const MOCK_PRICES=[
  {code:'SR-2002',item:'SAMPLE KING BEDFRAME',color:'WALNUT',rrp:3099,price:2299},
  {code:'SR-3001',item:'SAMPLE DINING TABLE 1.6M',color:'OAK',rrp:2199,price:1599},
  {code:'SR-3002',item:'SAMPLE DINING CHAIR',color:'BEIGE',rrp:359,price:259}];
-const QT_VALID_DAYS=4, QT_MAX_OPTIONS=3, DAY_MS=86400000;
+const QT_MAX_OPTIONS=3, DAY_MS=86400000;
+// Every quotation ends with the clearance: 20 Dec 2026, 11:59pm Malaysia time (fixed date, not moved by the demo clock)
+const QT_UNTIL=Date.parse('2026-12-20T23:59:59+08:00'), QT_UNTIL_TXT='20 Dec 2026';
 // Shows dates on the same clock as the status stamps (the app's event day), so a quotation never shows 09 Dec beside 17 Dec.
 function qtFmt(t){const tz='Asia/Kuala_Lumpur',today=new Date().toLocaleDateString('en-CA',{timeZone:tz}),off=Date.parse(DAYS[S.day].d+'T00:00:00+08:00')-Date.parse(today+'T00:00:00+08:00');
   return new Date(t+off).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:tz})}
@@ -2846,7 +2848,7 @@ function renderQuote(){
       <table><thead><tr><th>Quotation</th><th class='num'>Total</th><th class='num'>You save</th></tr></thead><tbody>
       ${d.opts.map((x,i)=>`<tr><td><button class='linkbtn' data-goto='${i}'><b>Quotation ${i+1}</b></button></td><td class='num'><b>${x.lines.length?rm(qtCalc(x,d).total):'—'}</b></td><td class='num' style='color:var(--green);font-weight:700'>${x.lines.length?rm(qtCalc(x,d).save):'—'}</td></tr>`).join('')}
       </tbody></table>
-      <div class='note' style='margin:10px 0;font-size:12.5px'>Valid for <b>${QT_VALID_DAYS} days</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
+      <div class='note' style='margin:10px 0;font-size:12.5px'>Valid until <b>${QT_UNTIL_TXT}</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
       ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>${d.savedNo?'Update':'Save'} for all</button>
       <button class='btn primary big' id='qtPrev' style='width:100%;margin-bottom:8px'>Preview &amp; send to customer</button>
       <button class='btn dark big' id='qtSend' style='width:100%'>Confirm order → counter queue</button>
@@ -2921,7 +2923,7 @@ function renderQuote(){
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
       try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-    const q={no,created:prev?prev.created:now,validUntil:prev?prev.validUntil:now+QT_VALID_DAYS*DAY_MS,by,sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    const q={no,created:prev?prev.created:now,validUntil:QT_UNTIL,by,sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
@@ -2955,16 +2957,16 @@ function qtImport(file){
 function qtWaText(q,sel){
   const nm=(q.cust.name||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),one=sel!=='all'&&q.opts[sel];
   const head=one?'Your quotation '+q.no+' (Quotation '+(sel+1)+') for '+rm(one.snap.total)+' is attached.':q.opts.length>1?'Your quotation '+q.no+' with '+q.opts.length+' options is attached:\n'+q.opts.map((o,i)=>'Quotation '+(i+1)+': '+rm(o.snap.total)).join('\n'):'Your quotation '+q.no+' for '+rm(q.opts[0].snap.total)+' is attached.';
-  return 'Hi '+nm+', thank you for visiting JOY Design Studio! '+head+giftWaText(q,sel)+'\n\nValid until '+qtFmt(q.validUntil)+' ('+QT_VALID_DAYS+' days only). No payment is needed now; you can check out at the showroom. For questions, just reply to this chat.';
+  return 'Hi '+nm+', thank you for visiting JOY Design Studio! '+head+giftWaText(q,sel)+'\n\nValid until '+QT_UNTIL_TXT+'. No payment is needed now; you can check out at the showroom. For questions, just reply to this chat.';
 }
 // Quotation document: each option gets its own page(s)
 function qtDocHTML(q,sel){
-  const exp=Date.now()>q.validUntil,idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust,code=(STAFF.find(p=>p.name===q.by)||{}).code;
+  const exp=Date.now()>QT_UNTIL,idx=sel==='all'?q.opts.map((o,i)=>i):[sel],c=q.cust,code=(STAFF.find(p=>p.name===q.by)||{}).code;
   const pages=idx.map(i=>{const o=q.opts[i],s=o.snap,lines=o.lines.map(l=>({...l,rrp:l.rrp||l.price}));
     const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=sum(lines.map(l=>l.price*l.qty));
     const rows=lines.map((l,k)=>jdRow(k+1,l.code,l.item,l.color,l.qty,l.rrp,l.price));
     const del=o.mode==='delivery'&&s.zone;
-    const details=[['Date',qtFmt(q.created)],['Valid until',qtFmt(q.validUntil)],['Assisted by',q.by]];
+    const details=[['Date',qtFmt(q.created)],['Valid until',QT_UNTIL_TXT],['Assisted by',q.by]];
     if(q.opts.length>1)details.push(['Option',(i+1)+' of '+q.opts.length]);
     const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(c,[c.address,c.area&&!String(c.address||'').toLowerCase().includes(c.area.toLowerCase())?c.area:''].filter(Boolean).join(', '),details));
     const opts=jdOpt(o.mode==='delivery','JOY delivery',[del?'Zone '+s.zone+(o.express?' · express (within 1 week)':'')+' · '+(s.free?'FREE':rm(s.charge)):'To your address'])
@@ -2977,7 +2979,7 @@ function qtDocHTML(q,sel){
     const tail=jdSec(3,'Delivery option','',`<div class="jd-opts">${opts}</div>`)
       +jdSec(4,'Final price','Not paid yet. Pay at the showroom counter.',jdPrice(money2,s.total,[s.save?'You save '+rm(s.save):'',g.earned?'+ FREE gifts below':''].filter(Boolean).join(' · ')))
       +gift
-      +jdTerms(['Valid until '+qtFmt(q.validUntil)+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']);
+      +jdTerms(['Valid until '+QT_UNTIL_TXT+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']);
     return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(code,q.no)});
   }).join('');
   return `<div class="jd-wrap"><div class="jd" id="rcpt">${pages}</div></div>`;
@@ -2985,12 +2987,12 @@ function qtDocHTML(q,sel){
 // Quotation WhatsApp: values for the approved template joy_showroom_quotation
 function qtWaTotal(q,sel){const idx=sel==='all'?q.opts.map((o,i)=>i):[sel];return idx.length===1?rm(q.opts[idx[0]].snap.total):idx.map(i=>'Option '+(i+1)+' '+rm(q.opts[i].snap.total)).join(' / ')}
 function qtTemplateText(q,sel){const code=(STAFF.find(p=>p.name===q.by)||{}).code,sp=CONTACTS[code];
-  return `Hi ${niceName(q.cust.name)}, thank you for visiting JOY Design Studio.\nYour quotation is attached.\n\nQuotation No.: ${q.no}\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${qtFmt(q.validUntil)}\n\nYour sales person is ${q.by||'JOY'}. You can WhatsApp them directly at ${fmtPh(sp?sp.whatsapp:'0'+CS_WA_NUMBER.slice(2))}.\n\nNo payment has been made yet. For help, just reply to this chat.`}
+  return `Hi ${niceName(q.cust.name)}, thank you for visiting JOY Design Studio.\nYour quotation is attached.\n\nQuotation No.: ${q.no}\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${QT_UNTIL_TXT}\n\nYour sales person is ${q.by||'JOY'}. You can WhatsApp them directly at ${fmtPh(sp?sp.whatsapp:'0'+CS_WA_NUMBER.slice(2))}.\n\nNo payment has been made yet. For help, just reply to this chat.`}
 async function sendQuoteWa(q,sel,force){
   const file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf';
   const pdf=await makeDocPdf(qtDocHTML(q,sel),file);
   const {data,error}=await SB.functions.invoke('send-quotation-whatsapp',{body:{quote_no:q.no,option:sel==='all'?'':String(sel+1),phone:q.cust.phone,name:niceName(q.cust.name),
-    total:qtWaTotal(q,sel),valid_until:qtFmt(q.validUntil),sales_code:(STAFF.find(p=>p.name===q.by)||{}).code||'',pdf_base64:pdf,force:!!force}});
+    total:qtWaTotal(q,sel),valid_until:QT_UNTIL_TXT,sales_code:(STAFF.find(p=>p.name===q.by)||{}).code||'',pdf_base64:pdf,force:!!force}});
   if(error){let msg=error.message||'Could not reach the server';
     try{const j=await error.context.json();if(j&&j.error)msg=j.error}catch(e){}
     const e=new Error(msg);e.already=/already sent/i.test(msg);throw e}
@@ -3035,7 +3037,7 @@ function qtPreview(q,sel){
   });
 }
 function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
-  const exp=Date.now()>q.validUntil;
+  const exp=Date.now()>QT_UNTIL;
   const th="padding:4px 5px;border-bottom:2px solid #222;text-align:",td="padding:5px;border-bottom:1px solid #ddd;vertical-align:top;";
   const sec=(o,i)=>{const s=o.snap,rows=[];
     o.lines.forEach(l=>{const rrp=l.rrp||l.price,tot=rrp*l.qty,amt=l.price*l.qty;rows.push({m:l.item,c:l.code,q:l.qty,col:l.color||'NA',rrp:tot,disc:tot-amt,amt})});
@@ -3056,10 +3058,10 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
   openModal(`<div class='seg' role='group' aria-label='Quotation option' style='max-width:600px;margin-bottom:12px'><button type='button' data-qps='all' aria-pressed='${sel==='all'}'>All options</button>${q.opts.map((o,i)=>`<button type='button' data-qps='${i}' aria-pressed='${sel===i}'>Quotation ${i+1}</button>`).join('')}</div><div id='qtPrint' style='color:#222'>
     <div style='display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:10px'>
       <div style='font-size:12px;line-height:1.4'><div style='font-size:15px;font-weight:800'>JOY DESIGN STUDIO SDN BHD (1079316-K)</div>No 124, Jalan Maarof, Bukit Bandaraya,<br>59100 Bangsar, Kuala Lumpur.<br>T : +603 2201 1504 · E : hello@joyd.my · W : www.joyd.my</div>
-      <div style='text-align:right;font-size:12px'><div style='font-size:18px;font-weight:800'>QUOTATION</div>NO : <b>${q.no}</b><br>DATE : ${qtFmt(q.created)}<br><b>VALID UNTIL : ${qtFmt(q.validUntil)} (${QT_VALID_DAYS} days only)</b>${q.by?`<br>SALESMAN : ${esc(q.by)}`:''}<br>CURRENCY : MYR${exp?`<br><span style='color:#b00020;font-weight:800'>EXPIRED</span>`:''}</div></div>
+      <div style='text-align:right;font-size:12px'><div style='font-size:18px;font-weight:800'>QUOTATION</div>NO : <b>${q.no}</b><br>DATE : ${qtFmt(q.created)}<br><b>VALID UNTIL : ${QT_UNTIL_TXT}</b>${q.by?`<br>SALESMAN : ${esc(q.by)}`:''}<br>CURRENCY : MYR${exp?`<br><span style='color:#b00020;font-weight:800'>EXPIRED</span>`:''}</div></div>
     <div style='font-size:12.5px;margin-bottom:12px;line-height:1.5'>NAME : <b>${esc(q.cust.name)}</b><br>PHONE : ${esc(q.cust.phone)}${q.cust.email?'<br>EMAIL : '+esc(q.cust.email):''}${q.cust.address&&q.opts.some(o=>o.mode==='delivery')?'<br>ADDRESS : '+esc(q.cust.address):''}</div>
     ${q.opts.map((o,i)=>(sel==='all'||sel===i)?sec(o,i):'').join('')}
-    <div style='font-size:12px;margin-top:6px;color:#444'>This quotation is valid for ${QT_VALID_DAYS} days from ${qtFmt(q.created)}, until ${qtFmt(q.validUntil)}.</div></div>
+    <div style='font-size:12px;margin-top:6px;color:#444'>This quotation is valid until ${QT_UNTIL_TXT}.</div></div>
     <div class='actions'><button class='btn' id='qpClose'>Close (keep editing)</button><a class='btn' id='qpWa' href='${qtWaLink(q,sel)}' target='_blank' rel='noopener' style='text-decoration:none;display:inline-flex;align-items:center'>Send to customer WhatsApp</a><button class='btn' id='qpSend'>Send to counter${sel==='all'?'':' · Quotation '+(sel+1)}</button><button class='btn primary' id='qpPrint'>Print${sel==='all'?' all':' Quotation '+(sel+1)}</button></div>${q.sent?`<div class='hint' style='text-align:right'>Sent to counter: Quotation ${q.sent.opt+1}</div>`:''}`,
   r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#qpClose').onclick=closeModal;
     r.querySelectorAll('[data-qps]').forEach(b=>b.onclick=()=>qtPreview(q,b.dataset.qps==='all'?'all':+b.dataset.qps));
@@ -3072,7 +3074,7 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
 function qtWaLink(q,sel){
   const nm=(q.cust.name||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),idx=sel==='all'?q.opts.map((o,i)=>i):[sel];
   const body=idx.map(i=>{const o=q.opts[i],s=o.snap;return '*Quotation '+(i+1)+'*\n'+o.lines.map(l=>'• '+l.qty+'× '+l.item+(l.color?' ('+l.color+')':'')).join('\n')+'\n'+(o.mode==='delivery'?'JOY delivery':o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up')+'\nTotal: '+rm(s.total)+(s.save?' (you save '+rm(s.save)+')':'')}).join('\n\n');
-  const text='Hi '+nm+', thank you for visiting JOY Design Studio. Here is your quotation '+q.no+':\n\n'+body+'\n\nValid until '+qtFmt(q.validUntil)+' ('+QT_VALID_DAYS+' days only). No payment is needed now; you can check out at our showroom. Thank you!';
+  const text='Hi '+nm+', thank you for visiting JOY Design Studio. Here is your quotation '+q.no+':\n\n'+body+'\n\nValid until '+QT_UNTIL_TXT+'. No payment is needed now; you can check out at our showroom. Thank you!';
   const ph=cleanPhone(q.cust.phone),wa=ph.startsWith('0')?'6'+ph:ph;
   return 'https://wa.me/'+wa+'?text='+encodeURIComponent(text);
 }
@@ -3089,7 +3091,7 @@ function qtSend(q,i){const o=q.opts[i];
     const txt=qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
     return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
   qtSendGo(q,i)}
-async function qtSendGo(q,i){if(Date.now()>q.validUntil){toast(q.no+' has expired. Copy it to a new quotation first');return}
+async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
   q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
@@ -3117,7 +3119,7 @@ function qtCounter(q,i){
 }
 
 /* ================= QUOTATION LISTING ================= */
-function qtState(q){return Date.now()>q.validUntil?'expired':(q.validUntil-Date.now()<86400000?'soon':'valid')}
+function qtState(q){return Date.now()>QT_UNTIL?'expired':(QT_UNTIL-Date.now()<86400000?'soon':'valid')}
 function qtMatches(orders){
   qtInit();const f=orders?ui.ol:ui.ql,q=f.q.trim().toLowerCase(),digitsOnly=/^[\d\s+\-()]+$/.test(q),qd=cleanPhone(q);
   return S.quotes.filter(x=>{
@@ -3277,7 +3279,7 @@ function qtRowsHTML(rows){
       <td style="font-size:12px">${x.opts.map((o,i)=>`<div><b>Q${i+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
       <td class="num"><b>${lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.opts.length} option(s)</div></td>
       <td>${esc(x.by||'—')}</td>
-      <td>${qtFmt(x.validUntil)}<div>${pill}</div></td>
+      <td>${QT_UNTIL_TXT}<div>${pill}</div></td>
       <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button><br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
 }
 function renderQuotes(){
@@ -3286,7 +3288,7 @@ function renderQuotes(){
   <div class="grid g4" style="margin-bottom:14px">
     <div class="card kpi"><div class="lbl">Quotations</div><div class="val">${all.length}</div><div class="sub">${sum(all.map(x=>x.opts.length))} options in total</div></div>
     <div class="card kpi"><div class="lbl">Still valid</div><div class="val">${val.length}</div><div class="sub">${val.filter(x=>qtState(x)==='soon').length} expiring today</div></div>
-    <div class="card kpi"><div class="lbl">Expired</div><div class="val">${exp}</div><div class="sub">valid for ${QT_VALID_DAYS} days only</div></div>
+    <div class="card kpi"><div class="lbl">Expired</div><div class="val">${exp}</div><div class="sub">all valid until ${QT_UNTIL_TXT}</div></div>
     <div class="card kpi"><div class="lbl">Open value</div><div class="val">${rm0(sum(val.map(x=>Math.max(...x.opts.map(o=>o.snap.total)))))}</div><div class="sub">highest option per valid quotation</div></div>
   </div>
   <div class="card">
