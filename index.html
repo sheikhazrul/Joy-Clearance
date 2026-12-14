@@ -741,7 +741,7 @@ const MS_LOCS=[['HQ','HQ','Warehouse'],['DUHQ','DUHQ','Damansara display'],['DUB
 function mainStockItem(x){
   const by={};(x.where||[]).forEach(t=>{const i=t.lastIndexOf(' ');by[t.slice(0,i)]=Math.max(0,+t.slice(i+1)||0)});
   const qty=(by.HQ||0)+(by.DUHQ||0)+(by.DUBS||0);
-  return {id:x.id,item:x.item||x.id,color:x.color||'',rrp:x.rrp||0,by,qty,loc:MS_LOCS.filter(l=>by[l[0]]).map(l=>l[1]+' '+by[l[0]]).join(' · ')};
+  return {id:x.id,uom:x.uom||'',item:x.item||x.id,color:x.color||'',rrp:x.rrp||0,by,qty,loc:MS_LOCS.filter(l=>by[l[0]]).map(l=>l[1]+' '+by[l[0]]).join(' · ')};
 }
 function renderLiveStock(){
   const w=whList(),qs=(ui.whQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -3215,7 +3215,7 @@ function ordRowsHTML(rows){
       <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No order in the counter queue</td></tr>';
 }
 /* ===== Dynamod push (calls the Supabase function; Dynamod login never touches this page) ===== */
-const TRIAL_NO_DYNAMOD=true; // switch to false when the real Dynamod server is connected
+const TRIAL_NO_DYNAMOD=!/[?&]dmtest=1/.test(location.search); // pushing is on only for the ?dmtest=1 link until the test passes
 const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push';
 function dmCell(x){const d=x.dm||{};
   if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`;
@@ -3231,8 +3231,8 @@ async function dmCall(body){
 function dmItems(q){
   const o=q.opts[q.sent.opt],s=o.snap,gross=sum(o.lines.map(l=>l.qty*l.price));let left=+s.disc||0;
   const items=o.lines.map((l,i)=>{const share=gross?(i===o.lines.length-1?left:Math.round((+s.disc||0)*l.qty*l.price/gross*100)/100):0;left=Math.round((left-share)*100)/100;
-    return {stock_id:l.code,qty:l.qty,unit_price:+l.price,discount:share,remark:(l.color||'').slice(0,50)}});
-  if(o.mode==='delivery'&&s.zone){const cd=s.free?DELIV_STOCK.free:o.express?DELIV_STOCK.express:ZONES[s.zone].stock;items.push({stock_id:cd,qty:1,unit_price:+s.charge||0,discount:0,remark:'delivery'})}
+    return {stock_id:l.code,uom_id:((MAIN_STOCK.items||[]).find(x=>x.id===l.code)||{}).uom||'PCS',qty:l.qty,unit_price:+l.price,discount:share,remark:(l.color||'').slice(0,50)}});
+  if(o.mode==='delivery'&&s.zone){const cd=s.free?DELIV_STOCK.free:o.express?DELIV_STOCK.express:ZONES[s.zone].stock;items.push({stock_id:cd,uom_id:'PCS',qty:1,unit_price:+s.charge||0,discount:0,remark:'delivery'})}
   return items;
 }
 async function dmPush(q){
