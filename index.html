@@ -2146,7 +2146,7 @@ function doneRowsHTML(rows){
       <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}</td>
       <td class="num"><b>${r.l.qty}</b></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}</td>
-      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div>${r.l.remark?`<div style="font-size:12px;margin-top:2px">${esc(r.l.remark)}</div>`:''}</td>
+      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div>${r.l.remark?`<div style="font-size:12px;margin-top:2px">${esc(r.l.remark)}</div>`:''}${r.l.photo?`<button class="linkbtn" style="font-size:12px" data-photo="${esc(r.l.photo)}">📷 View photo</button>`:''}</td>
       <td><button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></td></tr>`}).join('')
     ||'<tr><td colspan="7" class="empty">Nothing completed yet</td></tr>';
 }
@@ -2166,6 +2166,13 @@ function renderOps(){
       <div class="lbl" style="color:var(--amber-d)">Delivery to schedule</div><div class="val" style="font-size:22px">${new Set(all.filter(r=>needsSchedule(r.s)&&!isDone(r.s,r.l)).map(r=>r.s.no)).size} <span style="font-size:13px;color:var(--muted)">receipts</span></div><div class="sub">delivery counter to slot in a date</div></button>
     <button class="card kpi" data-of="overdue" style="text-align:left;cursor:pointer;border-color:${overdue?'#f2b9c3':'var(--line)'};${ui.opsStatus==='overdue'?'outline:2px solid var(--red)':''}">
       <div class="lbl" style="color:var(--red)">Overdue</div><div class="val" style="font-size:22px;color:${overdue?'var(--red)':'inherit'}">${overdue}</div><div class="sub">not collected / delivered by due date</div></button>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Export to Excel</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" data-xl="pickup">Pick-up Excel (1, 2, 4) · Azrul Joe</button>
+      <button class="btn" data-xl="delivery">Delivery Excel (3, 3b, to schedule) · Fadhil</button>
+    </div>
   </div>
   <div class="card" style="margin-top:14px">
     <h2>To do</h2>
@@ -2199,6 +2206,7 @@ function renderOps(){
       setLineStatus(el.dataset.st,e.target.value)});
     view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
     view.querySelectorAll('#oBody [data-chcol]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.chcol);editCollection(s,'Operations',()=>{closeModal();render()})});
+    view.querySelectorAll('#dBody [data-photo]').forEach(b=>b.onclick=()=>showProof(b.dataset.photo));
     view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[effSale(s,s.lines[+i]).mode];setLineStatus(b.dataset.undo,f[f.length-2])});
   };
   $('#oQ').addEventListener('input',e=>{ui.opsQ=e.target.value;const r=opsFiltered(false);$('#oBody').innerHTML=opsRowsHTML(r);$('#oCount').textContent=`${r.length} item line(s) · ${sum(r.map(x=>x.l.qty))} unit(s)`;wire()});
@@ -2210,24 +2218,87 @@ function renderOps(){
   view.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{ui.opsMode=ui.opsMode===b.dataset.mf?'':b.dataset.mf;if(ui.opsStatus==='overdue')ui.opsStatus='open';render()});
   view.querySelector('[data-sf]').onclick=()=>{ui.opsStatus=ui.opsStatus==='schedule'?'open':'schedule';ui.opsMode='';render()};
   view.querySelector('[data-of]').onclick=()=>{ui.opsStatus=ui.opsStatus==='overdue'?'open':'overdue';ui.opsMode='';render()};
+  view.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>exportOps(b.dataset.xl));
   $('#oCopy').onclick=async()=>{const r=opsFiltered(false);
     const t=tsv(['Receipt','Customer','Phone','Article no.','Item','Colour','Qty','Collection','Due','Status','Balance','Transport / address'],
       r.map(x=>[x.s.no,x.s.cust.name,x.s.cust.phone,x.l.id,x.st?x.st.item:'',x.st?x.st.color:'',x.l.qty,MODE_NAME[x.s.mode],x.s.mode==='combine'?(x.s.combineInv||'not linked'):dueDate(x.s),lineStatus(x.s,x.l),balanceOf(x.s)>0?balanceOf(x.s):'',x.s.transporter||x.s.cust.address||'']));
     try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel or WhatsApp')}catch(e){toast('Copy blocked in this viewer')}};
   wire();
 }
+/* Proof photos: shrunk on the phone, kept in the private 'proofs' bucket; the line stores only the file path */
+function shrinkPhoto(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):no(new Error('photo')),'image/jpeg',0.75)};
+  img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('photo'))};img.src=url})}
+async function showProof(path){
+  const {data,error}=await SB.storage.from('proofs').createSignedUrl(path,600);
+  if(error){toast('Could not open the photo. Check the internet');return}
+  openModal(`<h2>Collection photo</h2><img src="${esc(data.signedUrl)}" alt="Proof of collection" style="width:100%;border-radius:12px"><div class="actions"><button class="btn primary" id="phX">Close</button></div>`,
+    r=>{r.querySelector('#phX').onclick=closeModal});
+}
 function setLineStatus(key,val){
-  const [no,i]=key.split('|');const s=S.sales.find(x=>x.no===no);if(!s)return;const l=s.lines[+i];
-  const f=FLOW[effSale(s,l).mode],last=f[f.length-1],apply=rm0=>{l.status=val;l.statusAt=stamp();if(val===last){l.remark=rm0||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.doneBy=''}render();toast(`${no} · ${l.id}: ${val}`)};
+  const [no,i]=key.split('|');const find=()=>S.sales.find(x=>x.no===no);const s=find();if(!s)return;const l=s.lines[+i];
+  const mode=effSale(s,l).mode,f=FLOW[mode],last=f[f.length-1];
+  // looked up again when saving: shared data may have refreshed while the camera was open
+  const apply=(idx,rem,photo)=>{const s=find();if(!s)return;idx.forEach(n=>{const l=s.lines[n];l.status=val;l.statusAt=stamp();
+      if(val===last){l.remark=rem||'';l.photo=photo||'';l.doneBy=(SYNC.me&&SYNC.me.email)||''}else{l.remark='';l.photo='';l.doneBy=''}});
+    render();toast(`${no} · ${idx.map(n=>s.lines[n].id).join(', ')}: ${val}`)};
   if(val===last&&lineStatus(s,l)!==last&&balanceOf(s)>0.009){toast(`Collect the balance of ${rm(balanceOf(s))} first (${no})`);render();return}
   if(val===last&&lineStatus(s,l)!==last){
+    const needPhoto=val==='Collected';
+    const others=s.lines.map((x,n)=>n).filter(n=>n!==+i&&effSale(s,s.lines[n]).mode===mode&&!isDone(s,s.lines[n]));
     openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
+      ${needPhoto?`<div style="margin-bottom:10px"><label class="btn" for="cPh" style="display:flex;justify-content:center">📷 Take photo *</label><input id="cPh" type="file" accept="image/*" capture="environment" class="sr">
+        <img id="cPrev" alt="Photo preview" hidden style="max-width:100%;max-height:220px;border-radius:12px;margin-top:8px;object-fit:contain"></div>`:''}
+      ${others.length?`<label class="check" style="margin-bottom:10px"><input type="checkbox" id="cAll"><span>Also mark the other ${others.length} item(s) on this receipt: ${others.map(n=>esc(s.lines[n].id)+' × '+s.lines[n].qty).join(', ')}</span></label>`:''}
       <div class="field"><label for="cRm">Remark * (who took it, ID checked, condition)</label><textarea id="cRm" placeholder="e.g. Collected by customer's husband, IC checked, no damage"></textarea></div>
-      <div id="cErr" class="note red" hidden>Write a short remark.</div>
+      <div id="cErr" class="note red" hidden></div>
       <div class="actions"><button class="btn" id="cNo">Cancel</button><button class="btn primary" id="cGo">${esc(val)}</button></div>`,
-    r=>{r.querySelector('#cNo').onclick=()=>{closeModal();render()};r.querySelector('#cGo').onclick=()=>{const v=r.querySelector('#cRm').value.trim();if(!v){r.querySelector('#cErr').hidden=false;return}closeModal();apply(v)}});
+    r=>{let blob=null;const err=t=>{const e=r.querySelector('#cErr');e.textContent=t;e.hidden=false};
+      if(needPhoto)r.querySelector('#cPh').onchange=async e=>{const file=e.target.files[0];if(!file)return;blob=null;
+        try{blob=await shrinkPhoto(file);const im=r.querySelector('#cPrev');im.src=URL.createObjectURL(blob);im.hidden=false;r.querySelector('label[for=cPh]').textContent='📷 Retake photo';r.querySelector('#cErr').hidden=true}
+        catch(x){err('Could not read that photo. Take it again.')}};
+      r.querySelector('#cNo').onclick=()=>{closeModal();render()};
+      r.querySelector('#cGo').onclick=async()=>{const v=r.querySelector('#cRm').value.trim();
+        if(needPhoto&&!blob)return err('Take a photo as proof of collection.');
+        if(!v)return err('Write a short remark.');
+        const all=r.querySelector('#cAll'),idx=[+i].concat(all&&all.checked?others:[]);
+        let path='';
+        if(needPhoto){const b=r.querySelector('#cGo');b.disabled=true;b.textContent='Saving photo…';
+          path=`${no}/${+i}-${Date.now()}.jpg`;
+          const {error}=await SB.storage.from('proofs').upload(path,blob,{contentType:'image/jpeg'});
+          if(!b.isConnected)return; // window closed while uploading
+          if(error){b.disabled=false;b.textContent=val;return err('Photo not saved. Check the internet and try again.')}}
+        closeModal();apply(idx,v,path)}});
     return}
-  apply('');
+  apply([+i],'');
+}
+
+/* ===== Operations: one Excel for pick-ups, one for deliveries ===== */
+const OPS_EXPORTS={
+  pickup:{file:'Joy-Clearance-Pickup',sheets:[['1 Self pick-up',r=>r.s.mode==='carry'],['2 Own transport',r=>r.s.mode==='transport'],['4 Pick up later',r=>r.s.mode==='later']]},
+  delivery:{file:'Joy-Clearance-Delivery',sheets:[['3 JOY delivery',r=>r.s.mode==='delivery'],['3b Delivery + showroom',r=>r.s.mode==='combine'],['To schedule',r=>needsSchedule(r.s)&&!isDone(r.s,r.l)]]}};
+async function exportOps(kind){
+  if(typeof XLSX==='undefined'){toast('Excel tool did not load. Check the internet connection');return}
+  const x=OPS_EXPORTS[kind],pick=kind==='pickup',all=opsLines(),links={};
+  const paths=[...new Set(all.map(r=>r.l.photo).filter(Boolean))];
+  if(pick&&paths.length){toast('Preparing Excel…');
+    const {data}=await SB.storage.from('proofs').createSignedUrls(paths,60*60*24*30);
+    (data||[]).forEach(d=>{if(d.signedUrl)links[d.path]=d.signedUrl})}
+  const head=['Receipt','Sale day','Customer','Phone','Article no.','Item','Colour','Qty','Status','Status updated','Balance (RM)','Remark','Done by']
+    .concat(pick?['Due date','Transporter','Photo']:['Delivery date','Zone','Area','Address','Showroom invoice']);
+  const wb=XLSX.utils.book_new();
+  x.sheets.forEach(([name,fn])=>{
+    const rows=all.filter(fn).sort((a,b)=>a.s.no.localeCompare(b.s.no)||a.i-b.i);
+    const data=rows.map(r=>[r.s.no,DAYS[r.s.day].l.split(' · ')[1],r.s.cust.name,String(r.s.cust.phone||''),r.l.id,r.st?r.st.item:'',r.st?r.st.color:'',r.l.qty,lineStatus(r.s,r.l),r.l.statusAt||'',balanceOf(r.s)>0.009?balanceOf(r.s):'',r.l.remark||'',r.l.doneBy||'']
+      .concat(pick?[fmtD(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']
+        :[fmtD(dueDate(r.s)),r.s.deliv?r.s.deliv.zone||'':'',r.s.deliv?r.s.deliv.area||'':'',r.s.cust.address||'',r.s.combineInv||'']));
+    const ws=XLSX.utils.aoa_to_sheet([head,...data]);
+    if(pick)rows.forEach((r,n)=>{const u=links[r.l.photo];if(u)ws[XLSX.utils.encode_cell({r:n+1,c:head.length-1})].l={Target:u,Tooltip:'Opens the photo (link works for 30 days)'}});
+    ws['!cols']=head.map((h,c)=>({wch:Math.min(45,Math.max(h.length,...data.map(d=>String(d[c]??'').length))+2)}));
+    XLSX.utils.book_append_sheet(wb,ws,name)});
+  XLSX.writeFile(wb,`${x.file}-${klDate()}.xlsx`);
+  toast('Excel downloaded');
 }
 
 /* ================= RECEIPTS: SEARCH + CANCEL / REFUND / CHANGE PRICE ================= */
