@@ -793,6 +793,7 @@ function delivQuote(lines,zone,express){
 function delivRate(s){if(!s)return null;if(s.drate)return s.drate;const n=String(s.item).toUpperCase();const r=DELIV_RULES.find(x=>x[0].test(n));return r?r[1]:null}
 const JOY_LOGO = document.querySelector('.brand .joylogo').src;
 const STAFF = [{code:'SO',name:'Sofiya'},{code:'DA',name:'Darshini'},{code:'SA',name:'Azrul'},{code:'QA',name:'Qayyum'},{code:'AR',name:'Ariff'},{code:'SH',name:'Shazwan'},{code:'AI',name:'Ain'},{code:'CL',name:'Chris Lee'},{code:'MA',name:'Mira'},{code:'AK',name:'Akhbar'},{code:'MAS',name:'Maznah'}];
+let MY_SP=''; // signed-in salesperson's code; pre-fills "Assisted by" on new quotations
 const PHOTO_OF={SO:'sofiya',DA:'dashini',SA:'azrul',QA:'qayyum',AR:'ariff-rijal',SH:'shazwan',AI:'ain',CL:'chris',MA:'mira',AK:'akhbar',MAS:'maznah'};
 const TEAM=[['Kartini','kartini'],['Hamizah','hamizah'],['Hasyimah','hasyima'],['Sofiya','sofiya'],['Khai','khai'],['Nadia','nadia'],['Darshini','dashini'],['Azrul','azrul'],['Qayyum','qayyum'],['Ariff','ariff-rijal'],['Shazwan','shazwan'],['Ain','ain'],['Firdaus','firdaus'],['Azrul Joe','azrul-joe'],['Fadhil','fadhil'],['Amirul','amirul'],['Kumuthan','kumuthan'],['Siva','siva'],['Pavethiraraj','pavethiraraj'],['Faisal','faisal'],['Abdullah','abdullah'],['Kassim','kassim'],['Chris','chris'],['Mira','mira'],['Akhbar','akhbar'],['KM','maznah'],['Arissa','arissa']];
 function avImg(file,sz,name){return '<img class="av" width="'+sz+'" height="'+sz+'" src="photos/'+file+'.jpg" alt="'+String(name).replace(/"/g,'')+'" title="'+String(name).replace(/"/g,'')+'" onerror="var s=document.createElement(\'span\');s.className=\'av\';s.style.cssText=\'width:'+sz+'px;height:'+sz+'px;display:inline-flex;align-items:center;justify-content:center;background:#e6e6ea\';this.replaceWith(s)">'}
@@ -2739,7 +2740,7 @@ function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
 }
 const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
-function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
+function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:MY_SP,opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
 // Same delivery formula as Clearance Check out: per-item rate capped at the zone rate; Zone 3 flat; express flat; free at RM2,500+ (Zone 1 & 2, standard)
 function qtDelivQuote(lines,zone,express){
@@ -2863,7 +2864,7 @@ function renderQuote(){
   const qtFind=txt=>{const t=txt.trim().toLowerCase(),qd=cleanPhone(t),isNum=/^[\d\s+\-()]+$/.test(t)&&qd;if(!t)return [];
     return qtPeople().filter(c=>isNum?c.phone.includes(qd):t.split(/\s+/).every(w=>c.name.toLowerCase().includes(w))).slice(0,8)};
   // Starting a customer after a quotation was saved must begin a fresh quotation, not keep updating the saved (maybe paid) one
-  const fresh=k=>{if(!d.savedNo)return d;const sq=S.quotes.find(x=>x.no===d.savedNo);if(!sq||cleanPhone(sq.cust.phone)!==k||(sq.sent&&qtStage(sq)!=='received')){ui.qt=Object.assign(qtNew(),{by:d.by});return ui.qt}return d};
+  const fresh=k=>{if(!d.savedNo)return d;const sq=S.quotes.find(x=>x.no===d.savedNo);if(!sq||cleanPhone(sq.cust.phone)!==k||(sq.sent&&qtStage(sq)!=='received')){ui.qt=qtNew();return ui.qt}return d};
   const pick=k=>{const c=qtPeople().find(x=>x.phone===k);if(!c)return;const t=fresh(c.phone);t.phone=c.phone;t.name=c.name;t.email=c.email;t.address=c.address;t.area=c.area;render();toast('Found: '+c.name+' (details filled in)')};
   const showRes=()=>{const box=$('#qRes'),t=$('#qPh').value.trim();if(!t){box.innerHTML='';return}
     const r=qtFind(t),isNum=/^[\d\s+\-()]+$/.test(t)&&cleanPhone(t);
@@ -3309,7 +3310,7 @@ function renderQuotes(){
     bindDateFields(view.querySelector('#lBody'),(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, Complete':': delivery date cleared, Pending'))});
     view.querySelectorAll('#lBody [data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
     view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
-    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:'',opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined}))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
+    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined}))};ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
   };
   view.querySelector('#lQ').addEventListener('input',e=>{ui.ql.q=e.target.value;const r=qtMatches();view.querySelector('#lBody').innerHTML=qtRowsHTML(r);view.querySelector('#lCount').textContent=`${r.length} of ${all.length} quotations`;wire()});
   view.querySelector('#lS').onchange=e=>{ui.ql.status=e.target.value;render()};
@@ -3899,7 +3900,8 @@ async function afterLogin(){
   const {data:{user}}=await SB.auth.getUser();SYNC.me=user;
   const {data:st}=await SB.from('clearance_staff').select('name,code').eq('email',user.email).maybeSingle();
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
-  if(st&&st.code&&STAFF.some(x=>x.code===st.code)){ui.floor.sp=st.code}
+  const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
+  if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
   try{const {data:cl}=await SB.from('clearance_contacts').select('code,whatsapp');CONTACTS=Object.fromEntries((cl||[]).map(x=>[x.code,x]))}catch(e){}
   SYNC.ready=true;render();
