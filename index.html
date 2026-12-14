@@ -2868,7 +2868,7 @@ function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
 }
 const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
-function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:MY_SP,opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
+function qtNew(){return {phone:'',name:'',email:'',address:'',area:'',by:MY_SP,remark:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''}}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
 // Same delivery formula as Clearance Check out: per-item rate capped at the zone rate; Zone 3 flat; express flat; free at RM2,500+ (Zone 1 & 2, standard)
 function qtDelivQuote(lines,zone,express){
@@ -2978,7 +2978,7 @@ function renderQuote(){
       ${d.opts.map((x,i)=>`<tr><td><button class='linkbtn' data-goto='${i}'><b>Quotation ${i+1}</b></button></td><td class='num'><b>${x.lines.length?rm(qtCalc(x,d).total):'—'}</b></td><td class='num' style='color:var(--green);font-weight:700'>${x.lines.length?rm(qtCalc(x,d).save):'—'}</td></tr>`).join('')}
       </tbody></table>
       <div class='note' style='margin:10px 0;font-size:12.5px'>Valid until <b>${QT_UNTIL_TXT}</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
-      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>${d.savedNo?'Update':'Save'} for all</button>
+      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<div class='field'><label for='qcR'>Remark for Dynamod (optional)</label><input id='qcR' type='text' maxlength='100' value='${esc(d.remark||'')}' placeholder='Shown on the Dynamod quotation'></div><button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>${d.savedNo?'Update':'Save'} for all</button>
       <button class='btn primary big' id='qtPrev' style='width:100%;margin-bottom:8px'>Preview &amp; send to customer</button>
       <button class='btn dark big' id='qtSend' style='width:100%'>Confirm order → counter queue</button>
       <div style='text-align:center;margin-top:8px'><button class='linkbtn' id='qtClear'>Clear form &amp; customer (for a different customer)</button></div>
@@ -3007,7 +3007,7 @@ function renderQuote(){
   $('#qLoad').onclick=load;$('#qPh').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
   $('#qPh').addEventListener('input',e=>{d.phone=e.target.value;showRes()});
   $('#qBy').onchange=e=>{d.by=e.target.value};
-  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
+  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcR').addEventListener('input',e=>{d.remark=e.target.value});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
   if($('#qcA'))$('#qcA').addEventListener('input',e=>{d.address=e.target.value});
   if($('#qtAddOpt'))$('#qtAddOpt').onclick=()=>{d.opts.push(qtOpt());render();setTimeout(()=>go(d.opts.length-1),50)};
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
@@ -3054,7 +3054,7 @@ function renderQuote(){
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
       try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-    const q={no,created:prev?prev.created:now,validUntil:QT_UNTIL,by,sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    const q={no,created:prev?prev.created:now,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
@@ -3272,7 +3272,7 @@ function qtMatches(orders){
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
   if(q.sent&&qtStage(q)!=='received'){toast(q.no+' is '+qtStage(q)+' at the counter. Sales team must go to the counter to revise it');return}
-  ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no};
+  ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no};
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
 }
 function ordRowsHTML(rows){
@@ -3288,6 +3288,7 @@ function ordRowsHTML(rows){
 /* ===== Dynamod push (calls the Supabase function; Dynamod login never touches this page) ===== */
 const TRIAL_NO_DYNAMOD=!/[?&]dmtest=1/.test(location.search); // pushing is on only for the ?dmtest=1 link until the test passes
 const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push';
+const DM_LOCATIONS=[['HQ','HQ (warehouse)'],['DUBS','DUBS (Bangsar display)'],['DUHQ','DUHQ (Damansara display)']]; // first = default
 function dmCell(x){const d=x.dm||{};
   if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`;
   if(d.status==='failed')return `<span class="pill p-red">Push failed</span> <button class="linkbtn" data-qp="${x.no}">Retry push</button><div class="muted" style="font-size:11px;max-width:200px">${esc(d.err||'')}</div>`;
@@ -3316,12 +3317,14 @@ async function dmPush(q){
     <p class="muted" style="margin:0 0 10px">Creates the quotation for <b>${esc(q.cust.name)}</b> in Dynamod (the customer is created first if new). The cashier then converts it to an invoice there.</p>
     <div class="row"><div class="field"><label for="dmT">Term</label><select id="dmT">${(L.terms||[]).map(t=>`<option ${t.AcTermID===L.defaultTerm?'selected':''}>${esc(t.AcTermID)}</option>`).join('')}</select></div>
     <div class="field"><label for="dmS">Salesman</label><select id="dmS">${sm.map(s=>`<option value="${esc(s.AcSalesmanID)}" ${s.AcSalesmanID===defSm?'selected':''}>${esc(s.AcSalesmanName||s.AcSalesmanID)} (${esc(s.AcSalesmanID)})</option>`).join('')}</select></div></div>
+    <div class="row"><div class="field"><label for="dmL">Location</label><select id="dmL">${DM_LOCATIONS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}</select></div>
+    <div class="field"><label for="dmR">Remark (optional)</label><input id="dmR" type="text" maxlength="100" value="${esc(q.remark||'')}"></div></div>
     <div id="dmErr" class="note red" hidden></div>
     <div class="actions"><button class="btn" id="dmNo">Cancel</button><button class="btn primary" id="dmGo">Push quotation</button></div>`,
   r=>{r.querySelector('#dmNo').onclick=closeModal;
     r.querySelector('#dmGo').onclick=async()=>{const b=r.querySelector('#dmGo');b.disabled=true;b.textContent='Pushing…';
       const c=q.cust;
-      try{const res=await dmCall({action:'push',sale_ref:q.no+'-'+q.created.toString(36),customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:r.querySelector('#dmS').value,term_id:r.querySelector('#dmT').value,items:dmItems(q)});
+      try{const res=await dmCall({action:'push',sale_ref:q.no+'-'+q.created.toString(36),customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:r.querySelector('#dmS').value,term_id:r.querySelector('#dmT').value,location_id:r.querySelector('#dmL').value,remark:(q.remark=r.querySelector('#dmR').value.trim()),items:dmItems(q)});
         if(res.ok){q.dm={status:'pushed',no:res.quotation_no};closeModal();render();toast(q.no+' is in Dynamod as '+res.quotation_no)}
         else{q.dm={status:'failed',err:res.error||'Unknown error'};const e=r.querySelector('#dmErr');e.textContent=q.dm.err;e.hidden=false;b.disabled=false;b.textContent='Try again'}
       }catch(e){const el=r.querySelector('#dmErr');el.textContent=e.message;el.hidden=false;b.disabled=false;b.textContent='Try again'}};});
