@@ -69,6 +69,10 @@ details.manage{position:relative}details.manage summary{cursor:pointer;list-styl
 .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 .counter-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 @media (max-width:900px){.counter-grid{grid-template-columns:1fr}}
+/* narrow laptop windows: the two checkout columns must never overlap, so stack them */
+.counter-grid>.grid{grid-template-columns:minmax(0,1fr);min-width:0}
+.counter-grid .card{min-width:0}
+@media (max-width:1279px){.counter-grid{grid-template-columns:minmax(0,1fr)}}
 
 .kpi .lbl{font-size:12px;color:var(--muted);font-weight:700}
 .kpi .val{font-size:26px;font-weight:800;margin-top:2px}
