@@ -631,6 +631,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 </style>
 <link rel="stylesheet" href="joy-ui.css">
 <script src="joy-appearance.js"></script>
+<style>
+/* Operations: items listed inside one receipt row / card */
+#view table.opsg .opsit{display:flex;flex-direction:column;gap:6px;padding:8px 0;text-align:left}
+#view table.opsg .opsit+.opsit{border-top:1px solid var(--line)}
+#view table.opsg .opsact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:700px){
+  #view table.opsg td.items{display:block;text-align:left}
+  #view table.opsg td.items::before{display:block;max-width:none}
+  #view table.opsg .opsact select{flex:1 1 200px;min-width:0}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1133,12 +1144,15 @@ function targetCard(byDay,bySp){
 }
 const SALES_QUOTES=["Every customer who walks in is a chance to make someone's home better.","Smile first. The sale follows.","Listen more than you talk. Customers tell you what they need.","Small wins add up to a big day. Keep going.","Be helpful, not pushy. Trust sells more than pressure.","A good greeting in the first 10 seconds changes the whole visit.","Know your products, and the customer will trust your advice.","Today's target is reached one happy customer at a time.","Stay positive. Energy is contagious on the shop floor.","Follow up today. Many sales are won by the second message.","Make it easy for the customer to say yes.","Great service gets remembered, and remembered customers come back.","Teamwork at the counter makes the queue move and the sales grow.","Every no brings you closer to the next yes.","Treat every customer like your best customer of the day."];
 let lastQuote=-1;
-let myProfile='azrul';
+let myProfile={name:'',photo:''}; // the signed-in person, set after login
+let ownProfile=myProfile, canPickProfile=false; // only Sheikh Azrul and Shazwan get the Profile list
+// Login names that don't match their photo file name
+const PHOTO_FOR={'sheikh azrul':'azrul','ariff rijal':'ariff-rijal','chris lee':'chris','darshini':'dashini','hasyimah':'hasyima'};
 function greetingHTML(){
   const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
   let i;do{i=Math.floor(Math.random()*SALES_QUOTES.length)}while(i===lastQuote&&SALES_QUOTES.length>1);lastQuote=i;
-  const me=TEAM.find(t=>t[1]===myProfile)||TEAM[0];
-  return `<div class="hero"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${avImg(me[1],72,me[0])}<div style="flex:1;min-width:200px"><div class="hi">Welcome back</div><div class="big">${g}, ${esc(me[0])}</div></div><label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">Profile <select id="meSel" style="width:auto;min-height:34px;border-radius:99px">${TEAM.map(t=>`<option value="${t[1]}"${t[1]===myProfile?' selected':''}>${esc(t[0])}</option>`).join('')}</select></label></div><div class="q">“${esc(SALES_QUOTES[i])}”</div></div>`;
+  const me=myProfile;
+  return `<div class="hero"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${me.photo?avImg(me.photo,72,me.name):''}<div style="flex:1;min-width:200px"><div class="hi">Welcome back</div><div class="big">${g}${me.name?', '+esc(me.name):''}</div></div>${canPickProfile?`<label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">Profile <select id="meSel" style="width:auto;min-height:34px;border-radius:99px">${TEAM.map(t=>`<option value="${t[1]}"${t[1]===me.photo?' selected':''}>${esc(t[0])}</option>`).join('')}</select></label>`:''}</div><div class="q">“${esc(SALES_QUOTES[i])}”</div></div>`;
 }
 function renderDash(){
   const target=sum(S.stock.map(s=>s.cp*s.qty));
@@ -1180,7 +1194,7 @@ function renderDash(){
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h2>Assisted by salesperson</h2>
       <table><thead><tr><th>Salesperson</th><th class="num">CL receipts</th><th class="num">Paid quotations</th><th class="num">Value</th></tr></thead><tbody>
-      ${bySp.map(x=>`<tr><td><span class="nm-av">${spAv(x.p.code,32)}<span>${esc(x.p.name)} <span class="muted">(${x.p.code})</span></span></span></td><td class="num">${x.n}</td><td class="num">${x.nq}</td><td class="num">${rm0(x.v)}</td></tr>`).join('')}
+      ${[...bySp].sort((a,b)=>b.v-a.v).map((x,i,l)=>{const r=l.findIndex(y=>y.v===x.v)+1;return `<tr><td><span class="nm-av"><span class="muted" style="min-width:24px;font-weight:700">${x.v>0?(r===1?'🏆':'#'+r):'–'}</span>${spAv(x.p.code,32)}<span>${esc(x.p.name)} <span class="muted">(${x.p.code})</span></span></span></td><td class="num">${x.n}</td><td class="num">${x.nq}</td><td class="num">${rm0(x.v)}</td></tr>`}).join('')}
       </tbody></table></div>
     <div class="card"><h2>Counters</h2>
       <table><thead><tr><th>Counter</th><th class="num">Receipts</th><th class="num">Collected</th></tr></thead><tbody>
@@ -1201,7 +1215,7 @@ function renderDash(){
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Counter</th><th>Customer</th><th>Assisted</th><th>Collection</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
     ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
     </tbody></table></div></div>`;
-  const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{myProfile=meSel.value;render()};
+  const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{const t=TEAM.find(x=>x[1]===meSel.value);myProfile=t[1]===ownProfile.photo?ownProfile:{name:t[0],photo:t[1]};render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
   view.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.link);
     openModal(`<h2>Link showroom invoice · ${s.no}</h2><p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)}. The clearance items will be delivered with this showroom order.</p>
@@ -2124,31 +2138,37 @@ function setDeliveryDate(no,val,silent){
   if(silent)return;
   render();toast(val?`${no}: delivery ${isoToDmy(val)}, Scheduled`:`${no}: delivery date cleared`);
 }
+// One row (one card on phones) per receipt and collection option, with its items listed inside
+function opsGroups(rows){const m=new Map();rows.forEach(r=>{const k=r.s.no+'|'+r.s.mode;if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return [...m.values()]}
+const opsReceiptCells=r=>`<td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
+      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>`;
+const opsItemHTML=r=>`<div><b>${r.l.qty} ×</b> <span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span></div>`;
 function opsRowsHTML(rows){
-  return rows.map(r=>{const f=FLOW[r.s.mode],cur=lineStatus(r.s,r.l),od=isOverdue(r.s,r.l),k=r.s.no+'|'+r.i,bal=balanceOf(r.s);
+  return opsGroups(rows).map(g=>{const r=g[0],od=g.some(x=>isOverdue(x.s,x.l)),bal=balanceOf(r.s);
+    const items=g.map(x=>{const f=FLOW[x.s.mode],cur=lineStatus(x.s,x.l),k=x.s.no+'|'+x.i;
+      return `<div class="opsit">${opsItemHTML(x)}
+        <div class="opsact"><select data-st="${k}" style="min-height:34px;font-size:12.5px">${f.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}</select>
+        ${needsSchedule(x.s)&&f.indexOf(cur)===0?'<span class="muted" style="font-size:12px">Set the delivery date to schedule</span>':`<button class="btn small primary" data-next="${k}" ${bal>0.009&&f.indexOf(cur)===f.length-2?'disabled title="Collect the balance first"':''}>${esc(f[f.indexOf(cur)+1])} ›</button>`}</div>
+        ${x.l.statusAt?`<div class="muted" style="font-size:11px">updated ${esc(x.l.statusAt)}</div>`:''}</div>`}).join('');
     return `<tr style="${od?'background:#fff1f3':''}">
-      <td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
-      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>
-      <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span></td>
-      <td class="num"><b>${r.l.qty}</b></td>
+      ${opsReceiptCells(r)}
+      <td class="items"><div>${items}</div></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}<br><button class="linkbtn" style="font-size:12px" data-chcol="${r.s.no}">Change</button></td>
-      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td>
-      <td><select data-st="${k}" style="min-height:34px;font-size:12.5px;min-width:240px">${f.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>
-        ${r.l.statusAt?`<div class="muted" style="font-size:11px;margin-top:2px">updated ${esc(r.l.statusAt)}</div>`:''}</td>
-      <td>${needsSchedule(r.s)&&f.indexOf(cur)===0?'<span class="muted" style="font-size:12px">Set the delivery date to schedule</span>':`<button class="btn small primary" data-next="${k}" ${bal>0.009&&f.indexOf(cur)===f.length-2?'disabled title="Collect the balance first"':''}>${esc(f[f.indexOf(cur)+1])} ›</button>`}</td></tr>`}).join('')
-    ||'<tr><td colspan="8" class="empty">Nothing open here</td></tr>';
+      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td></tr>`}).join('')
+    ||'<tr><td colspan="5" class="empty">Nothing open here</td></tr>';
 }
 function doneRowsHTML(rows){
-  return rows.map(r=>{const k=r.s.no+'|'+r.i;
+  return opsGroups(rows).map(g=>{const r=g[0];
+    const items=g.map(x=>{const k=x.s.no+'|'+x.i;
+      return `<div class="opsit">${opsItemHTML(x)}
+        <div class="opsact"><span class="pill p-green">${esc(lineStatus(x.s,x.l))}</span><span class="muted" style="font-size:11px">${esc(x.l.statusAt||'')}</span></div>
+        ${x.l.remark?`<div style="font-size:12px">${esc(x.l.remark)}</div>`:''}
+        <div class="opsact">${x.l.photo?`<button class="linkbtn" style="font-size:12px" data-photo="${esc(x.l.photo)}">📷 View photo</button>`:''}<button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></div></div>`}).join('');
     return `<tr>
-      <td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
-      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>
-      <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}</td>
-      <td class="num"><b>${r.l.qty}</b></td>
-      <td style="font-size:12.5px">${opsCollectionCell(r)}</td>
-      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div>${r.l.remark?`<div style="font-size:12px;margin-top:2px">${esc(r.l.remark)}</div>`:''}${r.l.photo?`<button class="linkbtn" style="font-size:12px" data-photo="${esc(r.l.photo)}">📷 View photo</button>`:''}</td>
-      <td><button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></td></tr>`}).join('')
-    ||'<tr><td colspan="7" class="empty">Nothing completed yet</td></tr>';
+      ${opsReceiptCells(r)}
+      <td class="items"><div>${items}</div></td>
+      <td style="font-size:12.5px">${opsCollectionCell(r)}</td></tr>`}).join('')
+    ||'<tr><td colspan="4" class="empty">Nothing completed yet</td></tr>';
 }
 function renderOps(){
   const all=opsLines();
@@ -2184,7 +2204,7 @@ function renderOps(){
       <button class="btn" id="oCopy" style="margin-bottom:10px">Copy list</button>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} item line(s) · ${sum(rows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Item</th><th class="num">Qty</th><th>Collection</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Completed <span class="pill p-green">${drows.length}</span></h2>
@@ -2195,7 +2215,7 @@ function renderOps(){
         ${[['','All completed'],['Collected','Collected'],['Delivered','Delivered']].map(([v,t])=>`<option value="${v}" ${ui.cStatus===v?'selected':''}>${t}</option>`).join('')}</select></div>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="dCount">${drows.length} item line(s) · ${sum(drows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Item</th><th class="num">Qty</th><th>Collection</th><th>Completed</th><th></th></tr></thead><tbody id="dBody">${doneRowsHTML(drows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th></tr></thead><tbody id="dBody">${doneRowsHTML(drows)}</tbody></table></div>
   </div>
   <div class="note blue" style="margin-top:14px">Every sold item lands in <b>To do</b> automatically. When operations marks it <b>Collected</b> / <b>Delivered</b> it moves down to <b>Completed</b> (use Undo if it was a mistake). <b>Change</b> updates the collection option on the receipt too, and adds any delivery charge as a balance to collect. An item with a balance can't be marked collected / delivered until it's paid.</div>`;
   const $=x=>view.querySelector(x);
@@ -3878,6 +3898,7 @@ function renderExport(){
 }
 
 /* ================= SHARED SYNC (Supabase) ================= */
+const LINK=new URLSearchParams(location.hash.slice(1));   // read before Supabase clears it
 const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_publishable_OW0zKxhtHSZ8IcAnofB_tA_4LDkSR1n');
 const SYNC={id:'trial',version:0,last:'',timer:null,running:null,remote:false,ready:false,me:null,warn:'',busy:false};
 const LOCAL_KEYS=['day','counter'];   // per laptop, never shared
@@ -4015,6 +4036,11 @@ setInterval(showRemote,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
 window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
 window.addEventListener('beforeunload',e=>{if(SYNC.ready&&snapOf(S)!==SYNC.last){e.preventDefault();e.returnValue=''}});
+function pwBox(id,auto){return `<div class="joy-login-pw"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>`}
+function wireEye(el){
+  const eye=el.querySelector('.joy-login-eye');
+  eye.onclick=()=>{const p=eye.parentNode.querySelector('input'),show=p.type==='password';p.type=show?'text':'password';eye.setAttribute('aria-pressed',show);eye.setAttribute('aria-label',show?'Hide password':'Show password')};
+}
 function loginScreen(msg){
   const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
   el.style.cssText='position:fixed;inset:0;z-index:9999';
@@ -4024,19 +4050,53 @@ function loginScreen(msg){
     <p class="joy-login-app">Joy Clearance Workboard</p>
     <p class="joy-login-sub">17–20 Dec 2026 · sign in with your JOY email</p>
     <div class="joy-login-fields"><div><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
-    <div><label for="lgP">Password</label><input id="lgP" type="password" autocomplete="current-password" required></div>
+    <div><label for="lgP">Password</label>${pwBox('lgP','current-password')}
+    <button type="button" class="joy-login-link" id="lgForgot">Forgot password?</button></div>
     <div id="lgErr" class="joy-login-err" ${msg?'':'hidden'}>${esc(msg||'')}</div>
     <button type="submit">Sign in</button></div></form>`;
   document.body.appendChild(el);
-  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button');b.disabled=true;b.textContent='Signing in…';
+  wireEye(el);
+  el.querySelector('#lgForgot').onclick=async e=>{
+    const b=e.currentTarget,er=el.querySelector('#lgErr'),em=el.querySelector('#lgE');
+    const say=(t,ok)=>{er.textContent=t;er.classList.toggle('ok',!!ok);er.hidden=false};
+    if(!em.value.trim()||!em.checkValidity()){say('Key in your email above, then tap Forgot password.');em.focus();return}
+    b.disabled=true;
+    const {error}=await SB.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+'/'});
+    b.disabled=false;
+    if(error)say('Could not send the reset email. Wait a while and try again, or ask Azrul.');
+    else say('Reset link sent if that email has a login. Check your inbox and spam.',true);
+  };
+  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button[type=submit]');b.disabled=true;b.textContent='Signing in…';
     const {error}=await SB.auth.signInWithPassword({email:el.querySelector('#lgE').value.trim(),password:el.querySelector('#lgP').value});
-    if(error){const er=el.querySelector('#lgErr');er.textContent='Wrong email or password.';er.hidden=false;b.disabled=false;b.textContent='Sign in';return}
+    if(error){const er=el.querySelector('#lgErr');er.textContent='Wrong email or password.';er.classList.remove('ok');er.hidden=false;b.disabled=false;b.textContent='Sign in';return}
     el.remove();afterLogin()};
+}
+function newPasswordScreen(){
+  const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
+  el.style.cssText='position:fixed;inset:0;z-index:9999';
+  const logo=(document.querySelector('.joylogo')||{}).src||'';
+  el.innerHTML=`<form class="joy-login-card">${logo?`<img class="joy-login-logo" src="${logo}" alt="JOY">`:''}<span class="joy-login-badge">Clearance · Bangsar</span>
+    <h1>New password</h1>
+    <p class="joy-login-sub">At least 8 characters</p>
+    <div class="joy-login-fields"><div><label for="lgN">New password</label>${pwBox('lgN','new-password')}</div>
+    <div id="lgErr" class="joy-login-err" hidden></div>
+    <button type="submit">Save password</button></div></form>`;
+  document.body.appendChild(el);
+  wireEye(el);
+  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button[type=submit]'),er=el.querySelector('#lgErr'),v=el.querySelector('#lgN').value;
+    if(v.length<8){er.textContent='At least 8 characters.';er.hidden=false;return}
+    b.disabled=true;b.textContent='Saving…';
+    const {error}=await SB.auth.updateUser({password:v});
+    if(error){er.textContent=error.message;er.hidden=false;b.disabled=false;b.textContent='Save password';return}
+    el.remove();toast('Password changed');afterLogin()};
 }
 async function afterLogin(){
   const {data:{user}}=await SB.auth.getUser();SYNC.me=user;
   const {data:st}=await SB.from('clearance_staff').select('name,code').eq('email',user.email).maybeSingle();
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
+  const nm=st?st.name:user.email.split('@')[0],key=nm.toLowerCase();
+  myProfile={name:nm,photo:PHOTO_FOR[key]||(key==='maznah'?key:(TEAM.find(t=>t[0].toLowerCase()===key)||[])[1]||'')};
+  ownProfile=myProfile;canPickProfile=APPROVERS.includes(nm);
   const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
   if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
@@ -4051,7 +4111,9 @@ async function startSync(){
       if(v.length<8){er.textContent='At least 8 characters.';er.hidden=false;return}
       const {error}=await SB.auth.updateUser({password:v});if(error){er.textContent=error.message;er.hidden=false;return}closeModal();toast('Password changed')}});
   const {data:{session}}=await SB.auth.getSession();
-  if(session)afterLogin();else loginScreen();
+  if(session&&LINK.get('type')==='recovery')newPasswordScreen();
+  else if(session)afterLogin();
+  else loginScreen(LINK.get('error_code')?'That reset link no longer works. Tap Forgot password for a new one.':'');
 }
 
 /* ================= BOOT ================= */
