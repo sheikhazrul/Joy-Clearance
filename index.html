@@ -392,6 +392,7 @@ input[readonly]{background:#f4f4f6}
 
 /* ===== MOBILE LAYER · only applies on small screens, desktop is untouched ===== */
 .mbar,.navbd{display:none}
+#view tr.ordhead td{background:rgba(247,185,22,.22);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:8px 12px}
 html,body{overscroll-behavior-y:contain}  /* our own pull to refresh, so the page does not reload */
 .ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;background:#141414;color:#fff;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 .ptr[hidden]{display:none}
@@ -3250,7 +3251,7 @@ function qtSend(q,i){const o=q.opts[i];
 async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){ui.qt=qtNew();render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3292,7 +3293,7 @@ function qtMatches(orders){
     if(!q)return true;
     const hay=[x.no,x.cust.name,x.by,...x.opts.flatMap(o=>o.lines.map(l=>l.code+' '+l.item+' '+l.color))].join(' ').toLowerCase();
     return hay.includes(q)||(digitsOnly&&qd.length>=1&&cleanPhone(x.cust.phone).includes(qd));
-  }).sort((a,b)=>{const rk=x=>({received:0,processing:1,paid:2})[qtStage(x)]||0;return orders?(rk(a)-rk(b)||(a.ticket||0)-(b.ticket||0)):b.created-a.created});
+  }).sort((a,b)=>{const rk=x=>({received:0,processing:1,paid:2})[qtStage(x)]||0;return orders?((ui.ol.sort==='queue'?0:rk(a)-rk(b))||(a.ticket||0)-(b.ticket||0)):b.created-a.created});
 }
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
@@ -3300,10 +3301,14 @@ function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
   ui.qt={...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no};
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
 }
+const ORD_HEAD={received:'Waiting in queue',processing:'Processing',paid:'Paid'};
+const klTime=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'});
 function ordRowsHTML(rows){
-  return rows.map(x=>{const o=x.opts[x.sent.opt],st=qtStage(x);
-    return `<tr><td class="mono"><b>#${x.ticket||'—'}</b></td>
-      <td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.sent.at)}</div></td>
+  const grouped=ui.ol.sort!=='queue';
+  return rows.map((x,i)=>{const o=x.opts[x.sent.opt],st=qtStage(x);
+    const head=grouped&&(!i||qtStage(rows[i-1])!==st)?`<tr class="ordhead"><td colspan="8">${ORD_HEAD[st]||st} · ${rows.filter(y=>qtStage(y)===st).length}</td></tr>`:'';
+    return head+`<tr><td class="mono"><b>#${x.ticket||'—'}</b></td>
+      <td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.sent.at)}</div><div class="muted" style="font-size:11.5px;white-space:nowrap">Submitted ${klTime(x.sent.first||x.sent.at)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
       <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span></td>
       <td class="num"><b>${rm0(o.snap.total)}</b>${giftMini(x,x.sent.opt)}</td>
@@ -3382,13 +3387,15 @@ function renderOrders(){
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.ol.q)}" placeholder="Customer name, phone, quotation no. (QT-…), item code or name, staff"></div>
       <div class="field" style="max-width:260px"><label for="oS">Show</label><select id="oS"><option value="">All orders</option>${opt('waiting','Waiting in queue')}${opt('processing','Processing')}${opt('paid','Paid')}${opt('delpending','Delivery date needed')}${opt('delarranged','Delivery arranged')}</select></div>
+      <div class="field" style="max-width:220px"><label for="oSort">Sort by</label><select id="oSort"><option value="">Status, then queue no.</option><option value="queue" ${ui.ol.sort==='queue'?'selected':''}>Queue number only</option></select></div>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. Queue first, then processing, then paid. A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing, then paid.'} A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
     <div class="tscroll"><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(rows)}</tbody></table></div>
   </div>`;
   wireSwitch();qtWireRows(view.querySelector('#oBody2'));
   view.querySelector('#oQ').addEventListener('input',e=>{ui.ol.q=e.target.value;const r=qtMatches(true),b=view.querySelector('#oBody2');b.innerHTML=ordRowsHTML(r);view.querySelector('#oCount').textContent=r.length+' of '+all.length+' orders';qtWireRows(b)});
   view.querySelector('#oS').onchange=e=>{ui.ol.status=e.target.value;render()};
+  view.querySelector('#oSort').onchange=e=>{ui.ol.sort=e.target.value;render()};
 }
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
