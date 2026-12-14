@@ -1404,13 +1404,21 @@ function upsertCustomer(d,source){
   S.customers[ph]=next;
 }
 // Edit a customer's details (Clearance list, Showroom list and counter sheet). Keyed by phone; fixes the customer record, queue entries, receipts and quotations together.
-function editCust(ph0,after){
+// orderNo = quotation whose counter sheet opened this. Name, phone and email update everywhere; address and area stay per order when orders differ.
+function editCust(ph0,after,orderNo){
   const key=cleanPhone(ph0);
   const c={...(S.customers[key]||S.queue.find(q=>cleanPhone(q.phone)===key)||(S.sales.find(s=>cleanPhone(s.cust.phone)===key)||{}).cust||((S.quotes||[]).find(x=>cleanPhone(x.cust.phone)===key)||{}).cust||{phone:key})};
+  const mine=x=>cleanPhone(x.cust.phone)===key, adr=x=>String(x.cust.address||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const order=orderNo&&(S.quotes||[]).find(x=>x.no===orderNo);
+  if(order){c.address=order.cust.address;c.area=order.cust.area}
+  const multi=!order&&new Set([...S.sales.filter(s=>!s.void&&mine(s)),...(S.quotes||[]).filter(mine)].map(adr).filter(Boolean)).size>1;
+  const addrNote=order?`Name, phone and email update everywhere. <b>Address and area change on ${esc(order.no)} only.</b>`
+    :multi?'This customer has orders going to <b>different addresses</b>. Changing the address here will not change those orders. To change one, use its counter sheet (quotation) or Change option (receipt).'
+    :'Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry, receipts and quotations.';
   const areas=AREAS.map(a=>a[0]);if(c.area&&!areas.includes(c.area))areas.push(c.area);
   const showSr=!!c.showroom||(c.sources||[]).includes('Showroom QR');
   openModal(`<h2>Edit customer details</h2>
-    <p class="muted" style="margin:0 0 10px">Fix a wrong name, phone, email or address. Updates this customer everywhere: lists, queue entry, receipts and quotations.</p>
+    <p class="muted" style="margin:0 0 10px">${addrNote}</p>
     <div class="field"><label for="ecN">Name</label><input id="ecN" type="text" value="${esc(c.name||'')}"></div>
     <div class="field"><label for="ecP">Phone</label><input id="ecP" type="tel" value="${esc(c.phone||key)}"></div>
     <div class="field"><label for="ecE">Email</label><input id="ecE" type="text" value="${esc(c.email||'')}"></div>
@@ -1429,11 +1437,16 @@ function editCust(ph0,after){
       if(np!==key&&!validMy(np))return err(PHONE_MSG);
       if(np!==key&&S.customers[np])return err('That phone already belongs to '+(S.customers[np].name||'another customer')+'.');
       const base=S.customers[key]||{};if(np!==key)delete S.customers[key];
-      S.customers[np]={...base,name,phone:np,email,address,area,showroom,updatedAt:stamp()};
-      S.queue.filter(q=>cleanPhone(q.phone)===key).forEach(q=>Object.assign(q,{name,phone:np,email,address,area}));
-      S.sales.filter(s=>cleanPhone(s.cust.phone)===key).forEach(s=>Object.assign(s.cust,{name,phone:np,email,address}));
-      (S.quotes||[]).filter(x=>cleanPhone(x.cust.phone)===key).forEach(x=>Object.assign(x.cust,{name,phone:np,email,address,area}));
-      if(ui.qt&&cleanPhone(ui.qt.phone||'')===key)Object.assign(ui.qt,{name,phone:np,email,address,area});
+      const who={name,phone:np,email}, place={address,area};
+      const target=orderNo&&(S.quotes||[]).find(x=>x.no===orderNo), was=target?adr(target):'';
+      // Does this record take the new address too? One order: only if it showed that same address.
+      const follows=x=>!target||!String(x.address||'').trim()||adr({cust:x})===was;
+      S.customers[np]={...base,...who,...(follows(base)?place:{}),showroom,updatedAt:stamp()};
+      S.queue.filter(q=>cleanPhone(q.phone)===key).forEach(q=>Object.assign(q,who,follows(q)?place:{}));
+      const all=!target&&!multi;
+      S.sales.filter(mine).forEach(s=>Object.assign(s.cust,who,all?{address}:{}));
+      (S.quotes||[]).filter(mine).forEach(x=>Object.assign(x.cust,who,all||x===target?place:{}));
+      if(ui.qt&&cleanPhone(ui.qt.phone||'')===key)Object.assign(ui.qt,who,all||(target&&ui.qt.savedNo===orderNo)?place:{});
       closeModal();render();toast('Customer details updated');if(after)after();
     };
   });
@@ -3083,8 +3096,8 @@ function qtCounter(q,i){
     </tbody></table></div>
     <div class='grand' style='margin-top:10px'><span>Final amount</span><span>${rm(s.total)}</span></div>${giftCounterHTML(q,i)}
     <div class='actions'><button class='btn' id='csBack'>Back to preview</button><button class='btn' id='csCust'>Customer for Dynamod</button><button class='btn' id='csCopy'>Copy lines</button><button class='btn primary' id='csDone'>Done</button></div>`,
-  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csEdit').onclick=()=>editCust(c.phone,()=>qtCounter(q,i));r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
-    r.querySelector('#csCust').onclick=()=>dynamodCard(S.customers[cleanPhone(q.cust.phone)]||q.cust);
+  r=>{r.querySelector('.modal').style.maxWidth='860px';r.querySelector('#csDone').onclick=closeModal;r.querySelector('#csEdit').onclick=()=>editCust(c.phone,()=>qtCounter(q,i),q.no);r.querySelector('#csBack').onclick=()=>qtPreview(q,i);
+    r.querySelector('#csCust').onclick=()=>dynamodCard({...S.customers[cleanPhone(q.cust.phone)],...q.cust});
     r.querySelector('#csCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tsv);toast('Lines copied. Paste into Excel or Dynamod')}catch(e){toast('Copy blocked in this viewer')}}});
 }
 
