@@ -631,6 +631,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 </style>
 <link rel="stylesheet" href="joy-ui.css">
 <script src="joy-appearance.js"></script>
+<style>
+/* Operations: items listed inside one receipt row / card */
+#view table.opsg .opsit{display:flex;flex-direction:column;gap:6px;padding:8px 0;text-align:left}
+#view table.opsg .opsit+.opsit{border-top:1px solid var(--line)}
+#view table.opsg .opsact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:700px){
+  #view table.opsg td.items{display:block;text-align:left}
+  #view table.opsg td.items::before{display:block;max-width:none}
+  #view table.opsg .opsact select{flex:1 1 200px;min-width:0}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2124,31 +2135,37 @@ function setDeliveryDate(no,val,silent){
   if(silent)return;
   render();toast(val?`${no}: delivery ${isoToDmy(val)}, Scheduled`:`${no}: delivery date cleared`);
 }
+// One row (one card on phones) per receipt and collection option, with its items listed inside
+function opsGroups(rows){const m=new Map();rows.forEach(r=>{const k=r.s.no+'|'+r.s.mode;if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return [...m.values()]}
+const opsReceiptCells=r=>`<td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
+      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>`;
+const opsItemHTML=r=>`<div><b>${r.l.qty} ×</b> <span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span></div>`;
 function opsRowsHTML(rows){
-  return rows.map(r=>{const f=FLOW[r.s.mode],cur=lineStatus(r.s,r.l),od=isOverdue(r.s,r.l),k=r.s.no+'|'+r.i,bal=balanceOf(r.s);
+  return opsGroups(rows).map(g=>{const r=g[0],od=g.some(x=>isOverdue(x.s,x.l)),bal=balanceOf(r.s);
+    const items=g.map(x=>{const f=FLOW[x.s.mode],cur=lineStatus(x.s,x.l),k=x.s.no+'|'+x.i;
+      return `<div class="opsit">${opsItemHTML(x)}
+        <div class="opsact"><select data-st="${k}" style="min-height:34px;font-size:12.5px">${f.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}</select>
+        ${needsSchedule(x.s)&&f.indexOf(cur)===0?'<span class="muted" style="font-size:12px">Set the delivery date to schedule</span>':`<button class="btn small primary" data-next="${k}" ${bal>0.009&&f.indexOf(cur)===f.length-2?'disabled title="Collect the balance first"':''}>${esc(f[f.indexOf(cur)+1])} ›</button>`}</div>
+        ${x.l.statusAt?`<div class="muted" style="font-size:11px">updated ${esc(x.l.statusAt)}</div>`:''}</div>`}).join('');
     return `<tr style="${od?'background:#fff1f3':''}">
-      <td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
-      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>
-      <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span></td>
-      <td class="num"><b>${r.l.qty}</b></td>
+      ${opsReceiptCells(r)}
+      <td class="items"><div>${items}</div></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}<br><button class="linkbtn" style="font-size:12px" data-chcol="${r.s.no}">Change</button></td>
-      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td>
-      <td><select data-st="${k}" style="min-height:34px;font-size:12.5px;min-width:240px">${f.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>
-        ${r.l.statusAt?`<div class="muted" style="font-size:11px;margin-top:2px">updated ${esc(r.l.statusAt)}</div>`:''}</td>
-      <td>${needsSchedule(r.s)&&f.indexOf(cur)===0?'<span class="muted" style="font-size:12px">Set the delivery date to schedule</span>':`<button class="btn small primary" data-next="${k}" ${bal>0.009&&f.indexOf(cur)===f.length-2?'disabled title="Collect the balance first"':''}>${esc(f[f.indexOf(cur)+1])} ›</button>`}</td></tr>`}).join('')
-    ||'<tr><td colspan="8" class="empty">Nothing open here</td></tr>';
+      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td></tr>`}).join('')
+    ||'<tr><td colspan="5" class="empty">Nothing open here</td></tr>';
 }
 function doneRowsHTML(rows){
-  return rows.map(r=>{const k=r.s.no+'|'+r.i;
+  return opsGroups(rows).map(g=>{const r=g[0];
+    const items=g.map(x=>{const k=x.s.no+'|'+x.i;
+      return `<div class="opsit">${opsItemHTML(x)}
+        <div class="opsact"><span class="pill p-green">${esc(lineStatus(x.s,x.l))}</span><span class="muted" style="font-size:11px">${esc(x.l.statusAt||'')}</span></div>
+        ${x.l.remark?`<div style="font-size:12px">${esc(x.l.remark)}</div>`:''}
+        <div class="opsact">${x.l.photo?`<button class="linkbtn" style="font-size:12px" data-photo="${esc(x.l.photo)}">📷 View photo</button>`:''}<button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></div></div>`}).join('');
     return `<tr>
-      <td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
-      <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>
-      <td><span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}</td>
-      <td class="num"><b>${r.l.qty}</b></td>
-      <td style="font-size:12.5px">${opsCollectionCell(r)}</td>
-      <td><span class="pill p-green">${esc(lineStatus(r.s,r.l))}</span><div class="muted" style="font-size:11px;margin-top:2px">${esc(r.l.statusAt||'')}</div>${r.l.remark?`<div style="font-size:12px;margin-top:2px">${esc(r.l.remark)}</div>`:''}${r.l.photo?`<button class="linkbtn" style="font-size:12px" data-photo="${esc(r.l.photo)}">📷 View photo</button>`:''}</td>
-      <td><button class="linkbtn" style="font-size:12px" data-undo="${k}">Undo</button></td></tr>`}).join('')
-    ||'<tr><td colspan="7" class="empty">Nothing completed yet</td></tr>';
+      ${opsReceiptCells(r)}
+      <td class="items"><div>${items}</div></td>
+      <td style="font-size:12.5px">${opsCollectionCell(r)}</td></tr>`}).join('')
+    ||'<tr><td colspan="4" class="empty">Nothing completed yet</td></tr>';
 }
 function renderOps(){
   const all=opsLines();
@@ -2184,7 +2201,7 @@ function renderOps(){
       <button class="btn" id="oCopy" style="margin-bottom:10px">Copy list</button>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} item line(s) · ${sum(rows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Item</th><th class="num">Qty</th><th>Collection</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Completed <span class="pill p-green">${drows.length}</span></h2>
@@ -2195,7 +2212,7 @@ function renderOps(){
         ${[['','All completed'],['Collected','Collected'],['Delivered','Delivered']].map(([v,t])=>`<option value="${v}" ${ui.cStatus===v?'selected':''}>${t}</option>`).join('')}</select></div>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="dCount">${drows.length} item line(s) · ${sum(drows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Item</th><th class="num">Qty</th><th>Collection</th><th>Completed</th><th></th></tr></thead><tbody id="dBody">${doneRowsHTML(drows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th></tr></thead><tbody id="dBody">${doneRowsHTML(drows)}</tbody></table></div>
   </div>
   <div class="note blue" style="margin-top:14px">Every sold item lands in <b>To do</b> automatically. When operations marks it <b>Collected</b> / <b>Delivered</b> it moves down to <b>Completed</b> (use Undo if it was a mistake). <b>Change</b> updates the collection option on the receipt too, and adds any delivery charge as a balance to collect. An item with a balance can't be marked collected / delivered until it's paid.</div>`;
   const $=x=>view.querySelector(x);
