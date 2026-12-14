@@ -2164,8 +2164,9 @@ function opsRowsHTML(rows){
       ${opsReceiptCells(r)}
       <td class="items"><div>${items}</div></td>
       <td style="font-size:12.5px">${opsCollectionCell(r)}<br><button class="linkbtn" style="font-size:12px" data-chcol="${r.s.no}">Change</button></td>
-      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td></tr>`}).join('')
-    ||'<tr><td colspan="5" class="empty">Nothing open here</td></tr>';
+      <td>${opsDueCell(r)}${od?'<br><span class="pill p-red">OVERDUE</span>':''}${bal>0.009?`<br><span class="pill p-red">Balance ${rm(bal)}</span>`:''}</td>
+      <td style="white-space:nowrap">${r.s.mode==='delivery'||r.s.mode==='combine'?`<button class="btn small" data-dsc="${r.s.no}|${r.s.mode}">Copy</button>`:'<span class="muted">—</span>'}</td></tr>`}).join('')
+    ||'<tr><td colspan="6" class="empty">Nothing open here</td></tr>';
 }
 function doneRowsHTML(rows){
   return opsGroups(rows).map(g=>{const r=g[0];
@@ -2214,7 +2215,7 @@ function renderOps(){
       <button class="btn" id="oCopy" style="margin-bottom:10px">Copy list</button>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} item line(s) · ${sum(rows.map(r=>r.l.qty))} unit(s)</div>
-    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
+    <div class="tscroll"><table class="opsg"><thead><tr><th>Receipt</th><th>Customer</th><th>Items</th><th>Collection</th><th>Due</th><th>Delivery schedule</th></tr></thead><tbody id="oBody">${opsRowsHTML(rows)}</tbody></table></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Completed <span class="pill p-green">${drows.length}</span></h2>
@@ -2236,6 +2237,7 @@ function renderOps(){
       setLineStatus(el.dataset.st,e.target.value)});
     view.querySelectorAll('#oBody [data-next]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.next.split('|');const s=S.sales.find(x=>x.no===no),l=s.lines[+i];const f=FLOW[effSale(s,l).mode];setLineStatus(b.dataset.next,f[f.indexOf(lineStatus(s,l))+1])});
     view.querySelectorAll('#oBody [data-chcol]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.chcol);editCollection(s,'Operations',()=>{closeModal();render()})});
+    view.querySelectorAll('#oBody [data-dsc]').forEach(b=>b.onclick=()=>{const g=opsGroups(opsFiltered(false)).find(g=>g[0].s.no+'|'+g[0].s.mode===b.dataset.dsc);if(g)deliveryCard(g)});
     view.querySelectorAll('#dBody [data-photo]').forEach(b=>b.onclick=()=>showProof(b.dataset.photo));
     view.querySelectorAll('#dBody [data-undo]').forEach(b=>b.onclick=()=>{const [no,i]=b.dataset.undo.split('|');const s=S.sales.find(x=>x.no===no),f=FLOW[effSale(s,s.lines[+i]).mode];setLineStatus(b.dataset.undo,f[f.length-2])});
   };
@@ -2305,6 +2307,36 @@ function setLineStatus(key,val){
 }
 
 /* ===== Operations: one Excel for pick-ups, one for deliveries ===== */
+const OPS_HEAD=['Receipt','Sale day','Customer','Phone','Article no.','Item','Colour','Qty','Status','Status updated','Balance (RM)','Remark','Done by'];
+const DELIVERY_HEAD=OPS_HEAD.concat(['Delivery date','Zone','Area','Address','Showroom invoice']);
+const opsCells=r=>[r.s.no,DAYS[r.s.day].l.split(' · ')[1],r.s.cust.name,String(r.s.cust.phone||''),r.l.id,r.st?r.st.item:'',r.st?r.st.color:'',r.l.qty,lineStatus(r.s,r.l),r.l.statusAt||'',balanceOf(r.s)>0.009?balanceOf(r.s):'',r.l.remark||'',r.l.doneBy||''];
+const deliveryCells=r=>opsCells(r).concat([isoToDmy(dueDate(r.s)),r.s.deliv?r.s.deliv.zone||'':'',r.s.deliv?r.s.deliv.area||'':'',r.s.cust.address||'',r.s.combineInv||'']);
+// Copy for Fadhil's delivery schedule: field by field, or one Excel row per item in the Delivery Excel's column order
+function deliveryCard(g){
+  const s=g[0].s,date=s.deliv&&s.deliv.date;
+  const fields=[['Receipt',s.no],['Delivery date',date?isoToDmy(date):''],['Customer',s.cust.name],['Phone',String(s.cust.phone||'')],['Address',s.cust.address||''],
+    ['Area',(s.deliv&&s.deliv.area)||''],['Zone',(s.deliv&&s.deliv.zone)||''],['Items',g.map(r=>r.l.qty+'× '+r.l.id+(r.st?' '+r.st.item+' '+r.st.color:'')).join('; ')],['Showroom invoice',s.combineInv||'']]
+    .map(([k,v])=>[k,String(v)]);
+  openModal(`<h2>For delivery schedule · ${esc(s.cust.name)}</h2>
+    <p class="muted" style="margin:0 0 10px">Tap <b>Copy</b> for one field, or <b>Copy all</b> to paste into Excel. Copy all gives one row per item, in the same columns as the Delivery Excel.</p>
+    <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">
+    ${fields.map(([k,v],i)=>`<div style="display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;${i%2?'background:#faf6ee':''}">
+      <span class="muted" style="font-size:12px;font-weight:700">${k}</span><span style="font-size:13.5px;word-break:break-word">${esc(v)||'<span class="muted">—</span>'}</span>
+      <button class="btn small" data-cf="${i}" ${v?'':'disabled'}>Copy</button></div>`).join('')}
+    </div>
+    <div class="actions"><button class="btn" id="dsAll">Copy all (Excel row)</button><button class="btn primary" id="dsClose">Done</button></div>`,
+  r=>{r.querySelector('#dsClose').onclick=()=>{closeModal();render()};
+    const done=()=>toast('Copied'),fail=()=>toast('Copy blocked in this viewer');
+    r.querySelectorAll('[data-cf]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(fields[+b.dataset.cf][1]);b.textContent='✓ Copied';setTimeout(()=>b.textContent='Copy',1200);done()}catch(e){fail()}});
+    r.querySelector('#dsAll').onclick=async()=>{const rows=g.map(deliveryCells),text=rows.map(c=>c.map(v=>String(v??'').replace(/[\t\n]+/g,' ')).join('\t')).join('\n');
+      // the table version keeps the leading 0 of the phone number when pasted into Excel
+      const html='<table>'+rows.map(c=>'<tr>'+c.map((v,i)=>`<td${DELIVERY_HEAD[i]==='Phone'?' style="mso-number-format:\'\\@\'"':''}>${esc(String(v??''))}</td>`).join('')+'</tr>').join('')+'</table>';
+      try{
+        try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})])}
+        catch(e){await navigator.clipboard.writeText(text)}
+        done()}catch(e){fail()}};
+  });
+}
 const OPS_EXPORTS={
   pickup:{file:'Joy-Clearance-Pickup',sheets:[['1 Self pick-up',r=>r.s.mode==='carry'],['2 Own transport',r=>r.s.mode==='transport'],['4 Pick up later',r=>r.s.mode==='later']]},
   delivery:{file:'Joy-Clearance-Delivery',sheets:[['3 JOY delivery',r=>r.s.mode==='delivery'],['3b Delivery + showroom',r=>r.s.mode==='combine'],['To schedule',r=>needsSchedule(r.s)&&!isDone(r.s,r.l)]]}};
@@ -2315,14 +2347,11 @@ async function exportOps(kind){
   if(pick&&paths.length){toast('Preparing Excel…');
     const {data}=await SB.storage.from('proofs').createSignedUrls(paths,60*60*24*30);
     (data||[]).forEach(d=>{if(d.signedUrl)links[d.path]=d.signedUrl})}
-  const head=['Receipt','Sale day','Customer','Phone','Article no.','Item','Colour','Qty','Status','Status updated','Balance (RM)','Remark','Done by']
-    .concat(pick?['Due date','Transporter','Photo']:['Delivery date','Zone','Area','Address','Showroom invoice']);
+  const head=pick?OPS_HEAD.concat(['Due date','Transporter','Photo']):DELIVERY_HEAD;
   const wb=XLSX.utils.book_new();
   x.sheets.forEach(([name,fn])=>{
     const rows=all.filter(fn).sort((a,b)=>a.s.no.localeCompare(b.s.no)||a.i-b.i);
-    const data=rows.map(r=>[r.s.no,DAYS[r.s.day].l.split(' · ')[1],r.s.cust.name,String(r.s.cust.phone||''),r.l.id,r.st?r.st.item:'',r.st?r.st.color:'',r.l.qty,lineStatus(r.s,r.l),r.l.statusAt||'',balanceOf(r.s)>0.009?balanceOf(r.s):'',r.l.remark||'',r.l.doneBy||'']
-      .concat(pick?[fmtD(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']
-        :[fmtD(dueDate(r.s)),r.s.deliv?r.s.deliv.zone||'':'',r.s.deliv?r.s.deliv.area||'':'',r.s.cust.address||'',r.s.combineInv||'']));
+    const data=rows.map(r=>pick?opsCells(r).concat([fmtD(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']):deliveryCells(r));
     const ws=XLSX.utils.aoa_to_sheet([head,...data]);
     if(pick)rows.forEach((r,n)=>{const u=links[r.l.photo];if(u)ws[XLSX.utils.encode_cell({r:n+1,c:head.length-1})].l={Target:u,Tooltip:'Opens the photo (link works for 30 days)'}});
     ws['!cols']=head.map((h,c)=>({wch:Math.min(45,Math.max(h.length,...data.map(d=>String(d[c]??'').length))+2)}));
