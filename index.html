@@ -3895,6 +3895,7 @@ function renderExport(){
 }
 
 /* ================= SHARED SYNC (Supabase) ================= */
+const LINK=new URLSearchParams(location.hash.slice(1));   // read before Supabase clears it
 const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_publishable_OW0zKxhtHSZ8IcAnofB_tA_4LDkSR1n');
 const SYNC={id:'trial',version:0,last:'',timer:null,running:null,remote:false,ready:false,me:null,warn:'',busy:false};
 const LOCAL_KEYS=['day','counter'];   // per laptop, never shared
@@ -4032,6 +4033,11 @@ setInterval(showRemote,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
 window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
 window.addEventListener('beforeunload',e=>{if(SYNC.ready&&snapOf(S)!==SYNC.last){e.preventDefault();e.returnValue=''}});
+function pwBox(id,auto){return `<div class="joy-login-pw"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>`}
+function wireEye(el){
+  const eye=el.querySelector('.joy-login-eye');
+  eye.onclick=()=>{const p=eye.parentNode.querySelector('input'),show=p.type==='password';p.type=show?'text':'password';eye.setAttribute('aria-pressed',show);eye.setAttribute('aria-label',show?'Hide password':'Show password')};
+}
 function loginScreen(msg){
   const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
   el.style.cssText='position:fixed;inset:0;z-index:9999';
@@ -4041,16 +4047,45 @@ function loginScreen(msg){
     <p class="joy-login-app">Joy Clearance Workboard</p>
     <p class="joy-login-sub">17–20 Dec 2026 · sign in with your JOY email</p>
     <div class="joy-login-fields"><div><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required></div>
-    <div><label for="lgP">Password</label><div class="joy-login-pw"><input id="lgP" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
+    <div><label for="lgP">Password</label>${pwBox('lgP','current-password')}
+    <button type="button" class="joy-login-link" id="lgForgot">Forgot password?</button></div>
     <div id="lgErr" class="joy-login-err" ${msg?'':'hidden'}>${esc(msg||'')}</div>
     <button type="submit">Sign in</button></div></form>`;
   document.body.appendChild(el);
-  const eye=el.querySelector('.joy-login-eye');
-  eye.onclick=()=>{const p=el.querySelector('#lgP'),show=p.type==='password';p.type=show?'text':'password';eye.setAttribute('aria-pressed',show);eye.setAttribute('aria-label',show?'Hide password':'Show password')};
+  wireEye(el);
+  el.querySelector('#lgForgot').onclick=async e=>{
+    const b=e.currentTarget,er=el.querySelector('#lgErr'),em=el.querySelector('#lgE');
+    const say=(t,ok)=>{er.textContent=t;er.classList.toggle('ok',!!ok);er.hidden=false};
+    if(!em.value.trim()||!em.checkValidity()){say('Key in your email above, then tap Forgot password.');em.focus();return}
+    b.disabled=true;
+    const {error}=await SB.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+'/'});
+    b.disabled=false;
+    if(error)say('Could not send the reset email. Wait a while and try again, or ask Azrul.');
+    else say('Reset link sent if that email has a login. Check your inbox and spam.',true);
+  };
   el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button[type=submit]');b.disabled=true;b.textContent='Signing in…';
     const {error}=await SB.auth.signInWithPassword({email:el.querySelector('#lgE').value.trim(),password:el.querySelector('#lgP').value});
-    if(error){const er=el.querySelector('#lgErr');er.textContent='Wrong email or password.';er.hidden=false;b.disabled=false;b.textContent='Sign in';return}
+    if(error){const er=el.querySelector('#lgErr');er.textContent='Wrong email or password.';er.classList.remove('ok');er.hidden=false;b.disabled=false;b.textContent='Sign in';return}
     el.remove();afterLogin()};
+}
+function newPasswordScreen(){
+  const el=document.createElement('div');el.id='loginGate';el.className='joy-login';
+  el.style.cssText='position:fixed;inset:0;z-index:9999';
+  const logo=(document.querySelector('.joylogo')||{}).src||'';
+  el.innerHTML=`<form class="joy-login-card">${logo?`<img class="joy-login-logo" src="${logo}" alt="JOY">`:''}<span class="joy-login-badge">Clearance · Bangsar</span>
+    <h1>New password</h1>
+    <p class="joy-login-sub">At least 8 characters</p>
+    <div class="joy-login-fields"><div><label for="lgN">New password</label>${pwBox('lgN','new-password')}</div>
+    <div id="lgErr" class="joy-login-err" hidden></div>
+    <button type="submit">Save password</button></div></form>`;
+  document.body.appendChild(el);
+  wireEye(el);
+  el.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=el.querySelector('button[type=submit]'),er=el.querySelector('#lgErr'),v=el.querySelector('#lgN').value;
+    if(v.length<8){er.textContent='At least 8 characters.';er.hidden=false;return}
+    b.disabled=true;b.textContent='Saving…';
+    const {error}=await SB.auth.updateUser({password:v});
+    if(error){er.textContent=error.message;er.hidden=false;b.disabled=false;b.textContent='Save password';return}
+    el.remove();toast('Password changed');afterLogin()};
 }
 async function afterLogin(){
   const {data:{user}}=await SB.auth.getUser();SYNC.me=user;
@@ -4070,7 +4105,9 @@ async function startSync(){
       if(v.length<8){er.textContent='At least 8 characters.';er.hidden=false;return}
       const {error}=await SB.auth.updateUser({password:v});if(error){er.textContent=error.message;er.hidden=false;return}closeModal();toast('Password changed')}});
   const {data:{session}}=await SB.auth.getSession();
-  if(session)afterLogin();else loginScreen();
+  if(session&&LINK.get('type')==='recovery')newPasswordScreen();
+  else if(session)afterLogin();
+  else loginScreen(LINK.get('error_code')?'That reset link no longer works. Tap Forgot password for a new one.':'');
 }
 
 /* ================= BOOT ================= */

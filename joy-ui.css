@@ -145,9 +145,12 @@ html[data-mat="solid"] .ap{background:#fff}
 .joy-login-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .joy-login-eye .slash{display:none}
 .joy-login-eye[aria-pressed="true"] .slash{display:inline}
+.joy-login-card .joy-login-link{display:block;margin:4px 0 0 auto;min-height:36px;padding:0 2px;border:0;background:none;box-shadow:none;color:#fff;font:700 13px "DM Sans",sans-serif;text-decoration:underline;text-shadow:0 1px 4px rgba(30,16,4,.5);cursor:pointer}
+.joy-login-card .joy-login-link:disabled{opacity:.6}
 .joy-login-card button[type="submit"]{min-height:48px;border:1px solid rgba(255,255,255,.55);border-radius:14px;margin-top:4px;background:linear-gradient(180deg,#ffd256,#f0a812);color:#2a1c02;font-weight:800;font-size:14px;box-shadow:0 10px 24px rgba(216,139,11,.45),inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer}
 .joy-login-card button[type="submit"]:disabled{opacity:.6;cursor:default}
 .joy-login-err{background:rgba(255,224,229,.9);color:#ad1f39;font-size:12.5px;font-weight:600;padding:10px 12px;border-radius:12px}
+.joy-login-err.ok{background:rgba(226,246,232,.92);color:#1f6b3a}
 .joy-login-err[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.joy-login-card{animation:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.joy-login-card{background:rgba(70,44,22,.78)}}
