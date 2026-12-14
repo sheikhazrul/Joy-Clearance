@@ -1145,13 +1145,14 @@ function targetCard(byDay,bySp){
 const SALES_QUOTES=["Every customer who walks in is a chance to make someone's home better.","Smile first. The sale follows.","Listen more than you talk. Customers tell you what they need.","Small wins add up to a big day. Keep going.","Be helpful, not pushy. Trust sells more than pressure.","A good greeting in the first 10 seconds changes the whole visit.","Know your products, and the customer will trust your advice.","Today's target is reached one happy customer at a time.","Stay positive. Energy is contagious on the shop floor.","Follow up today. Many sales are won by the second message.","Make it easy for the customer to say yes.","Great service gets remembered, and remembered customers come back.","Teamwork at the counter makes the queue move and the sales grow.","Every no brings you closer to the next yes.","Treat every customer like your best customer of the day."];
 let lastQuote=-1;
 let myProfile={name:'',photo:''}; // the signed-in person, set after login
+let ownProfile=myProfile, canPickProfile=false; // only Sheikh Azrul and Shazwan get the Profile list
 // Login names that don't match their photo file name
 const PHOTO_FOR={'sheikh azrul':'azrul','ariff rijal':'ariff-rijal','chris lee':'chris','darshini':'dashini','hasyimah':'hasyima'};
 function greetingHTML(){
   const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
   let i;do{i=Math.floor(Math.random()*SALES_QUOTES.length)}while(i===lastQuote&&SALES_QUOTES.length>1);lastQuote=i;
   const me=myProfile;
-  return `<div class="hero"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${me.photo?avImg(me.photo,72,me.name):''}<div style="flex:1;min-width:200px"><div class="hi">Welcome back</div><div class="big">${g}${me.name?', '+esc(me.name):''}</div></div></div><div class="q">“${esc(SALES_QUOTES[i])}”</div></div>`;
+  return `<div class="hero"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${me.photo?avImg(me.photo,72,me.name):''}<div style="flex:1;min-width:200px"><div class="hi">Welcome back</div><div class="big">${g}${me.name?', '+esc(me.name):''}</div></div>${canPickProfile?`<label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">Profile <select id="meSel" style="width:auto;min-height:34px;border-radius:99px">${TEAM.map(t=>`<option value="${t[1]}"${t[1]===me.photo?' selected':''}>${esc(t[0])}</option>`).join('')}</select></label>`:''}</div><div class="q">“${esc(SALES_QUOTES[i])}”</div></div>`;
 }
 function renderDash(){
   const target=sum(S.stock.map(s=>s.cp*s.qty));
@@ -1214,6 +1215,7 @@ function renderDash(){
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Counter</th><th>Customer</th><th>Assisted</th><th>Collection</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
     ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
     </tbody></table></div></div>`;
+  const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{const t=TEAM.find(x=>x[1]===meSel.value);myProfile=t[1]===ownProfile.photo?ownProfile:{name:t[0],photo:t[1]};render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
   view.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.no===b.dataset.link);
     openModal(`<h2>Link showroom invoice · ${s.no}</h2><p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)}. The clearance items will be delivered with this showroom order.</p>
@@ -4094,6 +4096,7 @@ async function afterLogin(){
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
   const nm=st?st.name:user.email.split('@')[0],key=nm.toLowerCase();
   myProfile={name:nm,photo:PHOTO_FOR[key]||(key==='maznah'?key:(TEAM.find(t=>t[0].toLowerCase()===key)||[])[1]||'')};
+  ownProfile=myProfile;canPickProfile=APPROVERS.includes(nm);
   const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
   if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
