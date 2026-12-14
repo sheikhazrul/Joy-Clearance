@@ -825,7 +825,11 @@ function whDeduct(q){giftConfirm(q);
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
   return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
 function whTag(l){const b=whBal(l.code);if(b===null)return '';
-  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:`<br><span class='muted' style='font-size:11.5px'>Warehouse: ${b} available</span>`}
+  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
+// Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
+function whBalCell(code,qty){const b=whBal(code);if(b===null)return `<span class='muted' title='Not in warehouse stock'>–</span>`;
+  const w=whById(code),n=Math.max(0,b),bad=qty!=null&&+qty>b;
+  return `<span class='pill ${bad?'p-red':n>3?'p-green':n>0?'p-amber':'p-red'}' title='${esc(w&&w.loc||'')}'>${n}</span>`}
 // Per-item delivery (Zone 1 & 2 standard only), capped at the zone rate. Order matters: first match wins.
 const DELIV_RULES = [
   [/STONE.*DINING TABLE|DINING TABLE.*STONE/,99],[/BED ?FRAME|MATTRESS|SOFA|SEATER|WARDROBE|SIDE ?BOARD|SHOE RACK/,99],
@@ -2911,9 +2915,9 @@ function renderQuote(){
       <input id='qBq' type='text' value='${esc(d.bq)}' placeholder='Search item, colour or code' autocomplete='off' style='margin-bottom:6px'>
       <div style='max-height:260px;overflow:auto'>${browseList.map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc(p.color)}</div></div>
-        <b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
-    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
-    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='7' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
+        <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
+    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
+    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
     </tbody></table></div>
     <h3>Collection</h3>
     <div class='seg' role='group' aria-label='Collection'>
