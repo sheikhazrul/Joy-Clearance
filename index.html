@@ -69,6 +69,9 @@ details.manage{position:relative}details.manage summary{cursor:pointer;list-styl
 .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 .counter-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 @media (max-width:900px){.counter-grid{grid-template-columns:1fr}}
+@media (max-width:700px){#view table.stocktbl .pill{white-space:nowrap}}
+/* table cell wrapper used by the phone cards; invisible on laptops */
+.cv{display:contents}
 /* narrow laptop windows: the two checkout columns must never overlap, so stack them */
 .counter-grid>.grid{grid-template-columns:minmax(0,1fr);min-width:0}
 .counter-grid .card{min-width:0}
@@ -448,6 +451,9 @@ img{max-width:100%}
   table:not(.rc-tbl):not(.exp) tr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 12px;margin-bottom:10px}
   table:not(.rc-tbl):not(.exp) td{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;border:0;border-bottom:1px solid #f3f3f6;padding:7px 0;white-space:normal!important;overflow-wrap:anywhere}
   table:not(.rc-tbl):not(.exp) td:last-child{border-bottom:0}
+  table:not(.rc-tbl):not(.exp) td>.cv{display:block;flex:1;min-width:0}
+  table:not(.rc-tbl):not(.exp) td[data-label=""]>.cv{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+  table:not(.rc-tbl):not(.exp) td[data-label=""]>.cv>br{display:none}
   table:not(.rc-tbl):not(.exp) td::before{content:attr(data-label);flex:none;max-width:42%;text-align:left;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   table:not(.rc-tbl):not(.exp) td[data-label=""]::before{display:none}
   table:not(.rc-tbl):not(.exp) td:empty{display:none}
@@ -685,6 +691,11 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
         [].forEach.call(tr.children,function(td){
           if(td.tagName!=='TD')return;
           if(!td.hasAttribute('data-label'))td.setAttribute('data-label',(td.colSpan>1)?'':(hs[i]||''));
+          // phone cards: keep a cell's contents together, or each piece becomes its own thin column
+          if(!t.classList.contains('stocktbl')){
+            var parts=[].filter.call(td.childNodes,function(n){return n.nodeType===1||(n.nodeType===3&&n.textContent.trim())});
+            if(parts.length>1){var box=document.createElement('div');box.className='cv';while(td.firstChild)box.appendChild(td.firstChild);td.appendChild(box)}
+          }
           i+=td.colSpan||1;
         });
       });
