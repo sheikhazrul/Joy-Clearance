@@ -493,6 +493,27 @@ img{max-width:100%}
   #view table.stocktbl td[data-label^="RRP" i]{grid-area:rrp;font-size:12px;color:var(--muted)}
   #view table.stocktbl td[data-label^="Clear" i]{grid-area:clr;font-size:19px;font-weight:800}
   #view table.stocktbl td:first-child{grid-area:edit;justify-self:end}
+  /* checkout / quotation item lines: item name on top, then ONE horizontal line (qty · RRP · price · amount) */
+  #view table.cart tr{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(88px,1.1fr) auto;grid-template-areas:"item item item del" "code code code code" "qty rrp price amt";gap:6px 10px;align-items:end;padding:12px}
+  #view table.cart td{display:block;width:auto;padding:0;border:0;text-align:left;min-width:0;font-size:13px;background:transparent}
+  #view table.cart td::before{display:block;max-width:none;margin:0;font-size:9.5px;position:absolute;top:0;left:0;white-space:nowrap;text-decoration:none}
+  #view table.cart td.num{position:relative;padding-top:15px;align-self:start}
+  #view table.cart td.num:nth-last-child(2)::before{left:auto;right:0}
+  #view table.cart td:nth-child(1){grid-area:code;font-size:11.5px;color:var(--muted)}
+  #view table.cart td:nth-child(1)::before{display:none}
+  #view table.cart td:nth-child(2){grid-area:item;font-size:15px;font-weight:800;line-height:1.25}
+  #view table.cart td:nth-child(2)::before{display:none}
+  #view table.cart td:last-child{grid-area:del;justify-self:end;align-self:start}
+  #view table.cart td:last-child::before{display:none}
+  #view table.cart td:nth-child(3){grid-area:qty}
+  #view table.cart td.num:nth-last-child(2){grid-area:amt;font-size:15px;text-align:right}
+  #view table.cart input{width:100%!important;min-height:40px;padding:6px 8px;font-size:15px}
+  /* quotation lines have an extra Balance cell (4th): fold it into the code line, RRP/price take the 4th and 5th/6th slots */
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3)){grid-area:code;justify-self:end;font-size:11.5px}
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3)){padding-top:0;align-self:center}
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3))::before{position:static;display:inline;margin:0 6px 0 0}
+  #view table.cart td.strike{grid-area:rrp}
+  #view table.cart td:nth-last-child(3):not(.strike){grid-area:price}
   #view table.stocktbl .xc{display:none}
   #view table.stocktbl td[data-label^="Supp" i],#view table.stocktbl td[data-label^="Qty" i],#view table.stocktbl td[data-label^="Deliv" i]{display:none}
   /* stack side-by-side blocks that use inline grid/flex (sales target, split cards...) */
@@ -1843,7 +1864,7 @@ function renderCounter(){
           <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
       <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}</datalist>
-      <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
+      <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
       <div class="totals" style="margin-top:10px">
@@ -2985,7 +3006,7 @@ function renderQuote(){
       <div style='max-height:260px;overflow:auto'>${browseList.map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc(p.color)}</div></div>
         <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
-    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
+    <div class='tscroll'><table class='cart'><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
     ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
     </tbody></table></div>
     <h3>Collection</h3>
