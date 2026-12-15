@@ -3365,7 +3365,7 @@ const TRIAL_NO_DYNAMOD=!/[?&]dmtest=1/.test(location.search); // pushing is on o
 const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push';
 const DM_LOCATIONS=[['HQ','HQ (warehouse)'],['DUBS','DUBS (Bangsar display)'],['DUHQ','DUHQ (Damansara display)']]; // first = default
 function dmCell(x){const d=x.dm||{};
-  if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`;
+  if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`+(TRIAL_NO_DYNAMOD?'':`<button class="linkbtn" data-qpay="${x.no}">Check payment (test)</button><br>`);
   if(d.status==='failed')return `<span class="pill p-red">Push failed</span> <button class="linkbtn" data-qp="${x.no}">Retry push</button><div class="muted" style="font-size:11px;max-width:200px">${esc(d.err||'')}</div>`;
   return `<button class="btn small primary" data-qp="${x.no}">Push quotation to Dynamod</button><br>`;
 }
@@ -3374,6 +3374,16 @@ async function dmCall(body){
   const r=await fetch(DM_URL,{method:'POST',headers:{'Content-Type':'application/json','x-clearance-pin':ui.dmPin},body:JSON.stringify(body)});
   if(r.status===401){ui.dmPin='';throw new Error('Wrong PIN')}
   return r.json();
+}
+// Test link only: read-only look at the invoice and receipts Dynamod has for this quotation
+async function dmPayCheck(q){
+  if(!ui.dmPin){ui.dmPin=window.prompt('Clearance PIN')||'';}
+  blocker('Checking payment in Dynamod…');let x;
+  try{const r=await fetch(DM_URL.replace('dynamod-push','dynamod-paycheck'),{method:'POST',headers:{'Content-Type':'application/json','x-clearance-pin':ui.dmPin},body:JSON.stringify({quotation_no:q.dm.no})});
+    if(r.status===401){ui.dmPin='';throw new Error('Wrong PIN')}x=await r.json()}
+  catch(e){x={error:e.message}}
+  blocker('');
+  openModal(`<h2>Payment check · ${esc(q.dm.no)}</h2>${x.ok?`<p><b>Result: ${esc(x.status)}</b><br>Invoice: ${esc(x.invoices.map(i=>i.no+' '+rm(i.total)+(i.voided?' (void)':'')).join(', ')||'none found')}<br>Receipts: ${esc(x.receipts.map(i=>i.no+' '+rm(i.amount)).join(', ')||'none found')}<br>Paid ${rm(x.paid)} of ${rm(x.total)}</p><p class="muted" style="font-size:11px">${esc(JSON.stringify(x.info))}</p>`:`<div class="note red">${esc(x.error||'Failed')}</div>`}<div class="actions"><button class="btn primary" id="pOk">OK</button></div>`,r=>{r.querySelector('#pOk').onclick=closeModal});
 }
 function dmItems(q){
   const o=q.opts[q.sent.opt],s=o.snap,gross=sum(o.lines.map(l=>l.qty*l.price));let left=+s.disc||0;
@@ -3407,6 +3417,7 @@ async function dmPush(q){
       }catch(e){const el=r.querySelector('#dmErr');el.textContent=e.message;el.hidden=false;b.disabled=false;b.textContent='Try again'}};});
 }
 function qtWireRows(root){
+  root.querySelectorAll('[data-qpay]').forEach(b=>b.onclick=()=>dmPayCheck(S.quotes.find(q=>q.no===b.dataset.qpay)));
   root.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>dmPush(S.quotes.find(q=>q.no===b.dataset.qp)));
   root.querySelectorAll('[data-qv]').forEach(b=>b.onclick=()=>qtPreview(S.quotes.find(q=>q.no===b.dataset.qv)));
   root.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qs);qtCounter(q,q.sent.opt)});
