@@ -47,7 +47,20 @@ h1,h2,h3{margin:0}
 .bigsearch{position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:8px 0 10px}
 .bigsearch input{width:100%;font-size:22px;padding:14px 16px;border:2px solid var(--amber);border-radius:12px;box-sizing:border-box}
 .stocktbl{table-layout:auto}
-.stocktbl td,.stocktbl th{font-size:13px;padding:8px 5px;white-space:normal;overflow-wrap:anywhere}
+.stocktbl td,.stocktbl th{font-size:13px;padding:8px 6px;white-space:normal;overflow-wrap:normal;word-break:normal}
+/* laptop/tablet: keep readable column widths and scroll sideways instead of squeezing text one letter per line */
+@media (min-width:701px){
+  .stocktbl{width:max-content;min-width:100%}
+  .stocktbl th{white-space:nowrap}
+  .stocktbl td:nth-child(2){min-width:110px;white-space:nowrap}
+  .stocktbl td:nth-child(3){min-width:200px}
+  .stocktbl td:nth-child(4){min-width:110px}
+  .stocktbl td:nth-child(5){min-width:70px}
+  .stocktbl td:nth-child(6){min-width:120px}
+  .stocktbl td.num{min-width:64px}
+  .stocktbl td:nth-child(11),.stocktbl td:nth-child(12){min-width:96px}
+  .stocktbl td.xc{min-width:90px}
+}
 .stocktbl th{font-size:10.5px;line-height:1.2}
 .stocktbl td.mono,.stocktbl td.num{white-space:nowrap;overflow-wrap:normal}
 .stocktbl td:nth-child(10){font-size:18px;background:#fbf3e0}
@@ -493,6 +506,27 @@ img{max-width:100%}
   #view table.stocktbl td[data-label^="RRP" i]{grid-area:rrp;font-size:12px;color:var(--muted)}
   #view table.stocktbl td[data-label^="Clear" i]{grid-area:clr;font-size:19px;font-weight:800}
   #view table.stocktbl td:first-child{grid-area:edit;justify-self:end}
+  /* checkout / quotation item lines: item name on top, then ONE horizontal line (qty · RRP · price · amount) */
+  #view table.cart tr{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(88px,1.1fr) auto;grid-template-areas:"item item item del" "code code code code" "qty rrp price amt";gap:6px 10px;align-items:end;padding:12px}
+  #view table.cart td{display:block;width:auto;padding:0;border:0;text-align:left;min-width:0;font-size:13px;background:transparent}
+  #view table.cart td::before{display:block;max-width:none;margin:0;font-size:9.5px;position:absolute;top:0;left:0;white-space:nowrap;text-decoration:none}
+  #view table.cart td.num{position:relative;padding-top:15px;align-self:start}
+  #view table.cart td.num:nth-last-child(2)::before{left:auto;right:0}
+  #view table.cart td:nth-child(1){grid-area:code;font-size:11.5px;color:var(--muted)}
+  #view table.cart td:nth-child(1)::before{display:none}
+  #view table.cart td:nth-child(2){grid-area:item;font-size:15px;font-weight:800;line-height:1.25}
+  #view table.cart td:nth-child(2)::before{display:none}
+  #view table.cart td:last-child{grid-area:del;justify-self:end;align-self:start}
+  #view table.cart td:last-child::before{display:none}
+  #view table.cart td:nth-child(3){grid-area:qty}
+  #view table.cart td.num:nth-last-child(2){grid-area:amt;font-size:15px;text-align:right}
+  #view table.cart input{width:100%!important;min-height:40px;padding:6px 8px;font-size:15px}
+  /* quotation lines have an extra Balance cell (4th): fold it into the code line, RRP/price take the 4th and 5th/6th slots */
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3)){grid-area:code;justify-self:end;font-size:11.5px}
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3)){padding-top:0;align-self:center}
+  #view table.cart td:nth-child(4):not(.strike):not(:nth-last-child(3))::before{position:static;display:inline;margin:0 6px 0 0}
+  #view table.cart td.strike{grid-area:rrp}
+  #view table.cart td:nth-last-child(3):not(.strike){grid-area:price}
   #view table.stocktbl .xc{display:none}
   #view table.stocktbl td[data-label^="Supp" i],#view table.stocktbl td[data-label^="Qty" i],#view table.stocktbl td[data-label^="Deliv" i]{display:none}
   /* stack side-by-side blocks that use inline grid/flex (sales target, split cards...) */
@@ -1843,7 +1877,7 @@ function renderCounter(){
           <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
       <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}</datalist>
-      <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
+      <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
       <div class="totals" style="margin-top:10px">
@@ -2428,7 +2462,7 @@ function receiptRowsHTML(rows){
 function listSwitch(cur){
   qtInit();const dr=S.quotes.filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=QT_UNTIL).length,wt=S.quotes.filter(x=>qtStage(x)==='received').length,od=S.quotes.filter(x=>x.sent).length;
   const b=(id,t,sub)=>`<button type="button" data-ls="${id}" aria-pressed="${cur===id}">${t}<br><span class="muted" style="font-weight:400">${sub}</span></button>`;
-  return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+dr.length,vd+' drafts still valid')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
+  return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+S.quotes.filter(x=>!x.sent||qtStage(x)==='received').length,vd+' still open')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
 }
 function listSwitchOld(cur){
   qtInit();const act=allReceipts().filter(x=>!x.void).length,vq=S.quotes.filter(q=>Date.now()<=QT_UNTIL).length;
@@ -2985,7 +3019,7 @@ function renderQuote(){
       <div style='max-height:260px;overflow:auto'>${browseList.map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc(p.color)}</div></div>
         <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
-    <div class='tscroll'><table><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
+    <div class='tscroll'><table class='cart'><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
     ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
     </tbody></table></div>
     <h3>Collection</h3>
@@ -3328,7 +3362,10 @@ function qtMatches(orders){
   qtInit();const f=orders?ui.ol:ui.ql,q=f.q.trim().toLowerCase(),digitsOnly=/^[\d\s+\-()]+$/.test(q),qd=cleanPhone(q);
   return S.quotes.filter(x=>{
     const st=qtState(x);
-    if(orders?!x.sent:!!x.sent)return false;
+    if(orders&&!x.sent)return false;
+    if(!orders&&x.sent&&qtStage(x)!=='received')return false; // once the counter starts processing, it leaves this list
+    if(!orders&&f.status==='confirmed'&&!x.sent)return false;
+    if(!orders&&['valid','soon','expired'].includes(f.status)&&x.sent)return false; // follow-up filters look at quotations not yet confirmed
     if(f.status==='valid'&&st==='expired')return false;
     if(f.status==='soon'&&st!=='soon')return false;
     if(f.status==='expired'&&st!=='expired')return false;
@@ -3512,21 +3549,22 @@ function qtDelivTd(x){
   return `<td style="min-width:160px">${x.delivDate?'<span class="pill p-green">✓ DELIVERY ARRANGED</span>':'<span class="pill p-amber">DELIVERY DATE NEEDED</span>'}<label class="muted" style="font-size:11px;display:block;margin-top:4px">Delivery date (set at delivery counter)</label>${dateFieldHTML('qd:'+x.no,x.delivDate||'')}</td>`;
 }
 function qtRowsHTML(rows){
-  return rows.map(x=>{const st=qtState(x),tots=x.opts.map(o=>o.snap.total),lo=Math.min(...tots),hi=Math.max(...tots);
-    const pill=st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
+  return rows.map(x=>{const st=qtState(x),tots=x.opts.map(o=>o.snap.total),lo=Math.min(...tots),hi=Math.max(...tots),cs=qtStage(x),chosen=x.sent?x.sent.opt:-1;
+    const CSL={received:'WAITING IN QUEUE',processing:'PROCESSING',paid:'PAID'};
+    const pill=x.sent?`<span class="pill p-blue">CONFIRMED · ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
     return `<tr><td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.created)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
-      <td style="font-size:12px">${x.opts.map((o,i)=>`<div><b>Q${i+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
-      <td class="num"><b>${lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.opts.length} option(s)</div></td>
+      <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
+      <td class="num"><b>${x.sent?rm0(x.opts[chosen].snap.total):lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.sent?'chosen Q'+(chosen+1)+' of '+x.opts.length:x.opts.length+' option(s)'}</div></td>
       <td>${esc(x.by||'—')}</td>
       <td>${QT_UNTIL_TXT}<div>${pill}</div></td>
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button><br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button>${x.sent?'':`<br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button>`}<br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
 }
 function renderQuotes(){
-  qtInit();const rows=qtMatches(),all=S.quotes.filter(x=>!x.sent),val=all.filter(x=>qtState(x)!=='expired'),exp=all.length-val.length;
+  qtInit();const rows=qtMatches(),all=S.quotes.filter(x=>!x.sent||qtStage(x)==='received'),open=all.filter(x=>!x.sent),val=open.filter(x=>qtState(x)!=='expired'),exp=open.length-val.length,conf=all.length-open.length;
   view.innerHTML=listSwitch('quotes')+`
   <div class="grid g4" style="margin-bottom:14px">
-    <div class="card kpi"><div class="lbl">Quotations</div><div class="val">${all.length}</div><div class="sub">${sum(all.map(x=>x.opts.length))} options in total</div></div>
+    <div class="card kpi"><div class="lbl">Quotations</div><div class="val">${all.length}</div><div class="sub">${sum(all.map(x=>x.opts.length))} options in total · ${conf} confirmed</div></div>
     <div class="card kpi"><div class="lbl">Still valid</div><div class="val">${val.length}</div><div class="sub">${val.filter(x=>qtState(x)==='soon').length} expiring today</div></div>
     <div class="card kpi"><div class="lbl">Expired</div><div class="val">${exp}</div><div class="sub">all valid until ${QT_UNTIL_TXT}</div></div>
     <div class="card kpi"><div class="lbl">Open value</div><div class="val">${rm0(sum(val.map(x=>Math.max(...x.opts.map(o=>o.snap.total)))))}</div><div class="sub">highest option per valid quotation</div></div>
@@ -3534,10 +3572,10 @@ function renderQuotes(){
   <div class="card">
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="lQ">Search</label><input id="lQ" type="text" value="${esc(ui.ql.q)}" placeholder="Quotation no. (QT-…), phone, customer name, item code or name, staff"></div>
-      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option></select></div>
+      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option><option value="confirmed" ${ui.ql.status==='confirmed'?'selected':''}>Confirmed (at counter)</option></select></div>
       <button class="btn primary" id="lNew" style="margin-bottom:10px">+ New quotation</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px" id="lCount">${rows.length} of ${all.length} quotations. Quotations are drafts, not confirmed orders. Use Confirm order to send one to the counter queue.</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px" id="lCount">${rows.length} of ${all.length} quotations. Quotations stay here for follow-up, even after the customer confirms, until the counter starts processing the order. Then they move to Counter Orders only. Changes to a confirmed one are made in Counter Orders.</div>
     <div class="tscroll"><table><thead><tr><th>Quotation</th><th>Customer</th><th>Options</th><th class="num">Total</th><th>Prepared by</th><th>Valid until</th><th></th></tr></thead><tbody id="lBody">${qtRowsHTML(rows)}</tbody></table></div>
   </div>`;
   wireSwitch();
