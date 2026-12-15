@@ -513,6 +513,16 @@ img{max-width:100%}
   #view table.stocktbl td[data-label^="RRP" i]{grid-area:rrp;font-size:12px;color:var(--muted)}
   #view table.stocktbl td[data-label^="Clear" i]{grid-area:clr;font-size:19px;font-weight:800}
   #view table.stocktbl td:first-child{grid-area:edit;justify-self:end}
+  /* free appliance picker: one compact row per appliance (name + code, points, stock on the left; − qty + on the right) */
+  #view table.gift tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"item item qty" "pts avail qty";gap:2px 10px;align-items:center;padding:8px 12px;margin-bottom:8px}
+  #view table.gift td{display:block;width:auto;padding:0;border:0;text-align:left;min-width:0;background:transparent;font-size:13px}
+  #view table.gift td::before{display:none}
+  #view table.gift td:nth-child(1){grid-area:item;font-size:14px;line-height:1.25}
+  #view table.gift td:nth-child(1) .muted{display:inline;margin-left:6px}
+  #view table.gift td:nth-child(2){grid-area:pts}
+  #view table.gift td:nth-child(2)::after{content:" pts";font-weight:700}
+  #view table.gift td:nth-child(3){grid-area:avail}
+  #view table.gift td:nth-child(4){grid-area:qty;white-space:nowrap;justify-self:end}
   /* checkout / quotation item lines: item name on top, then ONE horizontal line (qty · RRP · price · amount) */
   #view table.cart tr{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(88px,1.1fr) auto;grid-template-areas:"item item item del" "code code code code" "qty rrp price amt";gap:6px 10px;align-items:end;padding:12px}
   #view table.cart td{display:block;width:auto;padding:0;border:0;text-align:left;min-width:0;font-size:13px;background:transparent}
@@ -3783,7 +3793,7 @@ function giftPickerHTML(o,i,phone,exceptNo,total){
     return `<tr style="${!n&&!can?'opacity:.45':''}"><td><b>${esc(g.item)}</b><div class="muted" style="font-size:11.5px">${esc(g.sup)}</div></td><td class="num"><b>${g.pts}</b></td><td>${tag}${pre}</td><td class="num" style="white-space:nowrap"><button type="button" class="btn small" data-gadj="-1" data-gid="${g.id}" data-oi="${i}" ${n?'':'disabled'}>−</button> <b style="display:inline-block;min-width:24px;text-align:center">${n}</b> <button type="button" class="btn small primary" data-gadj="1" data-gid="${g.id}" data-oi="${i}" ${can?'':'disabled'}>+</button></td></tr>`}).join('');
   return box(sp+`<div style="margin-bottom:8px">${pill('Earned',led.earned+' pts','p-green')}${led.prevUsed?pill('Used before',led.prevUsed+' pts','p-grey'):''}${pill('Selected',used+' pts','p-blue')}${pill('Left',left+' pts',left?'p-amber':'p-grey')}</div>
     ${nx?`<div class="muted" style="font-size:12px;margin-bottom:6px">Spend ${rm(nx.at-led.spend)} more to reach ${nx.pts} points.</div>`:''}
-    <div class="tscroll"><table><thead><tr><th>Free appliance</th><th class="num">Points</th><th>Availability</th><th class="num">Qty</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">No free appliance can be redeemed with the points left.</td></tr>'}</tbody></table></div>
+    <div class="tscroll"><table class="gift"><thead><tr><th>Free appliance</th><th class="num">Points</th><th>Availability</th><th class="num">Qty</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">No free appliance can be redeemed with the points left.</td></tr>'}</tbody></table></div>
     <div class="hint" style="margin-top:8px">Unused points are forfeited: no refund, no cash, no discount. Stock only deducts when the order is marked <b>Paid</b> at the counter. In-stock items are collected the same day; <b>pre-order</b> items are collected at the <b>Damansara Utama showroom</b> when ready (not delivered with the order).</div>`);
 }
 function giftModal(q,i,after){
