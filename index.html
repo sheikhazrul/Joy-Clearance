@@ -3070,7 +3070,7 @@ function renderQuote(){
     </tbody></table></div>
     <h3>Collection</h3>
     <div class='seg' role='group' aria-label='Collection'>
-      <button type='button' data-mode='carry' data-oi='${i}' aria-pressed='${o.mode==='carry'}'>1 · Self pick-up<br><span class='muted' style='font-weight:400'>no delivery</span></button>
+      <button type='button' data-mode='carry' data-oi='${i}' aria-pressed='${o.mode==='carry'}'>1 · Self pick-up<br><span class='muted' style='font-weight:400'>${o.pickup?'JOY '+o.pickup:'choose where'}</span></button>
       <button type='button' data-mode='warehouse' data-oi='${i}' aria-pressed='${o.mode==='warehouse'}'>2 · Self collect at warehouse<br><span class='muted' style='font-weight:400'>no delivery</span></button>
       <button type='button' data-mode='delivery' data-oi='${i}' aria-pressed='${o.mode==='delivery'}'>3 · JOY delivery<br><span class='muted' style='font-weight:400'>address + charge</span></button>
     </div>
@@ -3088,10 +3088,7 @@ function renderQuote(){
         :o.express?`<div class='note'>Express delivery is always charged (no free delivery).</div>`
         :`<div class='note'>Charged: total is ${rm(t.net)}. ${rm(FREE_DELIVERY_MIN-t.net)} more for free delivery.</div>`}`
       :o.mode==='warehouse'?`<div class='note green'>Customer collects at the warehouse themselves. <b>No delivery</b>, FOC.</div>`
-      :`<div class='hint muted' style='margin-bottom:8px'>Customer collects. No delivery charge.</div>
-        <div style='font-weight:800;font-size:13px;margin-bottom:6px'>Pick up at *</div>
-        <div class='seg' role='group' aria-label='Pick-up location'>${PICK_LOCS.map(L=>`<button type='button' data-ploc='${L}' data-oi='${i}' aria-pressed='${o.pickup===L}'>JOY ${L}</button>`).join('')}</div>
-        ${o.pickup?'':`<div class='hint' style='color:var(--red);margin-top:6px'>Choose Bangsar or Damansara.</div>`}`}
+      :`<div class='hint muted'>Customer collects${o.pickup?' at <b>JOY '+o.pickup+'</b>':''}. No delivery charge.${o.pickup?'':` <b style='color:var(--red)'>Tap Self pick-up above to choose Bangsar or Damansara.</b>`}</div>`}
     </div>
     ${giftPickerHTML(o,i,d.phone,d.savedNo,t.total)}<div class='totals' style='margin-top:10px'>
       <div><span>Normal price (RRP)</span><span class='strike'>${rm(t.rrp)}</span></div>
@@ -3193,8 +3190,14 @@ function renderQuote(){
   $$('[data-lf]').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),l=o.lines[+inp.dataset.i],k=inp.dataset.lf,old=l[k];l[k]=Math.max(k==='qty'?1:0,+e.target.value||0);o.delivCharge='';guardDisc(o,()=>{l[k]=old})}));
   $$('[data-qdel]').forEach(b=>b.onclick=()=>{const o=opt(b);o.lines.splice(+b.dataset.qdel,1);o.delivCharge='';render()});
   $$('.qDisc').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),old=o.disc;o.disc=+e.target.value||0;guardDisc(o,()=>{o.disc=old})}));
-  $$('[data-mode]').forEach(b=>b.onclick=()=>{opt(b).mode=b.dataset.mode;render()});
-  $$('[data-ploc]').forEach(b=>b.onclick=()=>{opt(b).pickup=b.dataset.ploc;render()});
+  $$('[data-mode]').forEach(b=>b.onclick=()=>{const o=opt(b);
+    if(b.dataset.mode!=='carry'){o.mode=b.dataset.mode;render();return}
+    // Self pick-up: a small box asks where the customer collects
+    openModal(`<h2>Pick up at</h2><p class="muted" style="margin:4px 0 12px">Where will the customer collect Quotation ${+b.dataset.oi+1}?</p>
+      <div class="seg" role="group" aria-label="Pick-up location">${PICK_LOCS.map(L=>`<button type="button" data-pl="${L}" aria-pressed="${o.mode==='carry'&&o.pickup===L}">JOY ${L}</button>`).join('')}</div>
+      <div class="actions"><button class="btn" id="plX">Cancel</button></div>`,r=>{
+      r.querySelector('#plX').onclick=closeModal;
+      r.querySelectorAll('[data-pl]').forEach(x=>x.onclick=()=>{o.mode='carry';o.pickup=x.dataset.pl;closeModal();render()})})});
   $$('.qArea').forEach(s=>s.onchange=e=>{d.area=e.target.value;d.opts.forEach(x=>x.delivCharge='');render()});
   $$('.qExp').forEach(c=>c.onchange=e=>{const o=opt(c);o.express=e.target.checked;o.delivCharge='';render()});
   $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),v=e.target.value,min=qtCalc(o,d).suggested;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));o.delivCharge=+v>min?v:'';render()}));
