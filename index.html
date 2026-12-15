@@ -749,7 +749,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
     var tab=b.closest('.tab');
     var opensSub=tab&&b.parentElement===tab&&tab.querySelector('.menu');
     if(!opensSub||b.hasAttribute('data-v')){setOpen(false);setTimeout(function(){setOpen(false);window.scrollTo(0,0)},60)}
-  });
+  },true); // capture phase: the menu buttons call stopPropagation(), so a normal listener never saw their clicks
   var pt=document.getElementById('pgTitle'),cs=document.getElementById('counterSel');
   function syncT(){bar.querySelector('.mb-t').textContent=pt?pt.textContent:'Joy Clearance';bar.querySelector('.mb-c').textContent=cs?cs.value:''}
   if(pt)new MutationObserver(syncT).observe(pt,{childList:true,characterData:true,subtree:true});
