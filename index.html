@@ -3912,6 +3912,7 @@ function importFile(file){
         const lc=col('LIMIT')>=0?col('LIMIT'):col('LIMIT PER CUSTOMER');
         if(lc>=0&&parseInt(r[lc],10)>0)item.limit=parseInt(r[lc],10);
         if(!item.limit&&item.cp===12)item.limit=4; // RM12 promo chair: max 4 per customer
+        if(item.cp===12&&!(item.rrp>0))item.rrp=329; // RM12 chair RRP RM329 (confirmed by Azrul 15 Dec)
         const dc=col('DELIVERY RATE')>=0?col('DELIVERY RATE'):col('DELIVERY');
         if(dc>=0&&+r[dc]>0)item.drate=+r[dc];
         if(!(item.qty>0))problems.push(`Row ${hi+i+2}: ${id} has no quantity`);
