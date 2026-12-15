@@ -704,6 +704,46 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   #view table.opsg td.items::before{display:block;max-width:none}
   #view table.opsg .opsact select{flex:1 1 200px;min-width:0}
 }
+
+/* ===== header toolbar: small icon buttons (event day, appearance, refresh, account) ===== */
+.topbar .ctl{gap:8px;flex-wrap:nowrap;position:relative}
+.topbar .ctl .tbi{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 11px;border:0;border-radius:99px;background:rgba(255,253,249,.78);color:var(--ink);box-shadow:var(--ring-s,0 0 0 1px rgba(60,50,30,.12));font:700 13px "DM Sans",sans-serif;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.topbar .ctl .tbi:hover{background:#fff}
+.topbar .ctl .tbi:active{transform:scale(.96)}
+.topbar .ctl .tbi:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.topbar .ctl .tbi svg{width:19px;height:19px;flex:none;margin:0}
+.topbar .ctl #apBtn{padding:0;width:40px}
+.tb-day{position:relative;display:inline-flex}
+.tb-day select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;border:0;padding:0;font-size:16px}
+.dl-short{display:none}
+.topbar .ctl .tb-av{width:40px;padding:0;background:var(--amber);color:#2a1c02;font-weight:800;font-size:13px;letter-spacing:.02em}
+.topbar .ctl .tb-av:hover{background:#ffc83a}
+.acct{position:relative}
+.acct-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:70;min-width:240px;padding:8px;border-radius:18px;background:rgba(255,253,249,.97);box-shadow:0 18px 44px rgba(49,45,34,.24),0 0 0 1px rgba(60,50,30,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.acct-menu[hidden]{display:none}
+.acct-who{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.acct-who b{display:block;font-size:15px;color:var(--ink)}
+.acct-who span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.acct-menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--ink);font:600 14px "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.acct-menu button:hover{background:rgba(247,185,22,.18)}
+.acct-menu button svg{width:19px;height:19px;flex:none;color:var(--muted)}
+.acct-menu .acct-out{color:#ad1f39;margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.acct-menu .acct-out svg{color:#ad1f39}
+.acct-menu .acct-ap{display:none}
+.topbar .ctl .acct-who #whoAmI{text-align:left;order:0}
+@media (max-width:900px){
+  .topbar{padding:0 14px;gap:6px;min-height:0}
+  .topbar .ctl{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;z-index:55;width:auto;display:flex;gap:6px;margin:0}
+  .topbar .ctl .tbi{height:40px;min-width:40px;padding:0 9px}
+  .topbar .ctl #apBtn{display:none}
+  .acct-menu .acct-ap{display:flex}
+  .dl-full{display:none}.dl-short{display:inline}
+  .mbar .mb-c,.mbar .mb-r{display:none}
+  .mbar .mb-t{padding-right:164px}
+  .topbar .ctl #refreshBtn{display:inline-flex}
+  .topbar .ttl{padding-top:8px}
+  .acct-menu{position:fixed;right:12px;top:calc(60px + env(safe-area-inset-top));min-width:250px}
+}
 </style>
 </head>
 <body>
@@ -715,10 +755,17 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 </aside>
 <div class="main">
   <div class="topbar"><div class="ttl"><h2 id="pgTitle"></h2><span class="mockflag" id="mainStockFlag" style="display:none;background:#dcefe2;color:#141414"></span></div>
-    <div class="ctl">
-      <label>Event day <select id="daySel"></select></label>
-      <label>This laptop <select id="counterSel"><option>Counter 1</option><option>Counter 2</option><option>Counter 3</option></select></label>
-      <button class="ghost" id="refreshBtn" type="button">↻ Refresh</button><button class="ghost" id="resetBtn" type="button">Reset test data</button><span id="whoAmI" style="font-size:12px;color:#b9ac93"></span><button class="ghost" id="pwBtn" type="button">Change password</button><button class="ghost" id="outBtn" type="button">Sign out</button>
+    <div class="ctl" id="tbar">
+      <div class="tb-day" title="Event day"><span class="tbi pill-day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><span class="dl-full" id="dayLbl">Day 1</span><span class="dl-short" id="dayLblS">D1</span></span><select id="daySel" aria-label="Event day"></select></div>
+      <button class="tbi" id="refreshBtn" type="button" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+      <div class="acct"><button class="tbi tb-av" id="acctBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu" title="Account"><span id="acctIni">·</span></button>
+        <div class="acct-menu" id="acctMenu" role="menu" hidden>
+          <div class="acct-who"><b id="whoAmI"></b><span>Receipts and quotations are recorded under this name</span></div>
+          <button type="button" role="menuitem" id="apMenuBtn" class="acct-ap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 3.4-4 3.4h-2a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 22z"/></svg>Appearance</button>
+          <button type="button" role="menuitem" id="pwBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Change password</button>
+          <button type="button" role="menuitem" id="resetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5"/><path d="M4.5 9A8 8 0 1 1 4 12"/></svg>Reset test data</button>
+          <button type="button" role="menuitem" id="outBtn" class="acct-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M16 8l4 4-4 4M20 12H9"/></svg>Sign out</button>
+        </div></div>
     </div>
   </div>
 
@@ -1248,7 +1295,7 @@ function renderDash(){
     return {p,n:ss.length,nq:qs.length,u:sum(ss.flatMap(s=>s.lines.map(l=>l.qty)))+sum(qv.map(z=>z.u)),v:sum(ss.map(s=>saleSub(s)-(+s.extraDisc||0)))+sum(qv.map(z=>z.v))}});
   const payMap={};S.sales.forEach(s=>s.payments.forEach(p=>payMap[p.method]=(payMap[p.method]||0)+(+p.amt||0)));
   const pays=Object.entries(payMap).sort((a,b)=>b[1]-a[1]);const maxPay=Math.max(1,...pays.map(p=>p[1]));
-  const byCounter=['Counter 1','Counter 2','Counter 3'].map(c=>({c,n:S.sales.filter(s=>s.counter===c).length,v:sum(S.sales.filter(s=>s.counter===c).map(s=>s.paid))}));
+  const byCounter=[...new Set(S.sales.map(s=>s.counter).filter(Boolean))].sort().map(c=>({c,n:S.sales.filter(s=>s.counter===c).length,v:sum(S.sales.filter(s=>s.counter===c).map(s=>s.paid))}));
 
   view.innerHTML=`
   ${greetingHTML()}
@@ -1267,8 +1314,8 @@ function renderDash(){
       <table><thead><tr><th>Salesperson</th><th class="num">CL receipts</th><th class="num">Paid quotations</th><th class="num">Value</th></tr></thead><tbody>
       ${[...bySp].sort((a,b)=>b.v-a.v).map((x,i,l)=>{const r=l.findIndex(y=>y.v===x.v)+1;return `<tr><td><span class="nm-av"><span class="muted" style="min-width:24px;font-weight:700">${x.v>0?(r===1?'🏆':'#'+r):'–'}</span>${spAv(x.p.code,32)}<span>${esc(x.p.name)} <span class="muted">(${x.p.code})</span></span></span></td><td class="num">${x.n}</td><td class="num">${x.nq}</td><td class="num">${rm0(x.v)}</td></tr>`}).join('')}
       </tbody></table></div>
-    <div class="card"><h2>Counters</h2>
-      <table><thead><tr><th>Counter</th><th class="num">Receipts</th><th class="num">Collected</th></tr></thead><tbody>
+    <div class="card"><h2>Receipts by user</h2>
+      <table><thead><tr><th>Signed-in user</th><th class="num">Receipts</th><th class="num">Collected</th></tr></thead><tbody>
       ${byCounter.map(x=>`<tr><td>${x.c}</td><td class="num">${x.n}</td><td class="num">${rm0(x.v)}</td></tr>`).join('')}
       </tbody></table></div>
   </div>
@@ -4297,7 +4344,7 @@ function setSyncFlag(t){let f=document.getElementById('syncFlag');
   f.textContent=t;f.style.display=t?'':'none'}
 const _render=render;
 const VIEW_KEY='clearanceView';
-render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}scheduleSave()};
+render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}try{syncDayLbl()}catch(e){}scheduleSave()};
 /* ---- Refresh button and pull down to refresh: fetch the latest, stay on this page ---- */
 let refreshing=false;
 const ptr=document.createElement('div');ptr.className='ptr';ptr.hidden=true;ptr.setAttribute('role','status');document.body.appendChild(ptr);
@@ -4313,6 +4360,16 @@ async function refreshNow(){
   toast('Up to date');
 }
 document.getElementById('refreshBtn').onclick=refreshNow;
+/* header toolbar: day label, account menu */
+function syncDayLbl(){const d=DAYS[S.day];if(!d)return;const p=d.l.split(' · ');document.getElementById('dayLbl').textContent=p[1]+' · '+p[0];document.getElementById('dayLblS').textContent='D'+(S.day+1);document.getElementById('daySel').value=S.day}
+(function(){const btn=document.getElementById('acctBtn'),menu=document.getElementById('acctMenu');
+  const close=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false')};
+  btn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;btn.setAttribute('aria-expanded',String(open))};
+  menu.addEventListener('click',e=>{if(e.target.closest('button'))close()});
+  document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('.acct'))close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  document.getElementById('apMenuBtn').onclick=()=>{const b=document.getElementById('apBtn');if(b)b.click()};
+})();
 (document.querySelector('.mbar .mb-r')||{}).onclick=refreshNow;
 (function(){
   const PULL=90;let x0=0,y0=0,on=false,far=false;
@@ -4414,11 +4471,14 @@ async function afterLogin(){
   const {data:st}=await SB.from('clearance_staff').select('name,code').eq('email',user.email).maybeSingle();
   document.getElementById('whoAmI').textContent=st?st.name:user.email;
   const nm=st?st.name:user.email.split('@')[0],key=nm.toLowerCase();
+  document.getElementById('acctIni').textContent=nm.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'·';
+  S.counter=nm;
   myProfile={name:nm,photo:PHOTO_FOR[key]||(key==='maznah'?key:(TEAM.find(t=>t[0].toLowerCase()===key)||[])[1]||'')};
   ownProfile=myProfile;canPickProfile=APPROVERS.includes(nm);
   const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
   if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
+  S.counter=nm; // receipts and orders are recorded under whoever is signed in
   try{const {data:cl}=await SB.from('clearance_contacts').select('code,whatsapp');CONTACTS=Object.fromEntries((cl||[]).map(x=>[x.code,x]))}catch(e){}
   SYNC.ready=true;render();
   SB.channel('clearance').on('postgres_changes',{event:'*',schema:'public',table:'clearance_signal',filter:'id=eq.'+SYNC.id},p=>{if(p.new&&p.new.version>SYNC.version){SYNC.seen=p.new.version;pullSoon()}}).subscribe();
@@ -4445,7 +4505,6 @@ document.addEventListener('input',()=>{if(ui.counter)ui.counter.err=''},true);
 S.day=todayIdx();daySel.value=S.day;
 let seenDate=klDate();
 setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
-document.getElementById('counterSel').onchange=e=>{S.counter=e.target.value;render()};
 // Trial reset: clears everything keyed in during the trial, keeps the stock and price lists. Gone after 16 Dec 5pm.
 const TRIAL_END=Date.parse('2026-12-16T17:00:00+08:00');
 const RESET_KEEP=['stock','stockIsMock','stockLog','warehouse','priceList','priceUploaded'];
