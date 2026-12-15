@@ -3122,6 +3122,12 @@ function renderQuote(){
     </div>
     ${d.opts.map(sec).join('')}
     ${n<QT_MAX_OPTIONS?`<button class='btn big' id='qtAddOpt' style='width:100%'>+ Add Quotation ${n+1} (below Quotation ${n})</button>`:''}
+    <div class='card' id='qRemarkCard' style='border:2px dashed #e3b922;background:#fffbe8'>
+      <h2 style='margin-bottom:4px'>📝 Remark for Dynamod <span class='muted' style='font-weight:500;font-size:12px'>(optional)</span></h2>
+      <div class='hint' style='margin:0 0 8px'>Write anything the counter must know: fabric or colour choice, delivery timing, special requests. It prints on the Dynamod quotation.</div>
+      <textarea id='qcR' rows='3' maxlength='100' placeholder='Scott - Fabric Jace - Colour 8&#10;Customer request delivery in Feb 2027'>${esc(d.remark||'')}</textarea>
+      <div style='display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px' class='muted'><span>e.g. “Scott - Fabric Jace - Colour 8” · “Customer request delivery in Feb 2027”</span><span><span id='qcRn'>${(d.remark||'').length}</span>/100</span></div>
+    </div>
   </div>
   <div class='grid' style='align-content:start'>
     <div class='card' style='position:sticky;top:10px'>
@@ -3130,7 +3136,7 @@ function renderQuote(){
       ${d.opts.map((x,i)=>`<tr><td><button class='linkbtn' data-goto='${i}'><b>Quotation ${i+1}</b></button></td><td class='num'><b>${x.lines.length?rm(qtCalc(x,d).total):'—'}</b></td><td class='num' style='color:var(--green);font-weight:700'>${x.lines.length?rm(qtCalc(x,d).save):'—'}</td></tr>`).join('')}
       </tbody></table>
       <div class='note' style='margin:10px 0;font-size:12.5px'>Valid until <b>${QT_UNTIL_TXT}</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
-      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<div class='field'><label for='qcR'>Remark for Dynamod (optional)</label><input id='qcR' type='text' maxlength='100' value='${esc(d.remark||'')}' placeholder='Shown on the Dynamod quotation'></div><button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>💾 ${d.savedNo?'Update':'Save'} draft</button>
+      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>💾 ${d.savedNo?'Update':'Save'} draft</button>
       <button class='btn primary big' id='qtPrev' style='width:100%;margin-bottom:8px'>Preview &amp; send to customer</button>
       <button class='btn dark big' id='qtSend' style='width:100%'>Confirm order → counter queue</button>
       <div style='text-align:center;margin-top:8px'><button class='linkbtn' id='qtClear'>Clear form &amp; customer (for a different customer)</button></div>
@@ -3159,7 +3165,7 @@ function renderQuote(){
   $('#qLoad').onclick=load;$('#qPh').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
   $('#qPh').addEventListener('input',e=>{d.phone=e.target.value;showRes()});
   $('#qBy').onchange=e=>{d.by=e.target.value};
-  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcR').addEventListener('input',e=>{d.remark=e.target.value});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
+  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcR').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});$('#qcR').addEventListener('input',e=>{const v=e.target.value.replace(/\n/g,' ');if(v!==e.target.value)e.target.value=v;d.remark=v;$('#qcRn').textContent=v.length});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
   if($('#qcA'))$('#qcA').addEventListener('input',e=>{d.address=e.target.value});
   if($('#qtAddOpt'))$('#qtAddOpt').onclick=()=>{d.opts.push(qtOpt());render();setTimeout(()=>go(d.opts.length-1),50)};
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
