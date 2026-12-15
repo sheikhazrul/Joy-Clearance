@@ -2462,7 +2462,7 @@ function receiptRowsHTML(rows){
 function listSwitch(cur){
   qtInit();const dr=S.quotes.filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=QT_UNTIL).length,wt=S.quotes.filter(x=>qtStage(x)==='received').length,od=S.quotes.filter(x=>x.sent).length;
   const b=(id,t,sub)=>`<button type="button" data-ls="${id}" aria-pressed="${cur===id}">${t}<br><span class="muted" style="font-weight:400">${sub}</span></button>`;
-  return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+dr.length,vd+' drafts still valid')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
+  return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+S.quotes.length,vd+' still open')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
 }
 function listSwitchOld(cur){
   qtInit();const act=allReceipts().filter(x=>!x.void).length,vq=S.quotes.filter(q=>Date.now()<=QT_UNTIL).length;
@@ -3362,7 +3362,9 @@ function qtMatches(orders){
   qtInit();const f=orders?ui.ol:ui.ql,q=f.q.trim().toLowerCase(),digitsOnly=/^[\d\s+\-()]+$/.test(q),qd=cleanPhone(q);
   return S.quotes.filter(x=>{
     const st=qtState(x);
-    if(orders?!x.sent:!!x.sent)return false;
+    if(orders&&!x.sent)return false;
+    if(!orders&&f.status==='confirmed'&&!x.sent)return false;
+    if(!orders&&['valid','soon','expired'].includes(f.status)&&x.sent)return false; // follow-up filters look at quotations not yet confirmed
     if(f.status==='valid'&&st==='expired')return false;
     if(f.status==='soon'&&st!=='soon')return false;
     if(f.status==='expired'&&st!=='expired')return false;
@@ -3546,21 +3548,22 @@ function qtDelivTd(x){
   return `<td style="min-width:160px">${x.delivDate?'<span class="pill p-green">✓ DELIVERY ARRANGED</span>':'<span class="pill p-amber">DELIVERY DATE NEEDED</span>'}<label class="muted" style="font-size:11px;display:block;margin-top:4px">Delivery date (set at delivery counter)</label>${dateFieldHTML('qd:'+x.no,x.delivDate||'')}</td>`;
 }
 function qtRowsHTML(rows){
-  return rows.map(x=>{const st=qtState(x),tots=x.opts.map(o=>o.snap.total),lo=Math.min(...tots),hi=Math.max(...tots);
-    const pill=st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
+  return rows.map(x=>{const st=qtState(x),tots=x.opts.map(o=>o.snap.total),lo=Math.min(...tots),hi=Math.max(...tots),cs=qtStage(x),chosen=x.sent?x.sent.opt:-1;
+    const CSL={received:'WAITING IN QUEUE',processing:'PROCESSING',paid:'PAID'};
+    const pill=x.sent?`<span class="pill ${cs==='paid'?'p-green':'p-blue'}">CONFIRMED · Counter: ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
     return `<tr><td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.created)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
-      <td style="font-size:12px">${x.opts.map((o,i)=>`<div><b>Q${i+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
-      <td class="num"><b>${lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.opts.length} option(s)</div></td>
+      <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
+      <td class="num"><b>${x.sent?rm0(x.opts[chosen].snap.total):lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.sent?'chosen Q'+(chosen+1)+' of '+x.opts.length:x.opts.length+' option(s)'}</div></td>
       <td>${esc(x.by||'—')}</td>
       <td>${QT_UNTIL_TXT}<div>${pill}</div></td>
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button><br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button>${x.sent?'':`<br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button>`}<br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
 }
 function renderQuotes(){
-  qtInit();const rows=qtMatches(),all=S.quotes.filter(x=>!x.sent),val=all.filter(x=>qtState(x)!=='expired'),exp=all.length-val.length;
+  qtInit();const rows=qtMatches(),all=S.quotes,open=all.filter(x=>!x.sent),val=open.filter(x=>qtState(x)!=='expired'),exp=open.length-val.length,conf=all.length-open.length;
   view.innerHTML=listSwitch('quotes')+`
   <div class="grid g4" style="margin-bottom:14px">
-    <div class="card kpi"><div class="lbl">Quotations</div><div class="val">${all.length}</div><div class="sub">${sum(all.map(x=>x.opts.length))} options in total</div></div>
+    <div class="card kpi"><div class="lbl">Quotations</div><div class="val">${all.length}</div><div class="sub">${sum(all.map(x=>x.opts.length))} options in total · ${conf} confirmed</div></div>
     <div class="card kpi"><div class="lbl">Still valid</div><div class="val">${val.length}</div><div class="sub">${val.filter(x=>qtState(x)==='soon').length} expiring today</div></div>
     <div class="card kpi"><div class="lbl">Expired</div><div class="val">${exp}</div><div class="sub">all valid until ${QT_UNTIL_TXT}</div></div>
     <div class="card kpi"><div class="lbl">Open value</div><div class="val">${rm0(sum(val.map(x=>Math.max(...x.opts.map(o=>o.snap.total)))))}</div><div class="sub">highest option per valid quotation</div></div>
@@ -3568,10 +3571,10 @@ function renderQuotes(){
   <div class="card">
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="lQ">Search</label><input id="lQ" type="text" value="${esc(ui.ql.q)}" placeholder="Quotation no. (QT-…), phone, customer name, item code or name, staff"></div>
-      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option></select></div>
+      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option><option value="confirmed" ${ui.ql.status==='confirmed'?'selected':''}>Confirmed (at counter)</option></select></div>
       <button class="btn primary" id="lNew" style="margin-bottom:10px">+ New quotation</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px" id="lCount">${rows.length} of ${all.length} quotations. Quotations are drafts, not confirmed orders. Use Confirm order to send one to the counter queue.</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px" id="lCount">${rows.length} of ${all.length} quotations. Quotations stay here as a reference for follow-up, even after the customer confirms. A confirmed one shows its counter status and the chosen option; changes after that are made in Counter Orders.</div>
     <div class="tscroll"><table><thead><tr><th>Quotation</th><th>Customer</th><th>Options</th><th class="num">Total</th><th>Prepared by</th><th>Valid until</th><th></th></tr></thead><tbody id="lBody">${qtRowsHTML(rows)}</tbody></table></div>
   </div>`;
   wireSwitch();
