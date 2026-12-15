@@ -1085,7 +1085,7 @@ const NAV=[
   {id:'ssearch',label:'Stock Search',views:[['wstock','Stock Search']]},
   {id:'stock',label:'Stock',views:[['stock','Clearance Stock'],['gstock','Free Electrical Appliances'],['gredeem','Gift Redemption List']]},
   {id:'ops',label:'Operations',views:[['ops','Items sold & delivery']]},
-  {id:'admin',label:'Dynamod Export',views:[['export','Dynamod export']]}];
+  {id:'admin',label:'Clearance to Dynamod',views:[['export','Clearance to Dynamod']]}];
 const lastSub={};
 const _ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const NAV_ICON={
@@ -2454,7 +2454,7 @@ function renderReceipts(){
     ${receiptRowsHTML(rows)}
     </tbody></table></div>
   </div>
-  <div class="note" style="margin-top:14px">Clearance is <b>no refund</b> by policy. Cancel, refund and price changes are exceptions: each needs approval from Sheikh Azrul or Shazwan plus a reason, and every one is logged and listed for accounts in <b>Dynamod export → Sheet 4</b>.</div>`;
+  <div class="note" style="margin-top:14px">Clearance is <b>no refund</b> by policy. Cancel, refund and price changes are exceptions: each needs approval from Sheikh Azrul or Shazwan plus a reason, and every one is logged and listed for accounts in <b>Clearance to Dynamod → Excel, sheet 4</b>.</div>`;
   wireSwitch();
   const wire=()=>{
     view.querySelectorAll('#rBody [data-open]').forEach(b=>b.onclick=()=>openReceiptActions(allReceipts().find(s=>s.no===b.dataset.open)));
@@ -3912,25 +3912,16 @@ function importFile(file){
 }
 
 /* ================= EXPORT ================= */
-function exportRows(){
-  const sales=S.sales.filter(s=>ui.exportDay==='all'||s.day===+ui.exportDay);
+function exportRows(unsentOnly){
+  const sales=S.sales.filter(s=>(ui.exportDay==='all'||s.day===+ui.exportDay)&&!(unsentOnly&&cdSent(s)));
   const custSeen=new Set();
   const cust=[];
   sales.forEach(s=>{if(custSeen.has(s.cust.phone))return;custSeen.add(s.cust.phone);
-    cust.push([s.cust.name,s.cust.name,s.cust.phone,s.cust.email,s.cust.address,DYNAMOD.priceCode,DYNAMOD.group,DYNAMOD.udGroup,DYNAMOD.currency,s.sp,s.cust.name,DYNAMOD.term,'Y']);});
+    cust.push([(s.dm&&s.dm.cust)||cdCustId(s.cust),s.cust.name,s.cust.phone,s.cust.email,s.cust.address,DYNAMOD.priceCode,DYNAMOD.group,DYNAMOD.udGroup,DYNAMOD.currency,s.sp||'N/A',s.cust.name,DYNAMOD.term,'Y']);});
   const inv=[];
   sales.forEach(s=>{
     const dd=DAYS[s.day].d.split('-').reverse().join('/');
-    const sub=saleSub(s);let discLeft=+s.extraDisc||0;
-    s.lines.forEach((l,i)=>{const st=stockById(l.id)||{item:l.id,rrp:0,cp:0};
-      let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
-      const rrp=l.rrp!=null?l.rrp:st.rrp, rrpTot=rrp*l.qty, disc=+(rrpTot-lineCP(l)+extra).toFixed(2);
-      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',l.id,st.item,l.qty,rrp,disc,+(rrpTot-disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(effSale(s,l))]);});
-    if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){
-      const d=s.deliv, z=ZONES[d.zone];
-      const [sid,desc]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
-      inv.push(['',dd,s.cust.name,s.sp,DYNAMOD.term,DYNAMOD.location,s.no,'',sid,desc,1,+d.charge,0,+d.charge,DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,deliveryInfo(s)]);
-    }
+    cdLines(s).forEach(x=>inv.push(['',dd,s.cust.name,s.sp||'N/A',DYNAMOD.term,DYNAMOD.location,s.no,'',x.code,x.name,x.qty,x.price,x.disc,+(x.price*x.qty-x.disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,x.delivery?deliveryInfo(s):deliveryInfo(effSale(s,x.line)),cdRef(s),cdSent(s)?s.dm.no:'']));
   });
   const pay=[];
   sales.forEach(s=>s.payments.forEach(p=>pay.push([s.no,DAYS[s.day].d.split('-').reverse().join('/'),s.cust.name,p.method,p.amt,p.ref,s.counter,s.approvals.map(a=>(a.type==='deposit'?'Deposit':a.type==='freedelivery'?'Free delivery':'Discount')+': '+a.by).join('; ')])));
@@ -3941,29 +3932,103 @@ function exportRows(){
 const CHG_H=['When','Remark (Receipt)','Customer','Type','What changed','Amount (+ collected / − refunded)','Method','By / approved by','Reason'];
 function deliveryInfo(s){const fr=s.deliv&&s.deliv.zone?` (Zone ${s.deliv.zone}${s.deliv.express?' express':''}${s.deliv.free?', free delivery':''})`:'';return s.mode==='delivery'?`Deliver ${s.deliv.date||'(date TBC)'}: ${s.cust.address}${fr}`:s.mode==='combine'?`Deliver with showroom order ${s.combineInv||'(invoice not linked yet)'} · delivery charged inside`:s.mode==='transport'?`Own transport, pick-up ${s.pickDate}${s.transporter?' · '+s.transporter:''}`:s.mode==='later'?`Self pick-up ${s.pickDate}, keep at Bangsar showroom`:'Self pick-up today'}
 const CUST_H=['Customer ID','Name','Phone','Email','Address','Price Code','Group','User Define Group','Currency','Salesman','Parent Company','Term','E-Receipt WhatsApp'];
-const INV_H=['Document Number','Document Date','Customer','Salesman','Terms','Location','Remark','Deposit Transaction','Stock ID','Remark 1','Quantity','Unit Price','Discount','Total Price','Account Number','Tax Code','Item Tax Type','Delivery Info'];
+const INV_H=['Document Number','Document Date','Customer','Salesman','Terms','Location','Remark','Deposit Transaction','Stock ID','Remark 1','Quantity','Unit Price','Discount','Total Price','Account Number','Tax Code','Item Tax Type','Delivery Info','Payment Method','Sent to Dynamod'];
 const PAY_H=['Remark (Receipt)','Date','Customer','Payment Method','Amount','Reference','Counter','Approvals'];
 function tableHTML(h,rows,numCols){return `<div class="tscroll"><table class="exp"><thead><tr>${h.map((x,i)=>`<th class="${numCols.includes(i)?'num':''}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${numCols.includes(i)?'num':''} ${i===0&&c===''?'muted':''}">${c===''&&i===0&&h[0]==='Document Number'?'<i>auto</i>':esc(typeof c==='number'?c.toFixed(numCols.includes(i)&&h[i]!=='Quantity'?2:0):c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" class="empty">No sales for this day</td></tr>`}</tbody></table></div>`}
 function tsv(h,rows){return [h,...rows].map(r=>r.map(c=>String(c).replace(/\t|\n/g,' ')).join('\t')).join('\n')}
+/* ===== Clearance receipts to Dynamod: each receipt goes across as a quotation, the counter makes the invoice there ===== */
+const UOM_PSC='JY24640 JY24641-12 JY24641-13 JY24642-12 JY24642-13 JY24643-12 JY24643-13 JY24644-0 JY24644-10 JY24645 JY24646 JY24647 JY24648 JY24649-13 JY24650 JY24651 JY24652-5 JY24653-8 JY24654-9 JY24655 JY24656'.split(' ');
+const cdUom=id=>UOM_PSC.includes(id)?'PSC':id==='JY24354-8'?'3 SEATER':id==='JY24355-8'?'1 SEATER':'PCS'; // non-PCS codes, from Dynamod stock 15 Dec 2026
+const cdNo=s=>'CLR26-'+s.no.replace(/\D/g,'').padStart(4,'0');
+const cdSent=s=>!!(s.dm&&s.dm.status==='pushed');
+const cdSig=s=>canon([s.lines.map(l=>[l.id,l.qty,lineCP(l)]),s.total,s.payments.map(p=>[p.method,+p.amt]),s.cust.name,s.cust.phone,+s.extraDisc||0,s.deliv?[s.mode,+s.deliv.charge||0]:s.mode]);
+function cdState(s){if(cdSent(s))return s.void?'cancelled':s.dm.sig!==cdSig(s)?'changed':'sent';return s.dm&&s.dm.status==='failed'?'failed':'unsent'}
+// Same rule as the dynamod-push function, so keying from Excel does not create a second customer
+function cdCustId(c){let m=cleanPhone(c.phone);if(m.startsWith('60')&&m.length>=10)m='0'+m.slice(2);const last=m.slice(-4);
+  return c.name.toUpperCase().replace(/\s+/g,' ').trim().slice(0,last?15:20).trim()+(last?' '+last:'')}
+// Payment method for the Dynamod Reference field (50 characters)
+function cdRef(s){const short=m=>m.startsWith('Credit card')?'Credit card':m,p=s.payments.filter(x=>+x.amt);
+  if(p.length<2)return p.length?short(p[0].method):'';
+  const full=p.map(x=>short(x.method)+' RM'+(+x.amt).toLocaleString('en-MY')).join(' + ');
+  return (full.length<=50?full:p.map(x=>short(x.method)).join('+')).slice(0,50)}
+// One list of lines for both Send and Excel, so the two always match
+function cdLines(s){
+  const out=[],sub=saleSub(s);let discLeft=+s.extraDisc||0;
+  s.lines.forEach((l,i)=>{const st=stockById(l.id)||{item:l.id,color:'',rrp:0};
+    let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
+    if(!l.qty)return;
+    const rrp=l.rrp!=null?l.rrp:st.rrp,net=+(lineCP(l)-extra).toFixed(2),price=rrp*l.qty>=net?rrp:+(net/l.qty).toFixed(2);
+    out.push({code:l.id,name:st.item,color:st.color||'',qty:l.qty,price,disc:+(price*l.qty-net).toFixed(2),line:l})});
+  if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){const d=s.deliv,z=ZONES[d.zone];
+    const [code,name]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
+    out.push({code,name,color:'delivery',qty:1,price:+d.charge||0,disc:0,delivery:true})}
+  return out;
+}
+const cdFind=no=>allReceipts().find(x=>x.no===no);
+let cdBusy=false;
+// One tap sends: the salesman is the receipt's "Assisted by", or N/A when there is none
+async function cdSend(no){
+  let s=cdFind(no);if(cdBusy||!s||s.void)return;
+  if(TRIAL_NO_DYNAMOD){openModal(`<h2>Not sent to Dynamod</h2><p>Sending is switched on only on the test link for now. ${esc(no)} stays unsent.</p><div class="actions"><button class="btn primary" id="tOk">OK</button></div>`,r=>{r.querySelector('#tOk').onclick=closeModal});return}
+  cdBusy=true;blocker('Sending '+no+' to Dynamod…');
+  try{
+    const L=await dmCall({action:'lists'});if(L.error)throw new Error(L.error);
+    if(!await syncNow())return toast(NO_NET);
+    s=cdFind(no);if(!s||s.void){render();return toast(no+' was cancelled')}
+    if(cdSent(s)){render();return toast(no+' was already sent')}
+    const sm=(L.salesmen||[]).some(x=>x.AcSalesmanID===s.sp)?s.sp:'N/A';
+    const c=s.cust,sig=cdSig(s),items=cdLines(s).map(x=>({stock_id:x.code,uom_id:x.delivery?'PCS':cdUom(x.code),qty:x.qty,unit_price:x.price,discount:x.disc,remark:x.color.slice(0,50)}));
+    const res=await dmCall({action:'push',kind:'clearance',sale_ref:s.no+'-'+s.tx,receipt_no:s.no,doc_date:DAYS[s.day].d,reference:cdRef(s),
+      customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:sm,term_id:'CASH',location_id:'WAR',remark:'',items});
+    const now=cdFind(no);
+    if(res.ok){now.dm={status:'pushed',no:res.quotation_no,cust:res.customer_id||'',sig,at:stamp()};render();toast(no+' is in Dynamod as '+res.quotation_no+' · salesman '+sm)}
+    else{now.dm={status:'failed',err:res.error||'Unknown error'};render();toast(no+' was not sent: '+now.dm.err)}
+  }catch(e){toast('Dynamod not reachable: '+e.message+'. '+no+' stays unsent.')}
+  finally{cdBusy=false;blocker('')}
+}
+function cdDownload(unsentOnly){
+  if(typeof XLSX==='undefined')return toast('Excel tool did not load. Check the internet connection');
+  const {sales,cust,inv,pay,chg}=exportRows(unsentOnly);
+  if(!sales.length&&(unsentOnly||!chg.length))return toast(unsentOnly?'Nothing unsent to download':'No receipts to download');
+  const wb=XLSX.utils.book_new();
+  [['Customers',CUST_H,cust],['Invoice lines',INV_H,inv],['Payments',PAY_H,pay],['Changes',CHG_H,chg]].forEach(([name,head,rows])=>{
+    const ws=XLSX.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map((x,c)=>({wch:Math.min(45,Math.max(x.length,...rows.map(r=>String(r[c]??'').length))+2)}));
+    XLSX.utils.book_append_sheet(wb,ws,name)});
+  XLSX.writeFile(wb,`clearance-dynamod-${unsentOnly?'unsent':'all'}-${klDate()}.xlsx`);
+  toast('Excel downloaded');
+}
 function renderExport(){
-  const {sales,cust,inv,pay,chg}=exportRows();
+  const day=s=>ui.exportDay==='all'||s.day===+ui.exportDay;
+  const rank={failed:0,cancelled:1,changed:2,unsent:3,sent:4};
+  const list=allReceipts().filter(s=>day(s)&&(!s.void||cdSent(s))).sort((a,b)=>rank[cdState(a)]-rank[cdState(b)]||a.no.localeCompare(b.no));
+  const count=k=>list.filter(s=>k.includes(cdState(s))).length;
+  const status=s=>{const k=cdState(s),no=cdSent(s)?esc(s.dm.no):'';
+    if(k==='sent')return `<span class="pill p-green">✓ ${no}</span>`;
+    if(k==='unsent')return '<span class="pill p-amber">Not sent</span>';
+    if(k==='failed')return `<span class="pill p-red">Failed</span><div class="muted" style="font-size:11px;max-width:220px">${esc(s.dm.err||'')}</div>`;
+    return `<span class="pill p-red">${k==='changed'?'Changed after sending':'Cancelled after sending'}</span><div class="muted" style="font-size:11px">${k==='changed'?'Correct':'Void'} ${no} in Dynamod</div>`};
+  const action=s=>{const k=cdState(s);
+    if(k==='unsent'||k==='failed')return `<button class="btn small primary" data-cd="${s.no}">${k==='failed'?'Retry':'Send to Dynamod'}</button>`;
+    if(k==='changed')return `<button class="btn small" data-cdok="${s.no}">Mark as corrected</button>`;
+    return ''};
+  const kpi=(l,v,c)=>`<div class="card kpi"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div></div>`;
   view.innerHTML=`
-  <div class="card" style="margin-bottom:14px">
+  <div class="grid g4" style="margin-bottom:14px">${kpi('Not sent',count(['unsent']),'var(--amber)')}${kpi('Sent',count(['sent']),'var(--green)')}${kpi('Failed',count(['failed']),'var(--red)')}${kpi('To fix in Dynamod',count(['changed','cancelled']),'var(--red)')}</div>
+  <div class="card">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
-      <div><h2 style="margin:0">Dynamod export</h2><div class="muted">${sales.length} receipts · ${cust.length} customers · ${inv.length} invoice lines · total ${rm(sum(sales.map(s=>s.total)))}</div></div>
       <div class="field" style="margin:0;min-width:220px"><label for="eDay">Day</label><select id="eDay"><option value="all">All 4 days</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(i)===String(ui.exportDay)?'selected':''}>${d.l}</option>`).join('')}</select></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cdUn">Download unsent (Excel)</button><button class="btn" id="cdAll">Download all (Excel)</button></div>
     </div>
-    <div class="note blue" style="margin-top:12px">Columns follow the Dynamod Customer and Sales Invoice screens. <b>Document Number is left blank</b>: Dynamod generates it. Our receipt no. (CLR-…) goes in <b>Remark</b> so accounts can match them. Discount = RRP − clearance price (+ any approved extra discount). In the live Workboard this is a <b>Download Excel</b> button (one file, 3 sheets). Here you can copy each table and paste it into Excel.</div>
-  </div>
-  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Sheet 1 · Customers (key in first)</h2><button class="btn small" data-copy="c">Copy table</button></div>${tableHTML(CUST_H,cust,[])}</div>
-  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Sheet 2 · Sales Invoice lines</h2><button class="btn small" data-copy="i">Copy table</button></div>${tableHTML(INV_H,inv,[10,11,12,13])}</div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Sheet 3 · Payments received</h2><button class="btn small" data-copy="p">Copy table</button></div>${tableHTML(PAY_H,pay,[4])}</div>
-  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Sheet 4 · Cancellations, refunds &amp; price changes</h2><button class="btn small" data-copy="x">Copy table</button></div>
-    <p class="muted" style="margin:4px 0 8px;font-size:12.5px">Sheets 1–3 always show receipts as they are now (cancelled receipts are left out). If accounts already keyed in a receipt before it changed, this list says what to correct in Dynamod (e.g. a credit note).</p>
-    ${tableHTML(CHG_H,chg,[5])}</div>`;
+    <div class="note blue" style="margin:12px 0">Clearance receipts only. <b>Send</b> creates a quotation in Dynamod (CASH, location WAR). The counter then makes the invoice, and records the receipt using the method shown in <b>Reference</b>.${TRIAL_NO_DYNAMOD?' <b>Sending is off here until testing is done; Excel works.</b>':''}</div>
+    <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Salesman</th><th>Items</th><th>Payment</th><th class="num">Total</th><th>Dynamod</th><th></th></tr></thead><tbody>
+    ${list.map(s=>`<tr><td class="mono"><b>${s.no}</b><br><span class="muted">${esc(DAYS[s.day].l.split(' · ')[1])} ${esc(s.time||'')}</span></td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td style="font-size:12.5px">${esc(s.sp?staffName(s.sp):'N/A')}</td><td style="font-size:12.5px">${s.lines.filter(l=>l.qty).map(l=>`${l.qty} × <span class="mono">${esc(l.id)}</span>`).join('<br>')}</td><td style="font-size:12.5px">${esc(cdRef(s))}</td><td class="num">${rm(s.total)}</td><td>${status(s)}</td><td style="white-space:nowrap">${action(s)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No receipts yet</td></tr>'}
+    </tbody></table></div>
+  </div>`;
   view.querySelector('#eDay').onchange=e=>{ui.exportDay=e.target.value;render()};
-  view.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const t=b.dataset.copy==='c'?tsv(CUST_H,cust):b.dataset.copy==='i'?tsv(INV_H,inv):b.dataset.copy==='x'?tsv(CHG_H,chg):tsv(PAY_H,pay);
-    try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel')}catch(e){toast('Copy blocked in this viewer')}});
+  view.querySelector('#cdUn').onclick=()=>cdDownload(true);
+  view.querySelector('#cdAll').onclick=()=>cdDownload(false);
+  view.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>cdSend(b.dataset.cd));
+  view.querySelectorAll('[data-cdok]').forEach(b=>b.onclick=()=>{const s=cdFind(b.dataset.cdok);confirmBox('Mark '+s.no+' as corrected?','<p>Confirm you have already corrected <b>'+esc(s.dm.no)+'</b> (and its invoice) in Dynamod.</p>','Yes, corrected',()=>{const x=cdFind(s.no);x.dm.sig=cdSig(x);render()})});
 }
 
 /* ================= SHARED SYNC (Supabase) ================= */
