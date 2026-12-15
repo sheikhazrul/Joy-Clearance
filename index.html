@@ -3559,7 +3559,7 @@ function renderQuotes(){
 function renderStock(){
   const q=ui.stockQ.toLowerCase(), cf=ui.stockCond;
   const words=q.split(/\s+/).filter(Boolean);
-  const rows=S.stock.filter(s=>{const hay=(s.id+' '+s.item+' '+s.color+' '+s.sup).toLowerCase();return words.every(w=>hay.includes(w))&&(!cf||s.cond===cf)&&(!ui.stockIn||avail(s.id)>0)});
+  const rows=S.stock.filter(s=>{const hay=(s.id+' '+s.item+' '+s.color+' '+s.sup+' '+(s.sku||'')+' '+(s.cat||'')+' '+(s.serial||'')).toLowerCase();return words.every(w=>hay.includes(w))&&(!cf||s.cond===cf)&&(!ui.stockIn||avail(s.id)>0)});
   const conds=[...new Set(S.stock.map(s=>s.cond).filter(Boolean))];
   const totalVal=sum(S.stock.map(s=>s.cp*s.qty)), units=sum(S.stock.map(s=>s.qty));
   view.innerHTML=`
@@ -3581,10 +3581,10 @@ function renderStock(){
       <div class="field" style="max-width:170px"><label for="sIn">Show</label><label style="display:flex;gap:8px;align-items:center;font-size:16px;padding-top:8px"><input id="sIn" type="checkbox" ${ui.stockIn?'checked':''}> Available only</label></div>
       <div class="field" style="max-width:200px"><label for="sC">Condition</label><select id="sC"><option value="">All</option>${conds.map(c=>`<option ${c===cf?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     </div>
-    <div class="tscroll"><table class="stocktbl"><thead><tr><th></th><th>Article no. (Stock ID)</th><th>Item</th><th>Colour</th><th>Condition</th><th>Supplier</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">On hold</th><th class="num">Available</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Delivery / item</th></tr></thead><tbody>
-    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':'<span class="pill p-red">SOLD OUT</span>'}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td></tr>`}).join('')||'<tr><td colspan="13" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
+    <div class="tscroll"><table class="stocktbl"><thead><tr><th></th><th>Article no. (Stock ID)</th><th>Item</th><th>Colour</th><th>Condition</th><th>Supplier</th><th>Category</th><th>SKU</th><th>Serial no.</th><th>Allocation day (qty)</th>${canPickProfile?'<th class="num">Cost</th><th class="num">Margin</th>':''}<th class="num">Qty</th><th class="num">Sold</th><th class="num">On hold</th><th class="num">Available</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Delivery / item</th></tr></thead><tbody>
+    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td>${esc(s.cat||'')}</td><td class="mono">${esc(s.sku||'')}</td><td class="mono">${esc(s.serial||'')}</td><td style="font-size:12px">${esc(s.alloc||'')}</td>${canPickProfile?`<td class="num">${s.cost!=null?s.cost:''}</td><td class="num">${s.margin!=null?Math.round(s.margin*100)+'%':''}</td>`:''}<td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':'<span class="pill p-red">SOLD OUT</span>'}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td></tr>`}).join('')||'<tr><td colspan="13" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
     </tbody></table></div>
-    <p class="muted" style="font-size:12px;margin:10px 0 0">Cost and margin columns from the Excel are <b>not imported</b>, so counter staff never see them. <b>Add / Edit / Delete</b> need Sheikh Azrul's or Shazwan's PIN.</p>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">All Excel columns are imported (supplier, category, SKU, serial no., allocation day, cost, margin). Cost and margin show only to Sheikh Azrul and Shazwan. <b>Add / Edit / Delete</b> need Sheikh Azrul's or Shazwan's PIN.</p>
   </div>
   ${(S.stockLog||[]).length?`<div class="card" style="margin-top:14px"><h2>Stock list changes</h2><div class="tscroll"><table><thead><tr><th>When</th><th>By</th><th>Action</th><th>Article no.</th><th>What changed</th></tr></thead><tbody>
     ${S.stockLog.slice().reverse().map(e=>`<tr><td>${esc(e.when)}</td><td>${esc(e.by)}</td><td>${esc(e.action)}</td><td class="mono">${esc(e.id)}</td><td style="font-size:12.5px">${esc(e.detail)}</td></tr>`).join('')}
@@ -3870,6 +3870,7 @@ function stockForm(item,draft){
       if(d.limit!==''&&!(lim>=0))err.push('Limit must be a whole number.');
       if(err.length){g('#fErr').hidden=false;g('#fErr').innerHTML=err.join('<br>');return}
       const rec={id:d.id,sup:d.sup,item:d.item,color:d.color,cond:d.cond,qty,rrp,cp};
+      if(item)['jy','cat','sku','cost','margin','cpv','alloc','serial'].forEach(k=>{if(item[k]!=null)rec[k]=item[k]});
       if(lim>0)rec.limit=lim; if(d.drate)rec.drate=+d.drate;
       let detail;
       if(isNew)detail=`${rec.item} · ${rec.color||'—'} · qty ${qty} · RRP RM${rrp} · CP RM${cp}${lim?' · limit '+lim:''}`;
@@ -3900,21 +3901,26 @@ function importFile(file){
       if(miss.length)throw new Error('Missing column(s): '+miss.join(', '));
       const out=[],problems=[];const seen=new Set();
       rows.slice(hi+1).forEach((r,i)=>{
-        const id=String(r[col('JY CODE')]).trim().toUpperCase(); if(!id)return;
+        let id=String(r[col('JY CODE')]).trim().toUpperCase(); if(!id)return;
+        const jy=id; if(seen.has(id)){const c0=col('CONDITION')>=0?String(r[col('CONDITION')]).trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'';let k=c0||'B',n=2;while(seen.has(id=jy+'-'+k))k=(c0||'B')+(n++)}
         const item={id,sup:col('SUPPLIER')>=0?String(r[col('SUPPLIER')]).trim():'',item:String(r[col('ITEM')]).trim(),color:col('COLOR')>=0?String(r[col('COLOR')]).trim():'',
           cond:col('CONDITION')>=0?String(r[col('CONDITION')]).trim().toUpperCase():'',qty:parseInt(r[col('QTY')],10),rrp:+r[col('RRP')],cp:+r[col('CP')]};
+        if(id!==jy)item.jy=jy;
+        if(/^\d+$/.test(item.cond))item.cond='';
+        [['CATEGORY','cat'],['SKU','sku'],['ALLOCATION DAY (QTY)','alloc'],['UNIT SERIAL NO.','serial']].forEach(([h,k])=>{const c=col(h);if(c>=0&&String(r[c]).trim()!=='')item[k]=String(r[c]).trim()});
+        [['COST','cost'],['MARGIN','margin'],['CP VALUE','cpv']].forEach(([h,k])=>{const c=col(h);if(c>=0&&r[c]!==''&&!isNaN(+r[c]))item[k]=+r[c]});
         const lc=col('LIMIT')>=0?col('LIMIT'):col('LIMIT PER CUSTOMER');
         if(lc>=0&&parseInt(r[lc],10)>0)item.limit=parseInt(r[lc],10);
+        if(!item.limit&&item.cp===12)item.limit=4; // RM12 promo chair: max 4 per customer
         const dc=col('DELIVERY RATE')>=0?col('DELIVERY RATE'):col('DELIVERY');
         if(dc>=0&&+r[dc]>0)item.drate=+r[dc];
-        if(seen.has(id))problems.push(`Row ${hi+i+2}: ${id} appears twice`);
         if(!(item.qty>0))problems.push(`Row ${hi+i+2}: ${id} has no quantity`);
         if(!(item.cp>0))problems.push(`Row ${hi+i+2}: ${id} has no clearance price (CP)`);
         seen.add(id);out.push(item);
       });
       if(!out.length)throw new Error('No items found under the header row');
       openModal(`<h2>Import ${out.length} articles?</h2>
-        <p style="margin:0 0 8px">${sum(out.map(o=>o.qty))} units · clearance value <b>${rm(sum(out.map(o=>o.qty*o.cp)))}</b></p>
+        <p style="margin:0 0 8px">${out.filter(o=>o.jy).length?out.filter(o=>o.jy).length+' repeated JY codes were kept as separate lines (e.g. '+esc(out.find(o=>o.jy).id)+'). ':''}${sum(out.map(o=>o.qty))} units · clearance value <b>${rm(sum(out.map(o=>o.qty*o.cp)))}</b></p>
         ${problems.length?`<div class="note red"><b>${problems.length} problem(s) to fix in the Excel first:</b><br>${problems.slice(0,12).map(esc).join('<br>')}${problems.length>12?'<br>…':''}</div>`:'<div class="note green">All rows look good.</div>'}
         ${S.stock.length?'<div class="note" style="margin-top:8px">This replaces the current list of '+S.stock.length+' articles (and clears its sample sales).</div>':''}
         <div class="actions"><button class="btn" id="iNo">Cancel</button><button class="btn primary" id="iGo" ${problems.length?'disabled':''}>Import</button></div>`,
@@ -3971,7 +3977,7 @@ function cdLines(s){
     let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
     if(!l.qty)return;
     const rrp=l.rrp!=null?l.rrp:st.rrp,net=+(lineCP(l)-extra).toFixed(2),price=rrp*l.qty>=net?rrp:+(net/l.qty).toFixed(2);
-    out.push({code:l.id,name:st.item,color:st.color||'',qty:l.qty,price,disc:+(price*l.qty-net).toFixed(2),line:l})});
+    out.push({code:st.jy||l.id,name:st.item,color:st.color||'',qty:l.qty,price,disc:+(price*l.qty-net).toFixed(2),line:l})});
   if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){const d=s.deliv,z=ZONES[d.zone];
     const [code,name]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
     out.push({code,name,color:'delivery',qty:1,price:+d.charge||0,disc:0,delivery:true})}
