@@ -2992,6 +2992,8 @@ function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
     +`<div style="margin:0 0 10px"><button type="button" class="btn small" ${addAttr}>Free delivery (needs approval)</button></div>`;
 }
 const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
+const PICK_LOCS=['Bangsar','Damansara'];
+function qtPickTxt(o){return 'Self pick-up'+(o.pickup?' · '+o.pickup:'')}
 function qtOpt(n){return {title:'',lines:[],disc:0,mode:'carry',express:false,delivCharge:''}}
 /* ---- quotation draft tabs: each customer gets their own working draft (tab); ui.qt always points at the active one ---- */
 function qtTabsInit(u){u.qtTabs=[];u.qtAct=0;Object.defineProperty(u,'qt',{configurable:true,enumerable:false,get(){return this.qtTabs[this.qtAct]},set(v){this.qtTabs[this.qtAct]=v}});return u}
@@ -3086,7 +3088,10 @@ function renderQuote(){
         :o.express?`<div class='note'>Express delivery is always charged (no free delivery).</div>`
         :`<div class='note'>Charged: total is ${rm(t.net)}. ${rm(FREE_DELIVERY_MIN-t.net)} more for free delivery.</div>`}`
       :o.mode==='warehouse'?`<div class='note green'>Customer collects at the warehouse themselves. <b>No delivery</b>, FOC.</div>`
-      :`<div class='hint muted'>Customer collects. No delivery charge.</div>`}
+      :`<div class='hint muted' style='margin-bottom:8px'>Customer collects. No delivery charge.</div>
+        <div style='font-weight:800;font-size:13px;margin-bottom:6px'>Pick up at *</div>
+        <div class='seg' role='group' aria-label='Pick-up location'>${PICK_LOCS.map(L=>`<button type='button' data-ploc='${L}' data-oi='${i}' aria-pressed='${o.pickup===L}'>JOY ${L}</button>`).join('')}</div>
+        ${o.pickup?'':`<div class='hint' style='color:var(--red);margin-top:6px'>Choose Bangsar or Damansara.</div>`}`}
     </div>
     ${giftPickerHTML(o,i,d.phone,d.savedNo,t.total)}<div class='totals' style='margin-top:10px'>
       <div><span>Normal price (RRP)</span><span class='strike'>${rm(t.rrp)}</span></div>
@@ -3189,6 +3194,7 @@ function renderQuote(){
   $$('[data-qdel]').forEach(b=>b.onclick=()=>{const o=opt(b);o.lines.splice(+b.dataset.qdel,1);o.delivCharge='';render()});
   $$('.qDisc').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),old=o.disc;o.disc=+e.target.value||0;guardDisc(o,()=>{o.disc=old})}));
   $$('[data-mode]').forEach(b=>b.onclick=()=>{opt(b).mode=b.dataset.mode;render()});
+  $$('[data-ploc]').forEach(b=>b.onclick=()=>{opt(b).pickup=b.dataset.ploc;render()});
   $$('.qArea').forEach(s=>s.onchange=e=>{d.area=e.target.value;d.opts.forEach(x=>x.delivCharge='');render()});
   $$('.qExp').forEach(c=>c.onchange=e=>{const o=opt(c);o.express=e.target.checked;o.delivCharge='';render()});
   $$('.qDChg').forEach(inp=>inp.addEventListener('change',e=>{const o=opt(inp),v=e.target.value,min=qtCalc(o,d).suggested;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));o.delivCharge=+v>min?v:'';render()}));
@@ -3215,6 +3221,7 @@ function renderQuote(){
     if(!opts.length)return toast('Add at least one item');
     if(opts.some(x=>x.lines.some(l=>!(+l.price>0))))return toast('Every line needs a price');
     if(opts.some(x=>x.mode==='delivery'&&(!d.area||!d.address.trim())))return toast('JOY delivery needs the address and area');
+    if(opts.some(x=>x.mode==='carry'&&!x.pickup))return toast('Self pick-up: choose Bangsar or Damansara');
     const needAppr=opts.filter(x=>!qtDiscInfo(x).ok);
     if(needAppr.length){const x=needAppr[0],di=qtDiscInfo(x);
       requestApproval(`Discount of ${rm(di.given)} is above the allowed ${rm(di.cap)} (list total ${rm(di.listTot)}) for ${d.name.trim()||'this customer'}.`,who=>{needAppr.forEach(o=>{const i=qtDiscInfo(o);o.apprDisc={by:who,amt:i.given,at:stamp()}});doSave(after)});return}
@@ -3271,7 +3278,7 @@ function qtDocHTML(q,sel){
     if(q.opts.length>1)details.push(['Option',(i+1)+' of '+q.opts.length]);
     const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(c,[c.address,c.area&&!String(c.address||'').toLowerCase().includes(c.area.toLowerCase())?c.area:''].filter(Boolean).join(', '),details));
     const opts=jdOpt(o.mode==='delivery','JOY delivery',[del?'Zone '+s.zone+(o.express?' · express (within 1 week)':'')+' · '+(s.free?'FREE':rm(s.charge)):'To your address'])
-      +jdOpt(o.mode!=='delivery'&&o.mode!=='warehouse','Self pick-up',['From our showroom'])
+      +jdOpt(o.mode!=='delivery'&&o.mode!=='warehouse','Self pick-up',['From our '+(o.pickup?'JOY '+o.pickup+' showroom':'showroom')])
       +jdOpt(o.mode==='warehouse','Warehouse collect',['Self collect at warehouse']);
     const money2=[jdLine('Normal price (RRP)',rm(rrpTot),'jd-strike'),jdLine('Items subtotal',rm(itemsSub))]
       .concat(s.disc?[jdLine('Extra discount','− '+rm(s.disc))]:[],del?[jdLine('Delivery',s.free?'FREE':rm(s.charge))]:[]);
@@ -3346,7 +3353,7 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
     if(s.disc)rows.push({m:'ADDITIONAL DISCOUNT',c:'',q:'',col:'',rrp:0,disc:s.disc,amt:-s.disc,extra:true});
     const totalRrp=sum(rows.filter(r=>!r.extra).map(r=>r.rrp)),totalDisc=sum(rows.map(r=>r.disc)),final=s.total;
     return `<div style='margin-bottom:18px;break-inside:avoid'>
-      <div style='display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px'><div style='font-weight:800;font-size:15px'>QUOTATION ${i+1}</div><div style='font-size:12px;color:#444'>${o.mode==='delivery'?'JOY delivery · '+esc(q.cust.area):o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up'}</div></div>
+      <div style='display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px'><div style='font-weight:800;font-size:15px'>QUOTATION ${i+1}</div><div style='font-size:12px;color:#444'>${o.mode==='delivery'?'JOY delivery · '+esc(q.cust.area):o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o)}</div></div>
       <table style='width:100%;border-collapse:collapse;font-size:12px'><thead><tr><th style='${th}left'>NO</th><th style='${th}left'>MODEL/DESCRIPTION</th><th style='${th}left'>JY CODE</th><th style='${th}right'>QTY</th><th style='${th}left'>COLOUR</th><th style='${th}right'>RRP</th><th style='${th}right'>DISC</th><th style='${th}right'>AMOUNT</th></tr></thead><tbody>
       ${rows.map((r,k)=>`<tr><td style='${td}'>${r.extra?'':k+1}</td><td style='${td}'>${esc(r.m)}</td><td style='${td}'>${esc(r.c)}</td><td style='${td}text-align:right'>${r.q}</td><td style='${td}'>${esc(r.col)}</td><td style='${td}text-align:right'>${r.extra?'':rm(r.rrp)}</td><td style='${td}text-align:right'>${r.disc?rm(Math.abs(r.disc)):'0.00'}</td><td style='${td}text-align:right'>${rm(r.amt)}</td></tr>`).join('')}
       </tbody></table>
@@ -3374,7 +3381,7 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
 // WhatsApp message to the customer: all options, or just the one selected in the preview
 function qtWaLink(q,sel){
   const nm=(q.cust.name||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),idx=sel==='all'?q.opts.map((o,i)=>i):[sel];
-  const body=idx.map(i=>{const o=q.opts[i],s=o.snap;return '*Quotation '+(i+1)+'*\n'+o.lines.map(l=>'• '+l.qty+'× '+l.item+(l.color?' ('+l.color+')':'')).join('\n')+'\n'+(o.mode==='delivery'?'JOY delivery':o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up')+'\nTotal: '+rm(s.total)+(s.save?' (you save '+rm(s.save)+')':'')}).join('\n\n');
+  const body=idx.map(i=>{const o=q.opts[i],s=o.snap;return '*Quotation '+(i+1)+'*\n'+o.lines.map(l=>'• '+l.qty+'× '+l.item+(l.color?' ('+l.color+')':'')).join('\n')+'\n'+(o.mode==='delivery'?'JOY delivery':o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o))+'\nTotal: '+rm(s.total)+(s.save?' (you save '+rm(s.save)+')':'')}).join('\n\n');
   const text='Hi '+nm+', thank you for visiting JOY Design Studio. Here is your quotation '+q.no+':\n\n'+body+'\n\nValid until '+QT_UNTIL_TXT+'. No payment is needed now; you can check out at our showroom. Thank you!';
   const ph=cleanPhone(q.cust.phone),wa=ph.startsWith('0')?'6'+ph:ph;
   return 'https://wa.me/'+wa+'?text='+encodeURIComponent(text);
@@ -3400,7 +3407,7 @@ function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
   if(s.disc)rows.push(['','ADDITIONAL DISCOUNT','','',-s.disc,-s.disc]);
-  const tsv=rows.map(r=>r.join('\t')).join('\n'),mode=o.mode==='delivery'?'JOY delivery · '+(q.cust.area||''):o.mode==='warehouse'?'Self collect at warehouse':'Self pick-up';
+  const tsv=rows.map(r=>r.join('\t')).join('\n'),mode=o.mode==='delivery'?'JOY delivery · '+(q.cust.area||''):o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o);
   const c=q.cust,areaZone=(AREAS.find(a=>a[0]===c.area)||[])[1];
   const zoneWarn=o.mode==='delivery'&&areaZone&&s.zone&&areaZone!==s.zone;
   openModal(`<h2>Counter sheet · ${q.no} · Quotation ${i+1}</h2>
@@ -3458,7 +3465,7 @@ function ordRowsHTML(rows,empty){
     return head+`<tr><td class="mono"><b>#${x.ticket||'—'}</b></td>
       <td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.sent.at)}</div><div class="muted" style="font-size:11.5px;white-space:nowrap">Submitted ${klTime(x.sent.first||x.sent.at)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
-      <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span></td>
+      <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span></td>
       <td class="num"><b>${rm0(o.snap.total)}</b>${giftMini(x,x.sent.opt)}</td>
       ${qtStatusTd(x)}${qtDelivTd(x)}
       <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
@@ -3618,7 +3625,7 @@ function qtRowsHTML(rows){
     const pill=x.sent?`<span class="pill p-blue">CONFIRMED · ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
     return `<tr><td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.created)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
-      <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':'Self pick-up'}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
+      <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
       <td class="num"><b>${x.sent?rm0(x.opts[chosen].snap.total):lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.sent?'chosen Q'+(chosen+1)+' of '+x.opts.length:x.opts.length+' option(s)'}</div></td>
       <td>${esc(x.by||'—')}</td>
       <td>${QT_UNTIL_TXT}<div>${pill}</div></td>
