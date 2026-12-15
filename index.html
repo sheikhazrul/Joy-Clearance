@@ -3400,7 +3400,9 @@ async function dmPush(q){
     r.querySelector('#dmGo').onclick=async()=>{const b=r.querySelector('#dmGo');b.disabled=true;b.textContent='Pushing…';
       const c=q.cust;
       try{const res=await dmCall({action:'push',sale_ref:q.no+'-'+q.created.toString(36),customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:r.querySelector('#dmS').value,term_id:r.querySelector('#dmT').value,location_id:r.querySelector('#dmL').value,remark:(q.remark=r.querySelector('#dmR').value.trim()),items:dmItems(q)});
-        if(res.ok){q.dm={status:'pushed',no:res.quotation_no};closeModal();render();toast(q.no+' is in Dynamod as '+res.quotation_no)}
+        if(res.ok){const now=S.quotes.find(x=>x.no===q.no)||q;now.dm={status:'pushed',no:res.quotation_no};
+          if(qtStage(now)==='received'){now.stage='processing';now.stageAt=stamp()} // sending it to Dynamod starts processing
+          closeModal();render();toast(q.no+' is in Dynamod as '+res.quotation_no)}
         else{q.dm={status:'failed',err:res.error||'Unknown error'};const e=r.querySelector('#dmErr');e.textContent=q.dm.err;e.hidden=false;b.disabled=false;b.textContent='Try again'}
       }catch(e){const el=r.querySelector('#dmErr');el.textContent=e.message;el.hidden=false;b.disabled=false;b.textContent='Try again'}};});
 }
