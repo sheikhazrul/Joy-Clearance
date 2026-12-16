@@ -3180,7 +3180,7 @@ function renderQuote(){
     </div>
     <div class='card' id='qNotesCard' style='border:2px dashed #6b9bd6;background:#f2f7ff'>
       <h2 style='margin-bottom:4px'>🔒 Internal notes <span class='muted' style='font-weight:500;font-size:12px'>(optional)</span></h2>
-      <div class='hint' style='margin:0 0 8px'>For your own follow-up. <b>Not shown to the customer</b> and not sent to Dynamod. Only you, Sheikh Azrul and Shazwan can see it.</div>
+      <div class='hint' style='margin:0 0 8px'>For your own follow-up. <b>Not shown to the customer</b> and not sent to Dynamod.</div>
       <textarea id='qcNotes' rows='3' maxlength='500' placeholder='e.g. Customer very interested, need to measure the house first. Priority customer tomorrow.'>${esc(d.notes||'')}</textarea>
       <div class='muted' style='text-align:right;margin-top:6px;font-size:12px'><span id='qcNn'>${(d.notes||'').length}</span>/500</div>
     </div>
