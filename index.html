@@ -900,7 +900,7 @@ function editItemPrice(id){
 function renderLiveStock(){
   const w=whList().filter(apprOk),qs=(ui.whQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const has=s=>MS_LOCS.some(l=>s.by[l[0]]>0);
-  const all=w.filter(s=>{const h=(s.id+' '+s.item+' '+s.color).toLowerCase();return qs.every(x=>h.includes(x))&&(!ui.whOnly||has(s))});
+  const all=w.filter(s=>{const h=(s.id+' '+s.item+' '+s.color+' '+(s.brand||'')).toLowerCase();return qs.every(x=>h.includes(x))&&(!ui.whOnly||has(s))});
   const rows=all.slice(0,200);
   const cell=n=>`<span class="pill ${n>3?'p-green':n>0?'p-amber':'p-red'}">${n||0}</span>`;
   view.innerHTML=`<div class="card">
@@ -995,7 +995,7 @@ function whDeduct(q){giftConfirm(q);
 // Warehouse articles take their prices from the price check workbook (website original = retail, website discount, set price). No web price: Dynamod RRP.
 function qtWebPrice(w){const x=APPR.prices[w.id]||{},ret=x.ret||w.rrp,price=x.disc||x.ret||w.rrp,set=x.set&&x.set<price?x.set:0;return {rrp:Math.max(ret,price),price,set}}
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
-  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&(w.rrp>0||(APPR.prices[w.id]&&(APPR.prices[w.id].ret||APPR.prices[w.id].disc)))&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>{const q=qtWebPrice(w);return {code:w.id,item:w.item,color:w.color,rrp:q.rrp,price:q.price,setp:q.set}}))}
+  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&(w.rrp>0||(APPR.prices[w.id]&&(APPR.prices[w.id].ret||APPR.prices[w.id].disc)))&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>{const q=qtWebPrice(w);return {code:w.id,item:w.item,color:w.color,brand:w.brand,rrp:q.rrp,price:q.price,setp:q.set}}))}
 // Set price: lines that have one switch to it once the quotation (at discount prices) reaches RM2,500, and switch back if it drops below.
 const QT_SET_MIN=2500;
 function qtSetTotal(o){return sum(o.lines.map(l=>(+l.qty||0)*(l.setOn&&l.dp?l.dp:(+l.price||0))))}
@@ -3190,7 +3190,7 @@ function renderQuote(){
   qtInit();const d=ui.qt,pl=qtList(),n=d.opts.length;
   const anyDeliv=d.opts.some(x=>x.mode==='delivery');
   const bq=d.bq.trim().toLowerCase().split(' ').filter(Boolean);
-  const bListFor=i=>{const w=(d.bqi===i?d.bq:'').trim().toLowerCase().split(' ').filter(Boolean);return pl.filter(p=>{const h=(p.code+' '+p.item+' '+p.color).toLowerCase();return w.every(x=>h.includes(x))})};
+  const bListFor=i=>{const w=(d.bqi===i?d.bq:'').trim().toLowerCase().split(' ').filter(Boolean);return pl.filter(p=>{const h=(p.code+' '+p.item+' '+p.color+' '+(p.brand||'')).toLowerCase();return w.every(x=>h.includes(x))})};
   const sec=(o,i)=>{qtSetSync(o);const t=qtCalc(o,d);return `<div class='card' id='qsec${i}' style='border-left:5px solid var(--amber)'>
     <div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px'>
       <h2 style='margin:0'>Quotation ${i+1}</h2>
