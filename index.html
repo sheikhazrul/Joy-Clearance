@@ -3856,7 +3856,7 @@ function renderStock(){
   view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>stockForm(stockById(b.dataset.edit)));
 }
 /* ================= FREE ELECTRICAL APPLIANCES (JOY POINTS) =================
-   Source: Gaboor list Dec 2026 (Total Stock). 1 unit of each is kept as display, except DISCONTINUED items (disc:true): no display unit, cannot be pre-ordered, sold only while stock lasts. Points: start at RM3,000 = 90, then 30 per full RM1,000 (RM4,000 = 120 ... RM10,000 = 300 max).
+   Source: Gaboor list Dec 2026 (Total Stock). 1 unit of each is kept as display, except DISCONTINUED items (disc:true): no display unit, cannot be pre-ordered, sold only while stock lasts. Points: RM2,500-2,999 = 75, then 30 per full RM1,000 (RM3,000 = 90 ... RM10,000 = 300 max).
    Spend = chosen showroom quotation incl. delivery, added up per customer (same phone / name). Clearance items do not count. Unused points are forfeited.
    Stock only deducts when the quotation is marked Paid at the counter; units beyond what is available become PRE-ORDER (collect at Damansara Utama). */
 const GIFT_DISPLAY=1;
@@ -3881,10 +3881,10 @@ const GIFT_STATUS=['Pre-ordered','Ordered from supplier','Arrived','Collected'];
 function giftPreBy(id,st){return sum(giftItems().filter(r=>r.it.id===id&&r.it.pre&&r.it.status===st).map(r=>r.it.qty))}
 function giftCust(id,st){return giftItems().filter(r=>r.it.id===id&&r.it.pre&&r.it.status===st).map(r=>r.q.cust.name+(r.it.qty>1?' ×'+r.it.qty:''))}
 function giftSetStatus(id,from,to){giftItems().forEach(r=>{if(r.it.id===id&&r.it.pre&&r.it.status===from){r.it.status=to;r.it.statusAt=stamp()}})}
-const GIFT_TIERS=[['RM3,000 – RM3,999',90],['RM4,000 – RM4,999',120],['RM5,000 – RM5,999',150],['RM6,000 – RM6,999',180],['RM7,000 – RM7,999',210],['RM8,000 – RM8,999',240],['RM9,000 – RM9,999',270],['RM10,000 and above',300]];
+const GIFT_TIERS=[['RM2,500 – RM2,999',75],['RM3,000 – RM3,999',90],['RM4,000 – RM4,999',120],['RM5,000 – RM5,999',150],['RM6,000 – RM6,999',180],['RM7,000 – RM7,999',210],['RM8,000 – RM8,999',240],['RM9,000 – RM9,999',270],['RM10,000 and above',300]];
 function giftById(id){return GIFTS.find(g=>g.id===id)}
-function giftTier(sp){sp=+sp||0;if(sp<3000)return 0;return Math.min(300,Math.floor(sp/1000)*30)}
-function giftNext(sp){if(sp>=10000)return null;if(sp<3000)return {at:3000,pts:90};const n=(Math.floor(sp/1000)+1)*1000;return {at:n,pts:Math.min(300,n/1000*30)}}
+function giftTier(sp){sp=+sp||0;if(sp<2500)return 0;if(sp<3000)return 75;return Math.min(300,Math.floor(sp/1000)*30)}
+function giftNext(sp){if(sp>=10000)return null;if(sp<3000)return {at:sp<2500?2500:3000,pts:sp<2500?75:90};const n=(Math.floor(sp/1000)+1)*1000;return {at:n,pts:Math.min(300,n/1000*30)}}
 function giftItems(){return (S.quotes||[]).filter(q=>q.redeem).flatMap(q=>q.redeem.items.map((it,k)=>({q,it,k})))}
 function giftGiven(id){return sum(giftItems().filter(r=>r.it.id===id&&!r.it.pre).map(r=>r.it.qty))}
 function giftPre(id,openOnly){return sum(giftItems().filter(r=>r.it.id===id&&r.it.pre&&(!openOnly||r.it.status!=='Collected')).map(r=>r.it.qty))}
@@ -3931,7 +3931,7 @@ function giftPickerHTML(o,i,phone,exceptNo,total){
   const led=giftLedger(phone,exceptNo,total);o.gifts=o.gifts||{};giftTrim(o,led.avail);
   const box=inner=>`<div style="border:1.5px dashed #e3b922;border-radius:14px;padding:12px 14px;margin-top:14px;background:#fffbe8"><div style="font-weight:800;margin-bottom:6px">🎁 Free electrical appliances · JOY Points</div>${inner}</div>`;
   const sp=`<div class="muted" style="font-size:12.5px;margin-bottom:8px">Spend counted: <b style="color:var(--ink)">${rm(led.spend)}</b> · showroom items + delivery, under the same name${led.prev?` · includes ${rm(led.prev)} already paid`:''}</div>`;
-  if(!led.earned)return box(sp+`<div class="note">Spend <b>${rm(3000-led.spend)}</b> more (showroom items, delivery included) to earn <b>90 points</b> and start redeeming free appliances.</div>`);
+  if(!led.earned)return box(sp+`<div class="note">Spend <b>${rm(2500-led.spend)}</b> more (showroom items, delivery included) to earn <b>75 points</b> and start redeeming free appliances.</div>`);
   const used=giftUsed(o),left=led.avail-used,nx=giftNext(led.spend);
   const pill=(l,v,c)=>`<span class="pill ${c}" style="margin-right:6px">${l} ${v}</span>`;
   const rows=GIFTS.filter(g=>g.pts<=left||(+o.gifts[g.id]||0)>0).map(g=>{const n=+o.gifts[g.id]||0,av=giftAvail(g.id),can=g.pts<=left&&(!g.disc||n<av);
