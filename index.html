@@ -75,18 +75,22 @@ h1,h2,h3{margin:0}
 @media (min-width:701px){
   .stocktbl{width:max-content;min-width:100%}
   .stocktbl th{white-space:nowrap}
-  .stocktbl td:nth-child(2){min-width:110px;white-space:nowrap}
-  .stocktbl td:nth-child(3){min-width:200px}
-  .stocktbl td:nth-child(4){min-width:110px}
-  .stocktbl td:nth-child(5){min-width:70px}
-  .stocktbl td:nth-child(6){min-width:120px}
+  .stocktbl td:nth-child(2){min-width:88px;white-space:nowrap}
+  .stocktbl td:nth-child(3){min-width:110px;white-space:nowrap}
+  .stocktbl td:nth-child(4){min-width:200px}
+  .stocktbl td:nth-child(5){min-width:110px}
+  .stocktbl td:nth-child(6){min-width:70px}
+  .stocktbl td:nth-child(7){min-width:120px}
   .stocktbl td.num{min-width:64px}
-  .stocktbl td:nth-child(11),.stocktbl td:nth-child(12){min-width:96px}
+  .stocktbl td:nth-child(12),.stocktbl td:nth-child(13){min-width:96px}
   .stocktbl td.xc{min-width:90px}
 }
 .stocktbl th{font-size:10.5px;line-height:1.2}
 .stocktbl td.mono,.stocktbl td.num{white-space:nowrap;overflow-wrap:normal}
-.stocktbl td:nth-child(10){font-size:18px;background:#fbf3e0}
+.stocktbl td:nth-child(11){font-size:18px;background:#fbf3e0}
+/* Edit + Serial no. stay in view when the table is scrolled sideways */
+.stocktbl th:nth-child(1),.stocktbl td:nth-child(1){position:sticky;left:0;z-index:2;background:#fff;min-width:74px}
+.stocktbl th:nth-child(2),.stocktbl td:nth-child(2){position:sticky;left:74px;z-index:2;background:#fff;box-shadow:2px 0 3px -2px rgba(0,0,0,.18)}
 .stocktbl .btn.small{padding:0 7px}
 .stocktbl .xc{white-space:nowrap;overflow-wrap:normal;font-size:12px}
 .stocktbl .pill{white-space:normal}
@@ -412,7 +416,7 @@ input[readonly]{background:#f4f4f6}
 .note{background:var(--amber-soft);border-color:#f3dd85;color:#5c4500}
 .pill.p-amber{background:#fff0b3;color:#7a5800}
 .p-grey{background:#eeeef1}
-.stocktbl td:nth-child(10){background:#fff8d6}
+.stocktbl td:nth-child(11){background:#fff8d6}
 .itemcard,.holditem,.check{border-color:var(--line)}
 .linkbtn{color:#8a6400}
 .toast{background:#141414;color:#fff}
@@ -1209,6 +1213,19 @@ function rm(n){return 'RM '+(+n||0).toLocaleString('en-MY',{minimumFractionDigit
 function rm0(n){return 'RM '+Math.round(+n||0).toLocaleString('en-MY')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function stockById(id){return S.stock.find(s=>s.id.toUpperCase()===String(id).trim().toUpperCase())}
+// Unit serial numbers (#001, #003 — #004, #005, #006). Returns the list of single serials for a stock row,
+// or null when the text cannot be split into exactly as many serials as there are units.
+function unitSerials(s){
+  const t=String((s&&s.serial)||'');const m=t.match(/\d+/g);if(!m)return null;
+  const w=Math.max(...m.map(x=>x.length));let out=[];
+  if(m.length===2&&!/[,;\/&]/.test(t)&&+m[1]>+m[0]&&+m[1]-+m[0]<500){for(let n=+m[0];n<=+m[1];n++)out.push('#'+String(n).padStart(w,'0'))}
+  if(out.length!==s.qty)out=m.map(x=>'#'+x.padStart(w,'0'));   // not a range of the right size: take them as a list
+  return out.length===s.qty?out:null}
+const serialKey=x=>{const m=String(x||'').match(/\d+/);return m?String(+m[0]):''};
+function serialTaken(id,serial){const k=serialKey(serial);
+  return S.sales.some(s=>s.lines.some(l=>l.id===id&&(l.serials||[]).some(z=>serialKey(z)===k)))||S.holds.some(h=>h.id===id&&(h.serials||[]).some(z=>serialKey(z)===k))}
+// One row per unit for the counter list; stock without a usable serial list stays one row per article.
+function counterUnitRows(){const out=[];S.stock.forEach(s=>{const u=unitSerials(s);if(u)u.forEach(z=>out.push({s,serial:z}));else out.push({s,serial:''})});return out}
 function soldQty(id){return sum(S.sales.flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
 function heldQty(id,exceptQueue){return sum(S.holds.filter(h=>h.id===id&&h.queue!==exceptQueue).map(h=>h.qty))}
 function avail(id){const s=stockById(id);return s? s.qty-soldQty(s.id)-heldQty(s.id):0}
@@ -2030,13 +2047,20 @@ function tickTimers(){
 }
 
 /* ================= COUNTER ================= */
+// Counter item list: one row per unit. A serial typed as 1, 001 or #001 puts that exact unit on top.
+function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUnitRows();if(!q)return rows;
+  const num=/^#?\d+$/.test(q)?String(+q.replace('#','')):'';
+  const hit=r=>(r.s.id+' '+r.s.item+' '+r.s.color+' '+r.serial+' '+(r.s.sku||'')).toLowerCase().includes(q)||(num&&r.serial&&serialKey(r.serial)===num);
+  rows=rows.filter(hit);
+  if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
+  return rows}
 function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
 const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
 // A bill with only today-only items cannot be delivered or kept, and own transport must collect today
 function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
 function cartSale(){
   const c=ui.counter;
-  const lines=cartHolds().map(h=>({id:h.id,qty:h.qty}));
+  const lines=cartHolds().map(h=>({id:h.id,qty:h.qty,...(h.serials&&h.serials.length?{serials:h.serials}:{})}));
   const base={lines,extraDisc:c.extraDisc,mode:c.mode,deliv:null};
   if(c.mode==='carry'||c.mode==='transport'||c.mode==='later')return base;
   if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:c.combineInv&&c.combineInv!=='INVBS'?c.combineInv:'',date:''};return base;}
@@ -2080,21 +2104,21 @@ function renderCounter(){
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
-      <div class="field"><label for="cCode">Add item by article no.</label>
-        <div style="display:flex;gap:6px"><input id="cCode" type="text" list="codes2" value="${esc(c.q)}" placeholder="JY…" autocomplete="off" style="text-transform:uppercase" ${c.queue?'':'disabled'}><button class="btn" id="cAdd" ${c.queue?'':'disabled'}>Add</button></div>
+      <div class="field"><label for="cCode">Add item by article no. or serial no.</label>
+        <div style="display:flex;gap:6px"><input id="cCode" type="text" list="codes2" value="${esc(c.q)}" placeholder="JY… or #001" autocomplete="off" style="text-transform:uppercase" ${c.queue?'':'disabled'}><button class="btn" id="cAdd" ${c.queue?'':'disabled'}>Add</button></div>
         <span class="hint">${c.queue?'Items added here are held for this queue no. too, so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
       <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Browse items (click to add)'}</button></div>
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
-        <input id="cBq" type="text" value="${esc(c.bq||'')}" placeholder="Search item, colour or article no." autocomplete="off" style="margin-bottom:6px">
+        <input id="cBq" type="text" value="${esc(c.bq||'')}" placeholder="Search item, colour, article no. or serial no. (e.g. #001)" autocomplete="off" style="margin-bottom:6px">
         <div style="max-height:260px;overflow:auto">
-        ${S.stock.filter(s=>{const q=(c.bq||'').toLowerCase();return !q||(s.id+' '+s.item+' '+s.color).toLowerCase().includes(q)}).map(s=>{const a=avail(s.id);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)">
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px"><span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?a+' available':'<b style="color:var(--red)">sold out / held</b>'}</div></div>
+        ${counterRows(c.bq).map(({s,serial})=>{const a=serial?(serialTaken(s.id,serial)?0:Math.min(1,avail(s.id))):avail(s.id);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px">${serial?`<b class="mono" style="color:var(--ink,#222)">${esc(serial)}</b> · `:''}<span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?(serial?'available':a+' available'):'<b style="color:var(--red)">sold out / held</b>'}</div></div>
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
-          <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
+          <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
-      <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}</datalist>
+      <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}${counterUnitRows().filter(r=>r.serial).map(r=>`<option value="${esc(r.serial)}">${esc(r.s.item)} · ${esc(r.s.id)}</option>`).join('')}</datalist>
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
-      ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
+      ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
       <div class="totals" style="margin-top:10px">
         <div><span class="muted">Normal price (RRP)</span><span class="strike">${rm(rrpTotal)}</span></div>
@@ -2214,15 +2238,25 @@ function renderCounter(){
   $('#cLoad').onclick=loadQ;
   $('#cQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=cFind($('#cQ').value);if(r.length===1){$('#cQ').value=r[0].phone}loadQ()}});
   $('#cSp').onchange=e=>{c.sp=e.target.value;c.spSet=true};
-  const add=(codeArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();const s=stockById(code);
+  const add=(codeArg,serialArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();let s=stockById(code),serial=serialArg||'';
     if(!c.queue){toast('Key in the queue no. (or phone) first');$('#cQ').focus();return}
-    if(!s){toast('Article not found');return}
+    // Not an article no.: try it as a serial no. (#001, 001 or 1)
+    if(!s&&/^#?\d+$/.test(code)){const k=serialKey(code);
+      const m=counterUnitRows().filter(r=>r.serial&&serialKey(r.serial)===k);
+      if(!m.length){toast('Serial '+code+' not found');return}
+      const free=m.filter(r=>!serialTaken(r.s.id,r.serial)&&avail(r.s.id)>0);
+      if(!free.length){toast('Serial '+m[0].serial+' ('+m[0].s.item+') is sold or held');return}
+      s=free[0].s;serial=free[0].serial;}
+    if(!s){toast('Article or serial no. not found');return}
     if(avail(s.id)<1){toast(s.item+' — none available ('+heldQty(s.id)+' on hold, '+soldQty(s.id)+' sold)');return}
     if(s.limit&&heldForQueue(s.id,c.queue)>=s.limit){toast(`Max ${s.limit} per customer for ${s.item}`);return}
-    const ex=S.holds.find(h=>h.id===s.id&&h.queue===c.queue);
-    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000});
-    c.q='';c.delivCharge='';render();toast('Added: '+s.item);if(typeof codeArg!=='string')view.querySelector('#cCode').focus();};
-  view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick));
+    const us=unitSerials(s);
+    if(us&&!serial)serial=us.find(z=>!serialTaken(s.id,z))||'';   // article typed: give the first free unit
+    if(serial&&serialTaken(s.id,serial)){toast('Serial '+serial+' is sold or held');return}
+    const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length));
+    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{})});
+    c.q='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typeof codeArg!=='string')view.querySelector('#cCode').focus();};
+  view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick,b.dataset.serial));
   if($('#cBrowse'))$('#cBrowse').onclick=()=>{c.browse=!c.browse;render()};
   if($('#cBq'))$('#cBq').addEventListener('input',e=>{c.bq=e.target.value;const pos=e.target.selectionStart;render();const el=view.querySelector('#cBq');el.focus();el.setSelectionRange(pos,pos)});
   $('#cAdd').onclick=add;
@@ -2647,7 +2681,7 @@ function receiptMatches(){
     if(ui.rStatus==='doverdue'&&fulfilState(s).key!=='overdue')return false;
     if(ui.rStatus==='ddone'&&fulfilState(s).key!=='done')return false;
     if(!q)return true;
-    const hay=[s.no,s.cust.name,s.combineInv,s.queue,...s.lines.map(l=>{const st=stockById(l.id);return l.id+' '+(st?st.item+' '+st.color:'')})].join(' ').toLowerCase();
+    const hay=[s.no,s.cust.name,s.combineInv,s.queue,...s.lines.map(l=>{const st=stockById(l.id);return l.id+' '+(st?st.item+' '+st.color:'')+' '+(l.serials||[]).join(' ')})].join(' ').toLowerCase();
     return hay.includes(q)||(digitsOnly&&qd.length>=1&&cleanPhone(s.cust.phone).includes(qd));
   }).sort((a,b)=>b.no.localeCompare(a.no));
 }
@@ -2725,7 +2759,7 @@ function openReceiptActions(s){
   openModal(`<h2>${s.no} <span class="muted" style="font-weight:400">${esc(s.cust.name)} · ${esc(s.cust.phone)}</span></h2>
     <div style="margin-bottom:10px">${receiptStatus(s)} <span class="muted">${esc(DAYS[s.day].l)} ${s.time} · ${s.counter}${s.sp?' · assisted by '+esc(staffName(s.sp)):''}</span></div>
     <table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th></tr></thead><tbody>
-    ${s.lines.map(l=>{const st=stockById(l.id)||{item:l.id};return `<tr><td class="mono">${esc(l.id)}</td><td>${esc(st.item)}</td><td class="num">${l.qty}</td><td class="num">${rm(unitPrice(l))}</td><td class="num">${rm(lineCP(l))}</td></tr>`}).join('')}
+    ${s.lines.map(l=>{const st=stockById(l.id)||{item:l.id};return `<tr><td class="mono">${esc(l.id)}</td><td>${esc(st.item)}${l.serials&&l.serials.length?`<br><span class="mono muted" style="font-size:12px">Serial ${esc(l.serials.join(', '))}</span>`:''}</td><td class="num">${l.qty}</td><td class="num">${rm(unitPrice(l))}</td><td class="num">${rm(lineCP(l))}</td></tr>`}).join('')}
     </tbody></table>
     <div class="totals" style="margin-top:8px"><div><span>Total</span><b>${rm(s.total)}</b></div><div><span class="muted">Payments</span><span class="muted" style="text-align:right">${paidTxt}</span></div>
       ${Math.abs(balanceOf(s))>0.009&&!s.void?`<div style="font-weight:800;color:${balanceOf(s)>0?'var(--red)':'var(--blue)'}"><span>${balanceOf(s)>0?'Balance to collect':'Refund due'}</span><span>${rm(Math.abs(balanceOf(s)))}</span></div>`:''}</div>
@@ -2890,7 +2924,7 @@ function refundItems(s){
       const m=r.querySelector('#xM').value, a=+amt().toFixed(2);
       const detail=s.lines.map((l,i)=>pick[i]?`${l.id} ×${pick[i]}`:'').filter(Boolean).join(', ');
       requestApproval(`Refund ${rm(a)} by ${m} on ${s.no} for: ${detail}. Reason: ${reason}`,by=>{
-        s.lines.forEach((l,i)=>{l.qty-=pick[i]}); s.lines=s.lines.filter(l=>l.qty>0);
+        s.lines.forEach((l,i)=>{l.qty-=pick[i];if(l.serials&&pick[i])l.serials=l.serials.slice(0,Math.max(0,l.qty))}); s.lines=s.lines.filter(l=>l.qty>0);
         s.payments.push({method:m,amt:-a,ref:'refund'}); s.total=saleTotal(s); s.paid=sum(s.payments.map(p=>p.amt));
         logChange(s,'Refund','Returned '+detail,-a,by,reason,m);
         render();openReceiptActions(s);toast('Refunded '+rm(a));},null,REFUND_APPROVERS);};});
@@ -3069,7 +3103,7 @@ function receiptHTML(s){
   const day=DAYS[s.day];
   const lines=s.lines.map(l=>{const st=stockById(l.id)||{item:l.item||l.id,color:'',cond:'',rrp:0};return {...l,st,rrp:l.rrp!=null?l.rrp:st.rrp}});
   const rrpTot=sum(lines.map(l=>l.rrp*l.qty)),itemsSub=saleSub(s),net=itemsSub-(+s.extraDisc||0),d=s.deliv,bal=balanceOf(s);
-  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.now&&AWAY_MODES.includes(s.mode)?'taken today, not delivered':'',l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
+  const rows=lines.map((l,i)=>jdRow(i+1,l.id,l.st.item,[l.st.color,condLabel(l.st.cond),l.serials&&l.serials.length?'Serial '+l.serials.join(', '):'',l.now&&AWAY_MODES.includes(s.mode)?'taken today, not delivered':'',l.price!=null?`price changed (was ${rm(l.cp!=null?l.cp:l.st.cp)})`:''].filter(Boolean).join(' · '),l.qty,l.rrp,unitPrice(l)));
   const delAmt=s.mode==='delivery'&&d&&d.zone?+d.charge||0:null;
   const coll=s.mode==='delivery'?['JOY delivery',[[d&&d.zone?'Zone '+d.zone:'',d&&d.express?'express (within 1 week)':'','to the address above'].filter(Boolean).join(' · '),d&&d.date?'Delivery date: '+isoToDmy(d.date):'Date to be confirmed by our delivery counter.']]
     :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
@@ -3909,7 +3943,7 @@ function renderQuotes(){
 function renderStock(){
   const q=ui.stockQ.toLowerCase(), cf=ui.stockCond;
   const words=q.split(/\s+/).filter(Boolean);
-  const rows=S.stock.filter(s=>{const hay=(s.id+' '+s.item+' '+s.color+' '+s.sup+' '+(s.sku||'')+' '+(s.cat||'')+' '+(s.serial||'')).toLowerCase();return words.every(w=>hay.includes(w))&&(!cf||s.cond===cf)&&(!ui.stockIn||avail(s.id)>0)});
+  const rows=S.stock.filter(s=>{const hay=(s.id+' '+s.item+' '+s.color+' '+s.sup+' '+(s.sku||'')+' '+(s.cat||'')+' '+(s.serial||'')).toLowerCase();return words.every(w=>hay.includes(w)||(/^#?\d+$/.test(w)&&unitSerials(s)&&unitSerials(s).some(z=>serialKey(z)===String(+w.replace('#','')))))&&(!cf||s.cond===cf)&&(!ui.stockIn||avail(s.id)>0)});
   const conds=[...new Set(S.stock.map(s=>s.cond).filter(Boolean))];
   const totalVal=sum(S.stock.map(s=>s.cp*s.qty)), units=sum(S.stock.map(s=>s.qty));
   view.innerHTML=`
@@ -3927,12 +3961,12 @@ function renderStock(){
       </div></details>
     </div>
     <div class="row" style="margin-bottom:6px">
-      <div class="field bigsearch" style="flex:3"><input id="sQ" type="search" autofocus autocomplete="off" aria-label="Search stock" value="${esc(ui.stockQ)}" placeholder="🔍 Search code, item or colour…"></div>
+      <div class="field bigsearch" style="flex:3"><input id="sQ" type="search" autofocus autocomplete="off" aria-label="Search stock" value="${esc(ui.stockQ)}" placeholder="🔍 Search serial no. (#001), code, item or colour…"></div>
       <div class="field" style="max-width:170px"><label for="sIn">Show</label><label style="display:flex;gap:8px;align-items:center;font-size:16px;padding-top:8px"><input id="sIn" type="checkbox" ${ui.stockIn?'checked':''}> Available only</label></div>
       <div class="field" style="max-width:200px"><label for="sC">Condition</label><select id="sC"><option value="">All</option>${conds.map(c=>`<option ${c===cf?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     </div>
-    <div class="tscroll"><table class="stocktbl"><thead><tr><th></th><th>Article no. (Stock ID)</th><th>Item</th><th>Colour</th><th>Condition</th><th>Supplier</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">On hold</th><th class="num">Available</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Delivery / item</th><th class="xc">Category</th><th class="xc">SKU</th><th class="xc">Serial no.</th>${canPickProfile?'<th class="xc">Allocation day (qty)</th><th class="xc num">Cost</th><th class="xc num">Margin</th>':''}</tr></thead><tbody>
-    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':'<span class="pill p-red">SOLD OUT</span>'}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td><td class="xc">${esc(s.cat||'')}</td><td class="xc mono">${esc(s.sku||'')}</td><td class="xc mono">${esc(s.serial||'')}</td>${canPickProfile?`<td class="xc">${esc(s.alloc||'')}</td><td class="xc num">${s.cost!=null?s.cost:''}</td><td class="xc num">${s.margin!=null?Math.round(s.margin*100)+'%':''}</td>`:''}</tr>`}).join('')||'<tr><td colspan="19" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
+    <div class="tscroll"><table class="stocktbl"><thead><tr><th></th><th>Serial no.</th><th>Article no. (Stock ID)</th><th>Item</th><th>Colour</th><th>Condition</th><th>Supplier</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">On hold</th><th class="num">Available</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Delivery / item</th><th class="xc">Category</th><th class="xc">SKU</th>${canPickProfile?'<th class="xc">Allocation day (qty)</th><th class="xc num">Cost</th><th class="xc num">Margin</th>':''}</tr></thead><tbody>
+    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.serial||'')}</b></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':'<span class="pill p-red">SOLD OUT</span>'}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td><td class="xc">${esc(s.cat||'')}</td><td class="xc mono">${esc(s.sku||'')}</td>${canPickProfile?`<td class="xc">${esc(s.alloc||'')}</td><td class="xc num">${s.cost!=null?s.cost:''}</td><td class="xc num">${s.margin!=null?Math.round(s.margin*100)+'%':''}</td>`:''}</tr>`}).join('')||'<tr><td colspan="20" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
     </tbody></table></div>
     <p class="muted" style="font-size:12px;margin:10px 0 0">All Excel columns are imported (supplier, category, SKU, serial no., allocation day, cost, margin). Allocation day, cost and margin show only to Sheikh Azrul and Shazwan. <b>Add / Edit / Delete</b> need Sheikh Azrul's or Shazwan's PIN.</p>
   </div>
