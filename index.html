@@ -869,7 +869,7 @@ const MS_LOCS=[['HQ','HQ','Warehouse'],['DUHQ','DUHQ','Damansara display'],['DUB
 function mainStockItem(x){
   const by={};(x.where||[]).forEach(t=>{const i=t.lastIndexOf(' ');by[t.slice(0,i)]=Math.max(0,+t.slice(i+1)||0)});
   const qty=(by.HQ||0)+(by.DUHQ||0)+(by.DUBS||0);
-  return {id:x.id,uom:x.uom||'',item:x.item||x.id,color:x.color||'',rrp:x.rrp||0,by,qty,loc:MS_LOCS.filter(l=>by[l[0]]).map(l=>l[1]+' '+by[l[0]]).join(' · ')};
+  return {id:x.id,brand:String(x.brand||'').toUpperCase(),uom:x.uom||'',item:x.item||x.id,color:x.color||'',rrp:x.rrp||0,by,qty,loc:MS_LOCS.filter(l=>by[l[0]]).map(l=>l[1]+' '+by[l[0]]).join(' · ')};
 }
 function renderLiveStock(){
   const w=whList(),qs=(ui.whQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -897,7 +897,7 @@ function renderLiveStock(){
   if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches){const q=document.getElementById('whQ'),n=q.value.length;q.focus();q.setSelectionRange(n,n)}
 }
 // Stock is downloaded only while a screen that uses it is open: on opening, every 10 minutes, or with the Refresh button.
-const MS_VIEWS=['wstock','quote','quotes'],MS_EVERY=600000,MS_RETRY=60000;
+const MS_VIEWS=['wstock','quote','quotes','brands'],MS_EVERY=600000,MS_RETRY=60000;
 async function msEnsure(force){
   if(!MAIN_STOCK.on||MAIN_STOCK.busy||!SYNC.ready)return;
   if(!force&&(document.hidden||!MS_VIEWS.includes(ui.view)||Date.now()<(MAIN_STOCK.next||0)))return;
@@ -931,11 +931,24 @@ async function loadMainStock(){
     const j=await r.json();if(!j.ok)throw new Error(j.error||('HTTP '+r.status));
     MAIN_STOCK.items=j.items.map(mainStockItem);
     MAIN_STOCK.updated=j.updated;MAIN_STOCK.error='';
+    await apprLoad();
   }catch(e){MAIN_STOCK.error=String(e&&e.message||e)}
   if(flag){flag.style.display='';
     if(MAIN_STOCK.items){const m=MAIN_STOCK.updated?Math.max(0,Math.round((Date.now()-new Date(MAIN_STOCK.updated).getTime())/60000)):null;
       flag.textContent='MAIN STOCK · live from Dynamod'+(m===null?'':' · updated '+(m<60?m+' min':Math.round(m/60)+' h')+' ago');flag.style.background=MAIN_STOCK.error?'#ffe0e5':'#dcefe2'}
     else{flag.textContent='MAIN STOCK · live feed unavailable, using 12 Nov snapshot';flag.style.background='#ffe0e5'}}
+}
+/* ===== Brand approval (16 Dec 2026): only warehouse articles of ticked brands, and not individually blocked, can go into a showroom quotation.
+   Ticks live in clearance_brand_approval, blocks in clearance_sku_block (Joy Clearance Workboard). Only Sheikh Azrul and Shazwan can change them. ===== */
+const APPR={brands:{},blocked:new Set(),loaded:false};
+function apprOk(w){return APPR.loaded&&!!w.brand&&APPR.brands[w.brand]===true&&!APPR.blocked.has(w.id)}
+async function apprLoad(){
+  try{
+    const [a,b]=await Promise.all([SB.from('clearance_brand_approval').select('brand,approved'),SB.from('clearance_sku_block').select('stock_id')]);
+    if(a.error||b.error)throw (a.error||b.error);
+    APPR.brands=Object.fromEntries((a.data||[]).map(r=>[String(r.brand).toUpperCase(),r.approved===true]));
+    APPR.blocked=new Set((b.data||[]).map(r=>r.stock_id));APPR.loaded=true;
+  }catch(e){/* keep the last good copy; before the first load nothing is approved */}
 }
 function whList(){
   if(MAIN_STOCK.items){S.whUsed=S.whUsed||{};S.whLog=S.whLog||[];return MAIN_STOCK.items}
@@ -952,7 +965,7 @@ function whDeduct(q){giftConfirm(q);
 }
 // Quotation item list = showroom price list + warehouse articles not already in it (price defaults to RRP, editable on the line)
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
-  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
+  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
 function whTag(l){const b=whBal(l.code);if(b===null)return '';
   return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
 // Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
@@ -1203,7 +1216,8 @@ const NAV_ICON={
   ssearch:_ic('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
   stock:_ic('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
   ops:_ic('<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'),
-  admin:_ic('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>')};
+  admin:_ic('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'),
+  appr:_ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>')};
 function groupOf(v){return NAV.find(g=>g.views.some(x=>x[0]===v))}
 function renderNav(){
   const g=groupOf(ui.view);lastSub[g.id]=ui.view;
@@ -1229,7 +1243,36 @@ function render(){
   if(qtLeaveCheck())return;
   setTimeout(msEnsure,0);
   renderNav();
-  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,wstock:renderWarehouse,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
+  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,brands:renderBrands,wstock:renderWarehouse,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
+}
+
+/* ================= APPROVE BRANDS (Sheikh Azrul and Shazwan only) ================= */
+async function apprSetBrand(b,on){
+  const {error}=await SB.from('clearance_brand_approval').upsert({brand:b,approved:on,updated_by:myProfile.name,updated_at:new Date().toISOString()});
+  if(error){toast('Could not save: '+error.message);return false}
+  APPR.brands[b]=on;toast(b+(on?' approved':' hidden')+'. Counters see it within 10 minutes, or when they press Refresh.');return true;
+}
+async function apprSetSku(w,blocked){
+  const q=blocked?SB.from('clearance_sku_block').upsert({stock_id:w.id,brand:w.brand,blocked_by:myProfile.name,blocked_at:new Date().toISOString()}):SB.from('clearance_sku_block').delete().eq('stock_id',w.id);
+  const {error}=await q;if(error){toast('Could not save: '+error.message);return false}
+  if(blocked)APPR.blocked.add(w.id);else APPR.blocked.delete(w.id);return true;
+}
+function renderBrands(){
+  if(!canPickProfile){view.innerHTML='<div class="card"><h2>Approve Brands</h2><div class="muted">Only Sheikh Azrul and Shazwan can open this page.</div></div>';return}
+  const items=(MAIN_STOCK.items||[]).filter(w=>w.id!=='JY CODE');
+  const by={};items.forEach(w=>{(by[w.brand]=by[w.brand]||[]).push(w)});
+  const names=Object.keys(APPR.brands).sort();
+  ui.apprOpen=ui.apprOpen||{};
+  view.innerHTML=`<div class="card"><h2 style="margin:0 0 6px">Approve Brands</h2>
+    <div class="note blue" style="margin-bottom:12px">Tick a brand to let counter staff pick its warehouse stock in <b>Showroom quotation</b>. New items that Dynamod receives for a ticked brand appear automatically. Open <b>Items</b> to block a single code. The clearance showroom price list is not affected.</div>
+    ${!APPR.loaded||!MAIN_STOCK.items?'<div class="muted">Loading…</div>':`<div class="tscroll"><table><thead><tr><th style="width:70px">Approved</th><th>Brand</th><th class="num">In stock in Dynamod</th><th class="num">Blocked</th><th></th></tr></thead><tbody>
+    ${names.map(b=>{const l=by[b]||[],bl=l.filter(w=>APPR.blocked.has(w.id)).length,open=ui.apprOpen[b];
+      return `<tr><td><input type="checkbox" data-b="${esc(b)}" ${APPR.brands[b]?'checked':''} style="width:20px;height:20px"></td><td><b>${esc(b)}</b></td><td class="num">${l.length}</td><td class="num">${bl||''}</td><td><button class="btn" data-o="${esc(b)}">${open?'Hide items':'Items'}</button></td></tr>`+
+      (open?`<tr><td></td><td colspan="4"><div class="tscroll"><table><thead><tr><th style="width:70px">Block</th><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">Total</th></tr></thead><tbody>${l.map(w=>`<tr><td><input type="checkbox" data-s="${esc(w.id)}" ${APPR.blocked.has(w.id)?'checked':''} style="width:18px;height:18px"></td><td class="mono">${esc(w.id)}</td><td>${esc(w.item)}</td><td>${esc(w.color)}</td><td class="num">${w.qty}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No stock in Dynamod.</td></tr>'}</tbody></table></div></td></tr>`:'');}).join('')}
+    </tbody></table></div>`}</div>`;
+  view.querySelectorAll('input[data-b]').forEach(c=>c.onchange=async()=>{c.disabled=true;const ok=await apprSetBrand(c.dataset.b,c.checked);if(!ok)c.checked=!c.checked;renderBrands()});
+  view.querySelectorAll('input[data-s]').forEach(c=>c.onchange=async()=>{c.disabled=true;const w=items.find(x=>x.id===c.dataset.s);const ok=await apprSetSku(w,c.checked);if(!ok)c.checked=!c.checked;renderBrands()});
+  view.querySelectorAll('button[data-o]').forEach(b=>b.onclick=()=>{ui.apprOpen[b.dataset.o]=!ui.apprOpen[b.dataset.o];renderBrands()});
 }
 
 /* ================= DASHBOARD ================= */
@@ -4496,6 +4539,7 @@ async function afterLogin(){
   S.counter=nm;
   myProfile={name:nm,photo:PHOTO_FOR[key]||(key==='maznah'?key:(TEAM.find(t=>t[0].toLowerCase()===key)||[])[1]||'')};
   ownProfile=myProfile;canPickProfile=APPROVERS.includes(nm);
+  if(canPickProfile&&!NAV.some(n=>n.id==='appr'))NAV.splice(NAV.findIndex(n=>n.id==='ssearch')+1,0,{id:'appr',label:'Approve Brands',views:[['brands','Approve Brands']]});
   const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
   if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
