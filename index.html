@@ -940,12 +940,13 @@ async function loadMainStock(){
 }
 /* ===== Brand approval (16 Dec 2026): only warehouse articles of ticked brands, and not individually blocked, can go into a showroom quotation.
    Ticks live in clearance_brand_approval, blocks in clearance_sku_block (Joy Clearance Workboard). Only Sheikh Azrul and Shazwan can change them. ===== */
-const APPR={brands:{},blocked:new Set(),loaded:false};
+const APPR={brands:{},blocked:new Set(),prices:{},loaded:false};
 function apprOk(w){return APPR.loaded&&!!w.brand&&APPR.brands[w.brand]===true&&!APPR.blocked.has(w.id)}
 async function apprLoad(){
   try{
-    const [a,b]=await Promise.all([SB.from('clearance_brand_approval').select('brand,approved'),SB.from('clearance_sku_block').select('stock_id')]);
+    const [a,b,c]=await Promise.all([SB.from('clearance_brand_approval').select('brand,approved'),SB.from('clearance_sku_block').select('stock_id'),SB.from('clearance_item_price').select('stock_id,retail,discount,set_price').limit(5000)]);
     if(a.error||b.error)throw (a.error||b.error);
+    if(!c.error)APPR.prices=Object.fromEntries((c.data||[]).map(r=>[r.stock_id,{ret:+r.retail||0,disc:+r.discount||0,set:+r.set_price||0}]));
     APPR.brands=Object.fromEntries((a.data||[]).map(r=>[String(r.brand).toUpperCase(),r.approved===true]));
     APPR.blocked=new Set((b.data||[]).map(r=>r.stock_id));APPR.loaded=true;
   }catch(e){/* keep the last good copy; before the first load nothing is approved */}
@@ -964,8 +965,20 @@ function whDeduct(q){giftConfirm(q);
   q.whApplied=true;
 }
 // Quotation item list = showroom price list + warehouse articles not already in it (price defaults to RRP, editable on the line)
+// Warehouse articles take their prices from the price check workbook (website original = retail, website discount, set price). No web price: Dynamod RRP.
+function qtWebPrice(w){const x=APPR.prices[w.id]||{},ret=x.ret||w.rrp,price=x.disc||x.ret||w.rrp,set=x.set&&x.set<price?x.set:0;return {rrp:Math.max(ret,price),price,set}}
 function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
-  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&w.rrp>0&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>({code:w.id,item:w.item,color:w.color,rrp:w.rrp,price:w.rrp})))}
+  return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&(w.rrp>0||(APPR.prices[w.id]&&(APPR.prices[w.id].ret||APPR.prices[w.id].disc)))&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>{const q=qtWebPrice(w);return {code:w.id,item:w.item,color:w.color,rrp:q.rrp,price:q.price,setp:q.set}}))}
+// Set price: lines that have one switch to it once the quotation (at discount prices) reaches RM2,500, and switch back if it drops below.
+const QT_SET_MIN=2500;
+function qtSetTotal(o){return sum(o.lines.map(l=>(+l.qty||0)*(l.setOn&&l.dp?l.dp:(+l.price||0))))}
+function qtSetSync(o){const t=qtSetTotal(o),on=t>=QT_SET_MIN;
+  o.lines.forEach(l=>{if(!l.setp)return;
+    if(on&&!l.setOn&&Math.abs((+l.price||0)-(l.dp||l.lp||0))<0.005){l.dp=l.dp||+l.price;l.setOn=true;l.price=l.setp;l.lp=l.setp}
+    else if(!on&&l.setOn){if(Math.abs((+l.price||0)-l.setp)<0.005){l.price=l.dp;l.lp=l.dp}l.setOn=false}})}
+function qtSetNote(o){if(!o.lines.some(l=>l.setp))return '';const t=qtSetTotal(o);
+  return t>=QT_SET_MIN?`<div class='note green' style='margin:8px 0'>Set price applied: the quotation is ${rm(t)} (RM2,500 or more).</div>`
+    :`<div class='note' style='margin:8px 0'>Set price available on marked items once the quotation reaches RM2,500. ${rm(QT_SET_MIN-t)} more to unlock.</div>`}
 function whTag(l){const b=whBal(l.code);if(b===null)return '';
   return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
 // Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
@@ -3151,7 +3164,7 @@ function renderQuote(){
   const anyDeliv=d.opts.some(x=>x.mode==='delivery');
   const bq=d.bq.trim().toLowerCase().split(' ').filter(Boolean);
   const bListFor=i=>{const w=(d.bqi===i?d.bq:'').trim().toLowerCase().split(' ').filter(Boolean);return pl.filter(p=>{const h=(p.code+' '+p.item+' '+p.color).toLowerCase();return w.every(x=>h.includes(x))})};
-  const sec=(o,i)=>{const t=qtCalc(o,d);return `<div class='card' id='qsec${i}' style='border-left:5px solid var(--amber)'>
+  const sec=(o,i)=>{qtSetSync(o);const t=qtCalc(o,d);return `<div class='card' id='qsec${i}' style='border-left:5px solid var(--amber)'>
     <div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px'>
       <h2 style='margin:0'>Quotation ${i+1}</h2>
       <div style='display:flex;gap:12px;align-items:center'><span style='font-size:22px;font-weight:800'>${o.lines.length?rm(t.total):'—'}</span>${n>1?`<button class='linkbtn' data-qdelopt='${i}'>Remove</button>`:''}</div></div>
@@ -3161,10 +3174,11 @@ function renderQuote(){
     ${(d.browse===i||(d.bqi===i&&d.bq.trim()))?`<div style='border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff'>
       <div style='max-height:260px;overflow:auto'>${bListFor(i).map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc(p.color)}</div></div>
-        <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<b>${rm0(p.price)}</b><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
+        <span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<span style='text-align:right;line-height:1.15'>${p.rrp>p.price?`<span class='strike muted' style='font-size:11px'>${rm0(p.rrp)}</span><br>`:''}<b>${rm0(p.price)}</b>${p.setp?`<br><span style='font-size:11px;color:var(--green);font-weight:700'>Set ${rm0(p.setp)}</span>`:''}</span><button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
     <div class='tscroll'><table class='cart'><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
     ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${l.color?`<br><span class='muted' style='font-size:12px'>${esc(l.color)}</span>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
     </tbody></table></div>
+    ${qtSetNote(o)}
     <h3>Collection</h3>
     <div class='seg' role='group' aria-label='Collection'>
       <button type='button' data-mode='carry' data-oi='${i}' aria-pressed='${o.mode==='carry'}'>1 · Self pick-up<br><span class='muted' style='font-weight:400'>${o.pickup?'JOY '+o.pickup:'choose where'}</span></button>
@@ -3276,7 +3290,7 @@ function renderQuote(){
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
   $$('[data-goto]').forEach(b=>b.onclick=()=>go(+b.dataset.goto));
   const add=(o,code,i)=>{const p=pl.find(x=>x.code.toUpperCase()===String(code).trim().toUpperCase());if(!p){toast('Code not in the price list');return}
-    const ex=o.lines.find(l=>l.code===p.code);if(ex)ex.qty++;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,lp:p.price,drate:p.drate});
+    const ex=o.lines.find(l=>l.code===p.code);if(ex)ex.qty++;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,lp:p.price,drate:p.drate,dp:p.price,setp:p.setp||0});
     msCheck([p.code]).then(ok=>{const b=whBal(p.code),l=o.lines.find(x=>x.code===p.code);if(b===null||!l)return;
       if(+l.qty>b)toast(p.item+': only '+Math.max(0,b)+' in stock'+(ok?'':' at the last count'))});
     o.delivCharge='';render();toast('Added to Quotation '+(i+1)+': '+p.item)};
