@@ -171,6 +171,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 .linkbtn{background:none;border:0;color:var(--amber-d);font-weight:700;cursor:pointer;padding:0}
 
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.seg.coll{grid-template-columns:repeat(3,1fr)}
 .seg button{min-height:52px;border:1px solid #d9cebb;background:#fff;border-radius:9px;font-weight:700;cursor:pointer;font-size:12.5px;padding:4px 6px}
 .seg button[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber-d)}
 
@@ -495,7 +496,7 @@ img{max-width:100%}
   .g2,.g4{grid-template-columns:1fr}
   .hbar{grid-template-columns:78px 1fr 72px;gap:8px}
   .payrow{grid-template-columns:1fr 1fr}
-  .seg{grid-template-columns:1fr 1fr}
+  .seg,.seg.coll{grid-template-columns:1fr 1fr}
   .dfield input[type=text]{width:100%;min-height:44px}.dfield{width:100%}
   .bigsearch input{font-size:18px;padding:12px 14px}
   .tgt-sp .s{width:100%}
@@ -1194,7 +1195,7 @@ function freshState(){
   mk(0,'10:04','Counter 1','1','CL',{name:'TAN MEI LING',phone:'0120000001',email:'',address:''},[{id:'JY240001',qty:2}],[{method:'DuitNow QR',amt:198,ref:''}]);
   mk(0,'10:11','Counter 2','2','MA',{name:'AHMAD FARID BIN YUSOF',phone:'0120000002',email:'',address:''},[{id:'JY24338-10A',qty:4}],[{method:'Credit card (Visa / Mastercard)',amt:356,ref:'APPR 0412'}],{mode:'transport',pickDate:'2026-12-18',transporter:'Lorry · Ah Seng 013-000 0000'});
   mk(0,'10:26','Counter 1','3','CL',{name:'NURUL AIN BT HASSAN',phone:'0120000003',email:'',address:'12 Jalan Contoh 3, Taman Sampel, 47000 Sungai Buloh'},[{id:'JY4203',qty:1}],[{method:'Bank transfer',amt:748,ref:'DuitNow 88213'}],{mode:'delivery',deliv:{date:'',charge:99,zone:1,area:'Selangor (except areas below)',express:false,eligible:true,showroomInv:'',showroomAmt:0,free:false}});
-  mk(0,'10:48','Counter 2','4','AK',{name:'LIM KAH WAI',phone:'0120000004',email:'',address:''},[{id:'JY3009-9',qty:2}],[{method:'DuitNow QR',amt:300,ref:''},{method:'Credit card (Visa / Mastercard)',amt:358,ref:'APPR 0533'}],{mode:'later',pickDate:'2026-12-27'});
+  mk(0,'10:48','Counter 2','4','AK',{name:'LIM KAH WAI',phone:'0120000004',email:'',address:''},[{id:'JY3009-9',qty:2}],[{method:'DuitNow QR',amt:300,ref:''},{method:'Credit card (Visa / Mastercard)',amt:358,ref:'APPR 0533'}],{mode:'later',pickDate:'2026-12-20'});
   mk(0,'11:15','Counter 1','5','MAS',{name:'PRIYA A/P RAMAN',phone:'0120000005',email:'',address:''},[{id:'JY24630-12',qty:1}],[{method:'DuitNow QR',amt:299,ref:''}],{mode:'combine',combineInv:'INVBS3216401',deliv:{combine:true,charge:0,zone:0,free:false,showroomInv:'INVBS3216401',date:''}});
   mk(0,'11:32','Counter 2','6','MA',{name:'FAIZAL BIN OMAR',phone:'0120000006',email:'',address:''},[{id:'RM12-MOCK',qty:4}],[{method:'DuitNow QR',amt:48,ref:''}]);
   mk(0,'11:50','Counter 1','9','CL',{name:'WONG SIEW MEI',phone:'0120000007',email:'',address:''},[{id:'JY24360-13',qty:1},{id:'JY240065',qty:2}],[{method:'Credit card (Visa / Mastercard)',amt:537,ref:'APPR 0619'}],{mode:'combine',combineInv:'',deliv:{combine:true,charge:0,zone:0,free:false,showroomInv:'',date:''}});
@@ -1299,10 +1300,10 @@ function freezeLines(lines){return lines.map(l=>{const s=stockById(l.id);return 
 function lineCP(l){return unitPrice(l)*l.qty}
 function saleSub(sale){return sum(sale.lines.map(lineCP))}
 function saleTotal(sale){return saleSub(sale)-(+sale.extraDisc||0)+(sale.mode!=='carry'&&sale.deliv?(+sale.deliv.charge||0):0)}
-// The RM12 promo item is never delivered or kept: self pick-up or own transport, on the day it is bought. Other items on the bill are not affected.
+// The RM12 promo item is never delivered or kept: Cash & Carry or own transport, on the day it is bought. Other items on the bill are not affected.
 const todayOnly=s=>!!s&&+s.cp===12;
 const isNowId=id=>todayOnly(stockById(id));
-const AWAY_MODES=['delivery','combine','later'];
+const AWAY_MODES=['delivery','combine','later','whpick'];
 const awayMixed=s=>AWAY_MODES.includes(s.mode)&&s.lines.some(l=>l.now);
 // The sale as it applies to one line: a today-only item is collected today even when the rest of the bill is delivered or kept
 function effSale(s,l){if(!l||!l.now)return s;const m=s.mode==='transport'&&s.pickDate===DAYS[s.day].d?'transport':'carry';return m===s.mode?s:{...s,mode:m}}
@@ -1681,9 +1682,20 @@ function modeLabelMain(s){
   if(s.mode==='combine')return s.combineInv?'<span class="pill p-amber">With '+esc(s.combineInv)+'</span>':`<span class="pill p-red">Showroom inv. not linked</span> <button class="linkbtn" data-link="${s.no}">Link</button>`;
   if(s.mode==='transport')return '<span class="pill p-grey">Own transport '+esc(fmtD(s.pickDate))+'</span>';
   if(s.mode==='later')return '<span class="pill p-amber">Pick up later '+esc(fmtD(s.pickDate))+'</span>';
-  return '<span class="pill p-grey">Self pick-up today</span>';
+  if(s.mode==='whpick')return '<span class="pill p-amber">Warehouse pick-up '+esc(fmtD(s.pickDate))+'</span>';
+  return '<span class="pill p-grey">Cash &amp; Carry</span>';
 }
-// Own transport: pick-up only during the 4 event days
+// Collections with a pick-up date. Own transport and Pick up later (Bangsar): event days only, last day Sunday 20 Dec. Warehouse: Monday 21 Dec onwards.
+const WH_MIN='2026-12-21';
+const hasPickDate=m=>m==='transport'||m==='later'||m==='whpick';
+function pickDateError(m,d){
+  if(!hasPickDate(m))return '';
+  if(!d)return 'Key in the pick-up date.';
+  if(m==='transport'&&!TRANSPORT_DATES.includes(d))return 'Own transport pick-up must be 17–20 Dec.';
+  if(m==='later'&&!(TRANSPORT_DATES.includes(d)&&d>=DAYS[S.day].d))return 'Pick up later (Bangsar) must be from today until Sunday 20 Dec. After that, choose Warehouse pick-up.';
+  if(m==='whpick'&&!(validDate(d)&&d>=WH_MIN))return 'Warehouse pick-up must be from Monday 21/12/2026 onwards.';
+  return ''}
+function laterDateSelect(id,val){return `<select id="${id}"><option value="">— select —</option>${DAYS.filter(d=>d.d>=DAYS[S.day].d).map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
 const TRANSPORT_DATES = DAYS.map(d=>d.d);
 function transportDateSelect(id,val,only){return `<select id="${id}"><option value="">— select —</option>${DAYS.filter(d=>!only||d.d===only).map(d=>`<option value="${d.d}" ${d.d===val?'selected':''}>${d.l.split(' · ')[1]}</option>`).join('')}</select>`}
 function fmtD(d){if(!d)return '';const [y,m,dd]=d.split('-');return dd+'/'+m+(y!=='2026'?'/'+y:'')}
@@ -1693,14 +1705,15 @@ const FLOW = {
   carry:['To collect today','Collected'],
   transport:['Waiting for customer transport','Collected'],
   later:['To move into Bangsar showroom','Kept at Bangsar showroom','Collected'],
+  whpick:['To send to warehouse','Ready at warehouse','Collected'],
   delivery:['To schedule (delivery counter)','Scheduled','Delivered'],
   combine:['To schedule (with showroom order)','Scheduled','Delivered']};
-const MODE_NAME = {carry:'1 · Self pick-up today',transport:'2 · Own transport',delivery:'3 · JOY delivery',combine:'3b · JOY delivery + showroom order',later:'4 · Pick up later (Bangsar)'};
+const MODE_NAME = {carry:'1 · Cash & Carry',transport:'2 · Own transport',delivery:'3 · JOY delivery',combine:'3b · JOY delivery + showroom order',later:'4 · Pick up later (Bangsar)',whpick:'5 · Self pick-up at warehouse'};
 function lineStatus(s,l){s=effSale(s,l);const f=FLOW[s.mode];return (l.status&&f.includes(l.status))?l.status:f[0]}
 function isDone(s,l){s=effSale(s,l);const f=FLOW[s.mode];return lineStatus(s,l)===f[f.length-1]}
 function dueDate(s){return s.mode==='carry'?DAYS[s.day].d:(s.mode==='delivery'||s.mode==='combine')?(s.deliv&&s.deliv.date)||'':s.pickDate||''}
-function isOverdue(s,l){s=effSale(s,l);if(isDone(s,l))return false;const today=DAYS[S.day].d,d=dueDate(s);
-  if(s.mode==='carry')return d<today;  // self pick-up not taken by end of its day
+function isOverdue(s,l){s=effSale(s,l);if(isDone(s,l))return false;const now=klDate(),today=now>DAYS[DAYS.length-1].d?now:DAYS[S.day].d,d=dueDate(s); // after the event the real date counts
+  if(s.mode==='carry')return d<today;  // Cash & Carry not taken by end of its day
   return !!d&&d<today}
 
 /* ================= QUEUE · SELF-REGISTRATION (QR) + CALL-IN ================= */
@@ -2219,7 +2232,7 @@ function cartSale(){
   const c=ui.counter;
   const lines=cartHolds().map(h=>({id:h.id,qty:h.qty,...(h.serials&&h.serials.length?{serials:h.serials}:{})}));
   const base={lines,extraDisc:c.extraDisc,mode:c.mode,deliv:null};
-  if(c.mode==='carry'||c.mode==='transport'||c.mode==='later')return base;
+  if(c.mode==='carry'||hasPickDate(c.mode))return base;
   if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:c.combineInv&&c.combineInv!=='INVBS'?c.combineInv:'',date:''};return base;}
   const showroomInv=c.mode==='combine'?c.combineInv:'';
   const showroomAmt=c.mode==='combine'?(+c.showroomAmt||0):0;
@@ -2293,14 +2306,15 @@ function renderCounter(){
       </div>
       <div class="field"><label for="cEmail">Email (optional)</label><input id="cEmail" type="email" value="${esc(c.email)}"></div>
       <h3>Collection</h3>
-      <div class="seg" role="group" aria-label="Collection">
-        <button type="button" data-mode="carry" aria-pressed="${c.mode==='carry'}">1 · Self pick-up<br><span class="muted" style="font-weight:400">take today</span></button>
+      <div class="seg coll" role="group" aria-label="Collection">
+        <button type="button" data-mode="carry" aria-pressed="${c.mode==='carry'}">1 · Cash &amp; Carry<br><span class="muted" style="font-weight:400">take today</span></button>
         <button type="button" data-mode="transport" aria-pressed="${c.mode==='transport'}">2 · Own transport<br><span class="muted" style="font-weight:400">customer arranges</span></button>
         <button type="button" ${off} data-mode="delivery" aria-pressed="${c.mode==='delivery'}">3 · JOY delivery<br><span class="muted" style="font-weight:400">address + charge</span></button>
         <button type="button" ${off} data-mode="combine" aria-pressed="${c.mode==='combine'}">3b · JOY delivery<br><span class="muted" style="font-weight:400">with showroom order</span></button>
-        <button type="button" ${off} data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">keep at Bangsar</span></button>
+        <button type="button" ${off} data-mode="later" aria-pressed="${c.mode==='later'}">4 · Pick up later<br><span class="muted" style="font-weight:400">Bangsar, until Sun 20 Dec</span></button>
+        <button type="button" ${off} data-mode="whpick" aria-pressed="${c.mode==='whpick'}">5 · Self pick-up<br><span class="muted" style="font-weight:400">warehouse, from 21 Dec</span></button>
       </div>
-      ${allNow?'<div class="note" style="margin-top:8px"><b>RM12 item only:</b> no delivery and no pick-up later. Self pick-up or own transport, <b>today</b>.</div>':anyNow?'<div class="note" style="margin-top:8px"><b>The RM12 item is taken today</b> (self or own transport). Delivery or pick-up later is for the other items only.</div>':''}
+      ${allNow?'<div class="note" style="margin-top:8px"><b>RM12 item only:</b> no delivery and no later pick-up. Cash &amp; Carry or own transport, <b>today</b>.</div>':anyNow?'<div class="note" style="margin-top:8px"><b>The RM12 item is taken today</b> (Cash &amp; Carry or own transport). Delivery or later pick-up is for the other items only.</div>':''}
       <div style="margin-top:10px">
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
         <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
@@ -2330,8 +2344,10 @@ function renderCounter(){
       ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate,allNow?DAYS[S.day].d:'')}</div>
         <div class="field"><label for="cTrans">Lorry / driver name &amp; phone</label><input id="cTrans" type="text" value="${esc(c.transporter)}" placeholder="optional, e.g. Ali 012-3456789"></div></div>
         <div class="hint muted">Customer's own transport collects from the tent / Bangsar. No delivery charge.</div>`:''}
-      ${c.mode==='later'?`<div class="field" style="max-width:200px"><label>Pick-up date * (22/12/2026 onwards)</label>${dateFieldHTML('later',c.pickDate)}</div>
-        <div class="note blue">Item(s) will be <b>kept at Bangsar showroom</b> until the customer picks up. Operations sees this in <b>Items sold</b>.</div>`:''}
+      ${c.mode==='later'?`<div class="field" style="max-width:200px"><label for="cPDate">Pick-up date *</label>${laterDateSelect('cPDate',c.pickDate)}</div>
+        <div class="note blue">Item(s) will be <b>kept at Bangsar showroom</b> until the customer picks up. Last day is <b>Sunday 20 Dec</b>.</div>`:''}
+      ${c.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('whpick',c.pickDate,WH_MIN)}</div>
+        <div class="note blue">Customer collects at the <b>JOY warehouse</b> from <b>Monday 21 Dec</b>. No delivery charge.</div>`:''}
       </div>
     </div>
   </div>
@@ -2435,14 +2451,14 @@ function renderCounter(){
     if(cu){c.name=cu.name;c.email=cu.email||'';if(cu.address)c.address=cu.address;$('#cName').value=c.name;$('#cEmail').value=c.email;const a=$('#cAddr');if(a)a.value=c.address;$('#cPhoneHint').innerHTML='<span class="pill p-green">Returning customer</span> details filled in';}});
   keep('#cName','name',v=>v.toUpperCase()); keep('#cEmail','email'); keep('#cAddr','address'); keep('#cInv','combineInv',v=>v.toUpperCase());
   keep('#cPDate','pickDate'); keep('#cTrans','transporter');
-  bindDateFields(view,(k,iso)=>{if(k==='later')c.pickDate=iso});
+  bindDateFields(view,(k,iso)=>{if(k==='whpick')c.pickDate=iso});
   if($('#cSAmt'))$('#cSAmt').addEventListener('change',e=>{c.showroomAmt=e.target.value;render()});
   if($('#cDChg'))$('#cDChg').addEventListener('change',e=>{const min=sale.deliv.suggested,v=e.target.value;if(v!==''&&+v<min)toast(LOW_DELIVERY_MSG(min));c.delivCharge=+v>min?v:'';render()});
   if($('#cArea'))$('#cArea').onchange=e=>{c.area=e.target.value;c.delivCharge='';render()};
   if($('#cFree'))$('#cFree').onclick=()=>askFreeDelivery('queue '+(c.queue||'—'),sale.deliv.normal,a=>{c.freeDel=a;render()});
   if($('#cFreeX'))$('#cFreeX').onclick=()=>{c.freeDel=null;render()};
   if($('#cExp'))$('#cExp').onchange=e=>{c.express=e.target.checked;c.delivCharge='';render()};
-  view.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{c.mode=b.dataset.mode;render()});
+  view.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{c.mode=b.dataset.mode;if(pickDateError(c.mode,c.pickDate))c.pickDate='';render()});
   view.querySelectorAll('[data-pm]').forEach(el=>el.onchange=e=>{c.payments[+el.dataset.pm].method=e.target.value});
   view.querySelectorAll('[data-pa]').forEach(el=>el.addEventListener('change',e=>{c.payments[+el.dataset.pa].amt=e.target.value;render()}));
   view.querySelectorAll('[data-pr]').forEach(el=>el.addEventListener('input',e=>{c.payments[+el.dataset.pr].ref=e.target.value}));
@@ -2464,9 +2480,7 @@ function saleErrors(){
   if(!validMy(c.phone))errs.push(PHONE_MSG);
   if(!c.name.trim())errs.push('Customer name is required.');
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
-  if((c.mode==='transport'||c.mode==='later')&&!c.pickDate)errs.push('Key in the pick-up date.');
-  if(c.mode==='transport'&&c.pickDate&&!TRANSPORT_DATES.includes(c.pickDate))errs.push('Own transport pick-up must be 17–20 Dec.');
-  if(c.mode==='later'&&c.pickDate&&!(validDate(c.pickDate)&&c.pickDate>=LATER_MIN))errs.push('Pick-up later must be from 22/12/2026 onwards.');
+  const pdErr=pickDateError(c.mode,c.pickDate);if(pdErr)errs.push(pdErr);
   if(c.mode==='combine'&&c.combineInv.trim()&&!/^INV[A-Z]{2}\d{4,}$/.test(c.combineInv.trim()))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
   if(c.mode==='delivery'&&!sale.deliv.zone)errs.push('Pick the delivery area (zone).');
   else if(c.mode==='delivery'&&!sale.deliv.free&&!(sale.deliv.charge>0))errs.push('Key in the delivery charge.');
@@ -2502,7 +2516,7 @@ async function commitSale(){
     const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
     const rec={no:'CLR-'+String(n).padStart(4,'0'),tx,day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
       lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
-      mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:(c.mode==='transport'||c.mode==='later')?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
+      mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:hasPickDate(c.mode)?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
     rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
     // Build the new shared record on a copy, so this screen changes only once the database has accepted it
     const mine=S,next=JSON.parse(snapOf(S));next.day=S.day;next.counter=S.counter;
@@ -2585,7 +2599,7 @@ function parseDmy(t){t=String(t||'').trim();if(!t)return '';
   const dt=new Date(Date.UTC(y,m-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==m-1||dt.getUTCDate()!==d)return null;
   const iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;return validDate(iso)?iso:null}
 // Type DD/MM/YYYY or use the 📅 calendar. Only 17 Dec 2026 – 31 Dec 2027.
-function dateFieldHTML(key,val){return `<span class="dfield"><input type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" data-dt="${esc(key)}" value="${esc(isoToDmy(val))}" aria-label="Date, DD/MM/YYYY"><input type="date" class="dpick" data-dp="${esc(key)}" min="${DATE_MIN}" max="${DATE_MAX}" value="${esc(val||'')}" title="Pick from calendar" aria-label="Pick from calendar"></span>`}
+function dateFieldHTML(key,val,min){return `<span class="dfield"><input type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" data-dt="${esc(key)}" value="${esc(isoToDmy(val))}" aria-label="Date, DD/MM/YYYY"><input type="date" class="dpick" data-dp="${esc(key)}" min="${min||DATE_MIN}" max="${DATE_MAX}" value="${esc(val||'')}" title="Pick from calendar" aria-label="Pick from calendar"></span>`}
 function bindDateFields(root,onCommit){
   root.querySelectorAll('[data-dt]').forEach(t=>{const key=t.dataset.dt,pk=t.parentNode.querySelector('[data-dp]');let last=pk.value;
     const commit=()=>{const iso=parseDmy(t.value);
@@ -2597,7 +2611,6 @@ function bindDateFields(root,onCommit){
       t.value=isoToDmy(v);if(v!==last){last=v;onCommit(key,v)}});
   });
 }
-const LATER_MIN='2026-12-22'; // Pick up later (Bangsar) starts 22 Dec
 function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=DATE_MIN&&v<=DATE_MAX}
 function setDeliveryDate(no,val,silent){
   const s=S.sales.find(x=>x.no===no);if(!s||!s.deliv)return;
@@ -2644,7 +2657,7 @@ function doneRowsHTML(rows){
 function renderOps(){
   const all=opsLines();
   const units=(fn)=>sum(all.filter(fn).map(r=>r.l.qty));
-  const modes=['carry','transport','delivery','combine','later'];
+  const modes=['carry','transport','delivery','combine','later','whpick'];
   const overdue=units(r=>isOverdue(r.s,r.l));
   const rows=opsFiltered(false), drows=opsFiltered(true);
   const modeOpts=sel=>`<option value="">All</option>${modes.map(m=>`<option value="${m}" ${sel===m?'selected':''}>${MODE_NAME[m]}</option>`).join('')}`;
@@ -2661,7 +2674,7 @@ function renderOps(){
   <div class="card" style="margin-top:14px">
     <h2>Export to Excel</h2>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn" data-xl="pickup">Pick-up Excel (1, 2, 4) · Azrul Joe</button>
+      <button class="btn" data-xl="pickup">Pick-up Excel (1, 2, 4, 5) · Azrul Joe</button>
       <button class="btn" data-xl="delivery">Delivery Excel (3, 3b, to schedule) · Fadhil</button>
     </div>
   </div>
@@ -2800,7 +2813,7 @@ function deliveryCard(g){
   });
 }
 const OPS_EXPORTS={
-  pickup:{file:'Joy-Clearance-Pickup',sheets:[['1 Self pick-up',r=>r.s.mode==='carry'],['2 Own transport',r=>r.s.mode==='transport'],['4 Pick up later',r=>r.s.mode==='later']]},
+  pickup:{file:'Joy-Clearance-Pickup',sheets:[['1 Cash & Carry',r=>r.s.mode==='carry'],['2 Own transport',r=>r.s.mode==='transport'],['4 Pick up later',r=>r.s.mode==='later'],['5 Warehouse pick-up',r=>r.s.mode==='whpick']]},
   delivery:{file:'Joy-Clearance-Delivery',sheets:[['3 JOY delivery',r=>r.s.mode==='delivery'],['3b Delivery + showroom',r=>r.s.mode==='combine'],['To schedule',r=>needsSchedule(r.s)&&!isDone(r.s,r.l)]]}};
 async function exportOps(kind){
   if(typeof XLSX==='undefined'){toast('Excel tool did not load. Check the internet connection');return}
@@ -2860,7 +2873,7 @@ function fulfilState(s){
 function fulfilPill(s){
   const st=fulfilState(s);if(st.key==='none')return '<span class="muted">—</span>';
   const part=st.total>1&&st.done&&st.done<st.total?` <span class="muted" style="font-size:11px">(${st.done}/${st.total} done)</span>`:'';
-  const date=(s.mode==='delivery'||s.mode==='combine')&&s.deliv&&s.deliv.date?' · '+fmtD(s.deliv.date):(s.mode==='transport'||s.mode==='later')&&s.pickDate?' · '+fmtD(s.pickDate):'';
+  const date=(s.mode==='delivery'||s.mode==='combine')&&s.deliv&&s.deliv.date?' · '+fmtD(s.deliv.date):hasPickDate(s.mode)&&s.pickDate?' · '+fmtD(s.pickDate):'';
   if(st.key==='done')return `<span class="pill p-green">${esc(st.last)}</span>`;
   if(st.key==='schedule')return `<span class="pill p-amber">Delivery date not set</span>${part}`;
   if(st.key==='overdue')return `<span class="pill p-red">OVERDUE · ${esc(st.label)}${date}</span>${part}`;
@@ -2960,11 +2973,12 @@ function editCollection(s,actor,back){
   const draw=()=>{const d=calc(), newTotal=+(net+d.charge).toFixed(2), bal=+(newTotal-s.paid).toFixed(2);
     openModal(`<h2>Change collection option · ${s.no}</h2>
     <p class="muted" style="margin:0 0 10px">${esc(s.cust.name)} · ${esc(s.cust.phone)} · now: <b>${MODE_NAME[s.mode]}</b></p>
-    <div class="seg" role="group" aria-label="Collection">${(allNow?['carry','transport']:['carry','transport','delivery','combine','later']).map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
+    <div class="seg coll" role="group" aria-label="Collection">${(allNow?['carry','transport']:['carry','transport','delivery','combine','later','whpick']).map(m=>`<button type="button" data-em="${m}" aria-pressed="${st.mode===m}">${MODE_NAME[m]}</button>`).join('')}</div>
     <div style="margin-top:10px">
     ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate,allNow?DAYS[s.day].d:'')}</div>
       <div class="field"><label for="eT">Lorry / driver</label><input id="eT" type="text" value="${esc(st.transporter)}"></div></div>`:''}
-    ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${dateFieldHTML('elater',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up.</div>`:''}
+    ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${laterDateSelect('eP',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up. Last day is Sunday 20 Dec.</div>`:''}
+    ${st.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('ewh',st.pickDate,WH_MIN)}</div><div class="hint">Customer collects at the JOY warehouse. No delivery charge.</div>`:''}
     ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional now)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
     ${st.mode==='delivery'?`<div class="field"><label for="eA">Delivery address *</label><textarea id="eA">${esc(st.addr)}</textarea></div>
       <div class="row"><div class="field"><label for="eZ">Delivery area *</label><select id="eZ"><option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===st.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div>
@@ -2984,7 +2998,7 @@ function editCollection(s,actor,back){
     <div id="eErr" class="note red" style="margin-top:8px" hidden></div>
     <div class="actions"><button class="btn" id="eNo">Back</button><button class="btn primary" id="eGo">Save change</button></div>`,
     r=>{const g=x=>r.querySelector(x);
-      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(st.mode==='transport'&&!TRANSPORT_DATES.includes(st.pickDate))st.pickDate='';if(st.mode==='transport'&&allNow)st.pickDate=DAYS[s.day].d;draw()});
+      r.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.em;if(pickDateError(st.mode,st.pickDate))st.pickDate='';if(st.mode==='transport'&&allNow)st.pickDate=DAYS[s.day].d;draw()});
       if(g('#eP'))g('#eP').onchange=e=>st.pickDate=e.target.value;
       if(g('#eT'))g('#eT').oninput=e=>st.transporter=e.target.value;
       if(g('#eI'))g('#eI').oninput=e=>st.combineInv=e.target.value.toUpperCase();
@@ -2995,17 +3009,16 @@ function editCollection(s,actor,back){
       if(g('#eFree'))g('#eFree').onclick=()=>requestApproval(`Free delivery for ${s.no}. Delivery charge of ${rm(d.suggested)} will not be collected.`,who=>{st.freeDel={by:who,amt:d.suggested,at:stamp()};draw()},draw);
       if(g('#eFreeX'))g('#eFreeX').onclick=()=>{st.freeDel=null;draw()};
       g('#eN').oninput=e=>st.note=e.target.value;
-      bindDateFields(r,(k,iso)=>{if(k==='elater')st.pickDate=iso});
+      bindDateFields(r,(k,iso)=>{if(k==='ewh')st.pickDate=iso});
       g('#eNo').onclick=back;
       g('#eGo').onclick=()=>{const d=calc(),err=[];
-        if((st.mode==='transport'||st.mode==='later')&&!st.pickDate)err.push('Pick the pick-up date.');
-        else if(st.mode==='later'&&!(validDate(st.pickDate)&&st.pickDate>=LATER_MIN))err.push('Pick-up later must be from 22/12/2026 onwards.');
+        const pdErr=pickDateError(st.mode,st.pickDate);if(pdErr)err.push(pdErr);
         if(st.mode==='delivery'){if(!st.addr.trim())err.push('Address is required.');if(!d.zone)err.push('Pick the delivery area.');}
         if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
         if(err.length){g('#eErr').hidden=false;g('#eErr').innerHTML=err.join('<br>');return}
         const oldMode=s.mode, oldTotal=s.total;
         s.mode=st.mode;
-        s.pickDate=(st.mode==='transport'||st.mode==='later')?st.pickDate:'';
+        s.pickDate=hasPickDate(st.mode)?st.pickDate:'';
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
         s.combineInv=st.mode==='combine'?st.combineInv:'';
         s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived}
@@ -3183,7 +3196,8 @@ function waCollectionMain(s){
   if(s.mode==='later')return `Self pick-up on ${dmy(s.pickDate)}, kept at JOY Bangsar showroom`;
   if(s.mode==='delivery')return s.deliv&&s.deliv.date?`JOY delivery on ${dmy(s.deliv.date)}`:'JOY delivery, date to be confirmed by our delivery counter';
   if(s.mode==='combine')return 'JOY delivery together with your showroom order';
-  return 'Self pick-up today';
+  if(s.mode==='whpick')return `Self pick-up at JOY warehouse on ${dmy(s.pickDate)}`;
+  return 'Cash & Carry, taken today';
 }
 // Names are stored in CAPITALS for Dynamod; the WhatsApp greeting uses normal case (AISYAH BT ALI → Aisyah bt Ali)
 function niceName(n){return String(n||'').toLowerCase().replace(/(^|[\s\-'/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Bin|Binti|Bt|Bte|A\/L|A\/P)\b/g,w=>w.toLowerCase())}
@@ -3272,7 +3286,8 @@ function receiptHTML(s){
     :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
     :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
     :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
-    :['Self pick-up today',['You are taking your item(s) with you.']];
+    :s.mode==='whpick'?['Self pick-up at warehouse',['Pick-up on '+isoToDmy(s.pickDate),'Collect at the JOY warehouse.']]
+    :['Cash & Carry',['You are taking your item(s) with you today.']];
   if(awayMixed(s))coll[1].push('The RM12 item is taken today and is not delivered or kept.');
   const date=new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'});
   const head=jdSec(1,'Customer &amp; delivery address','Wrong detail? Tell our counter to correct it.',jdWho(s.cust,s.cust.address,[['Date',date+', '+s.time],['Queue no.',(s.queue||'—')+' · '+s.counter]].concat(s.sp?[['Assisted by',staffName(s.sp)]]:[])));
@@ -4527,7 +4542,7 @@ function exportRows(unsentOnly){
   return {sales,cust,inv,pay,chg};
 }
 const CHG_H=['When','Remark (Receipt)','Customer','Type','What changed','Amount (+ collected / − refunded)','Method','By / approved by','Reason'];
-function deliveryInfo(s){const fr=s.deliv&&s.deliv.zone?` (Zone ${s.deliv.zone}${s.deliv.express?' express':''}${s.deliv.free?', free delivery':''})`:'';return s.mode==='delivery'?`Deliver ${s.deliv.date||'(date TBC)'}: ${s.cust.address}${fr}`:s.mode==='combine'?`Deliver with showroom order ${s.combineInv||'(invoice not linked yet)'} · delivery charged inside`:s.mode==='transport'?`Own transport, pick-up ${s.pickDate}${s.transporter?' · '+s.transporter:''}`:s.mode==='later'?`Self pick-up ${s.pickDate}, keep at Bangsar showroom`:'Self pick-up today'}
+function deliveryInfo(s){const fr=s.deliv&&s.deliv.zone?` (Zone ${s.deliv.zone}${s.deliv.express?' express':''}${s.deliv.free?', free delivery':''})`:'';return s.mode==='delivery'?`Deliver ${s.deliv.date||'(date TBC)'}: ${s.cust.address}${fr}`:s.mode==='combine'?`Deliver with showroom order ${s.combineInv||'(invoice not linked yet)'} · delivery charged inside`:s.mode==='transport'?`Own transport, pick-up ${s.pickDate}${s.transporter?' · '+s.transporter:''}`:s.mode==='later'?`Self pick-up ${s.pickDate}, keep at Bangsar showroom`:s.mode==='whpick'?`Self pick-up ${s.pickDate} at warehouse`:'Cash & Carry'}
 const CUST_H=['Customer ID','Name','Phone','Email','Address','Price Code','Group','User Define Group','Currency','Salesman','Parent Company','Term','E-Receipt WhatsApp'];
 const INV_H=['Document Number','Document Date','Customer','Salesman','Terms','Location','Remark','Deposit Transaction','Stock ID','Remark 1','Quantity','Unit Price','Discount','Total Price','Account Number','Tax Code','Item Tax Type','Delivery Info','Payment Method','Sent to Dynamod'];
 const PAY_H=['Remark (Receipt)','Date','Customer','Payment Method','Amount','Reference','Counter','Approvals'];
