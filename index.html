@@ -1072,7 +1072,7 @@ function qtSetNote(o){if(!o.lines.some(l=>l.setp))return '';const t=qtSetTotal(o
   return t>=QT_SET_MIN?`<div class='note green' style='margin:8px 0'>Set price applied: the quotation is ${rm(t)} (RM2,500 or more).</div>`
     :`<div class='note' style='margin:8px 0'>Set price available on marked items once the quotation reaches RM2,500. ${rm(QT_SET_MIN-t)} more to unlock.</div>`}
 function whTag(l){if(l.cat)return '';const b=whBal(l.code);if(b===null)return '';
-  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
+  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order${pinBrand(l.code)?', Azrul / Shazwan must approve':''}</span>`:''}
 // Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
 function whBalCell(code,qty){const b=whBal(code);if(b===null)return `<span class='muted' title='Not in warehouse stock'>–</span>`;
   const w=whById(code),n=Math.max(0,b),bad=qty!=null&&+qty>b;
@@ -1224,6 +1224,21 @@ function unitSerials(s){
 const serialKey=x=>{const m=String(x||'').match(/\d+/);return m?String(+m[0]):''};
 function serialTaken(id,serial){const k=serialKey(serial);
   return S.sales.some(s=>s.lines.some(l=>l.id===id&&(l.serials||[]).some(z=>serialKey(z)===k)))||S.holds.some(h=>h.id===id&&(h.serials||[]).some(z=>serialKey(z)===k))}
+// Splits stock rows that hold several serials (#121-#122) into one item per serial, so each unit can have its own
+// condition and be sold on its own. Rows with a per-customer limit (RM12 chair), sales or holds are left alone.
+function splitStockBySerial(list,ignoreSales){
+  const used=new Set(list.map(s=>s.id.toUpperCase())),out=[];let split=0,kept=0;
+  list.forEach(s=>{const u=unitSerials(s);
+    const locked=!ignoreSales&&(soldQty(s.id)>0||S.holds.some(h=>h.id===s.id));
+    if(!u||s.qty<2||s.limit||locked){if(u&&s.qty>1)kept++;out.push(s);return}
+    const days=[];String(s.alloc||'').replace(/([^,]+?)\s*\((\d+)\)/g,(m,d,n)=>{for(let k=0;k<+n;k++)days.push(d.trim());return m});
+    const base=s.jy||s.id;
+    u.forEach((z,i)=>{let id=s.id;if(i>0){id=base+'-'+z.replace('#','');while(used.has(id.toUpperCase()))id+='x';used.add(id.toUpperCase())}
+      const r={...s,id,qty:1,serial:z};if(i>0)r.jy=base;
+      if(days.length===s.qty)r.alloc=days[i]+' (1)';
+      if(s.cpv!=null)r.cpv=+(s.cpv/s.qty).toFixed(2);
+      out.push(r)});split++});
+  return {list:out,split,kept}}
 // One row per unit for the counter list; stock without a usable serial list stays one row per article.
 function counterUnitRows(){const out=[];S.stock.forEach(s=>{const u=unitSerials(s);if(u)u.forEach(z=>out.push({s,serial:z}));else out.push({s,serial:''})});return out}
 function soldQty(id){return sum(S.sales.flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
@@ -2050,7 +2065,7 @@ function tickTimers(){
 // Counter item list: one row per unit. A serial typed as 1, 001 or #001 puts that exact unit on top.
 function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUnitRows();if(!q)return rows;
   const num=/^#?\d+$/.test(q)?String(+q.replace('#','')):'';
-  const hit=r=>(r.s.id+' '+r.s.item+' '+r.s.color+' '+r.serial+' '+(r.s.sku||'')).toLowerCase().includes(q)||(num&&r.serial&&serialKey(r.serial)===num);
+  const ws=q.split(/\s+/),hit=r=>{const h=(r.s.id+' '+r.s.item+' '+r.s.color+' '+r.serial+' '+(r.s.sku||'')).toLowerCase();return ws.every(w=>h.includes(w))||(num&&r.serial&&serialKey(r.serial)===num)};
   rows=rows.filter(hit);
   if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
   return rows}
@@ -2104,19 +2119,17 @@ function renderCounter(){
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
-      <div class="field"><label for="cCode">Add item by article no. or serial no.</label>
-        <div style="display:flex;gap:6px"><input id="cCode" type="text" list="codes2" value="${esc(c.q)}" placeholder="JY… or #001" autocomplete="off" style="text-transform:uppercase" ${c.queue?'':'disabled'}><button class="btn" id="cAdd" ${c.queue?'':'disabled'}>Add</button></div>
-        <span class="hint">${c.queue?'Items added here are held for this queue no. too, so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
-      <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Browse items (click to add)'}</button></div>
+      <div class="field"><label for="cCode">Search item to add</label>
+        <input id="cCode" type="text" enterkeyhint="done" value="${esc(c.bq||'')}" placeholder="Item, colour, article no. or serial no. (e.g. #001)" autocomplete="off">
+        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no., so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
+      <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Show item list'}</button></div>
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
-        <input id="cBq" type="text" value="${esc(c.bq||'')}" placeholder="Search item, colour, article no. or serial no. (e.g. #001)" autocomplete="off" style="margin-bottom:6px">
-        <div style="max-height:260px;overflow:auto">
+        <div style="max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px">
         ${counterRows(c.bq).map(({s,serial})=>{const a=serial?(serialTaken(s.id,serial)?0:Math.min(1,avail(s.id))):avail(s.id);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)">
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px">${serial?`<b class="mono" style="color:var(--ink,#222)">${esc(serial)}</b> · `:''}<span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?(serial?'available':a+' available'):'<b style="color:var(--red)">sold out / held</b>'}</div></div>
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
-          <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
+          <button class="btn small ${a>0?'primary':''}" style="flex:none" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
-      <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}${counterUnitRows().filter(r=>r.serial).map(r=>`<option value="${esc(r.serial)}">${esc(r.s.item)} · ${esc(r.s.id)}</option>`).join('')}</datalist>
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
@@ -2238,7 +2251,7 @@ function renderCounter(){
   $('#cLoad').onclick=loadQ;
   $('#cQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=cFind($('#cQ').value);if(r.length===1){$('#cQ').value=r[0].phone}loadQ()}});
   $('#cSp').onchange=e=>{c.sp=e.target.value;c.spSet=true};
-  const add=(codeArg,serialArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();let s=stockById(code),serial=serialArg||'';
+  const add=(codeArg,serialArg,typed)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();let s=stockById(code),serial=serialArg||'';
     if(!c.queue){toast('Key in the queue no. (or phone) first');$('#cQ').focus();return}
     // Not an article no.: try it as a serial no. (#001, 001 or 1)
     if(!s&&/^#?\d+$/.test(code)){const k=serialKey(code);
@@ -2255,12 +2268,20 @@ function renderCounter(){
     if(serial&&serialTaken(s.id,serial)){toast('Serial '+serial+' is sold or held');return}
     const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length));
     if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{})});
-    c.q='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typeof codeArg!=='string')view.querySelector('#cCode').focus();};
+    if(typeof codeArg!=='string')typed=true;if(typed)c.bq='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typed)view.querySelector('#cCode').focus();};
   view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick,b.dataset.serial));
   if($('#cBrowse'))$('#cBrowse').onclick=()=>{c.browse=!c.browse;render()};
-  if($('#cBq'))$('#cBq').addEventListener('input',e=>{c.bq=e.target.value;const pos=e.target.selectionStart;render();const el=view.querySelector('#cBq');el.focus();el.setSelectionRange(pos,pos)});
-  $('#cAdd').onclick=add;
-  $('#cCode').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  // One box: typing filters the list; Enter adds an exact article or serial no., or the only item left in the list
+  $('#cCode').addEventListener('input',e=>{c.bq=e.target.value;if(c.bq.trim())c.browse=true;const pos=e.target.selectionStart;render();const el=view.querySelector('#cCode');el.focus();el.setSelectionRange(pos,pos)});
+  $('#cCode').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const t=e.target.value.trim();if(!t)return;
+    // Units split by serial share one JY code (s.jy): add the only one left, otherwise let the counter choose the unit
+    const kin=S.stock.filter(s=>s.id.toUpperCase()===t.toUpperCase()||String(s.jy||'').toUpperCase()===t.toUpperCase());
+    if(kin.length>1){const f=kin.filter(s=>avail(s.id)>0);if(f.length===1){add(f[0].id,'',true);return}
+      toast(f.length?t.toUpperCase()+' has '+f.length+' units. Tap + Add on the right one, or key in its serial no.':t.toUpperCase()+' is sold or held');return}
+    if(stockById(t)||/^#?\d+$/.test(t)){add();return}
+    const m=counterRows(t);if(!m.length){toast('No item matches "'+t+'"');return}
+    const ids=new Set(m.map(r=>r.s.id));if(ids.size>1||(m[0].serial&&m.length>1)){toast(m.length+' matches. Tap + Add on the right one');return}
+    add(m[0].s.id,m[0].serial,true)});
   view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);c.delivCharge='';render()});
   if($('#cDisc'))$('#cDisc').onclick=()=>{
     openModal(`<h2>Extra discount</h2><div class="field"><label for="dAmt">Discount amount (RM)</label><input id="dAmt" type="number" min="0" step="1"></div><div class="actions"><button class="btn" id="dNo">Cancel</button><button class="btn primary" id="dGo">Next: approval</button></div>`,
@@ -3213,9 +3234,16 @@ function qtFmt(t){const tz='Asia/Kuala_Lumpur',today=new Date().toLocaleDateStri
 function qtLp(l){return +l.lp||+((S.priceList||[]).find(p=>p.code===l.code)||{}).price||+l.rrp||+l.price||0}
 function qtDiscInfo(o){const listTot=sum(o.lines.map(l=>(+l.qty||0)*qtLp(l))),given=Math.round((sum(o.lines.map(l=>(+l.qty||0)*Math.max(0,qtLp(l)-(+l.price||0))))+(+o.disc||0))*100)/100,cap=listTot<1000?20:50;
   const ok=given<=cap+0.005||!!(o.apprDisc&&o.apprDisc.amt>=given-0.005);return {listTot,given,cap,over:given>cap+0.005,ok}}
-// Items asked for beyond warehouse stock = pre-order; needs Sheikh Azrul or Shazwan
+// Items asked for beyond warehouse stock = pre-order
 function qtOver(o){return o.lines.filter(l=>{if(l.cat)return false;const b=whBal(l.code);return b!==null&&(+l.qty||0)>b})}
-function qtOverSig(o){return qtOver(o).map(l=>l.code+':'+l.qty).join('|')}
+// Only these suppliers (Dynamod brand ids) need Sheikh Azrul's or Shazwan's PIN when stock runs out (16 Dec 2026). Every other supplier can proceed as pre-order at 0 stock.
+// Brand unknown (live stock not loaded): still ask for the PIN.
+const PIN_BRANDS=new Set(['BESTBETECK','TOMSON','BRIGHTHOME','FIRSTFLAMES','HOCHAO','SCIHOME','TRENT','ULIKE','ULIVING']);
+function pinBrand(code){const w=whById(code),b=String(w&&w.brand||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return !b||PIN_BRANDS.has(b)}
+function qtOverPin(o){return qtOver(o).filter(l=>pinBrand(l.code))}
+// Pre-order lines of the chosen quotation, kept so Counter Orders still shows PRE-ORDER when no PIN was needed
+function qtPreMark(q){const o=q.sent&&q.opts[q.sent.opt];q.preLines=o?qtOver(o).length:0}
+function qtOverSig(o){return qtOverPin(o).map(l=>l.code+':'+l.qty).join('|')}
 // Free delivery given by a manager (Sheikh Azrul or Shazwan PIN). It covers the delivery charge shown when approved; a higher charge needs approval again.
 const freeApproved=(appr,charge)=>!!(appr&&charge>0&&appr.amt>=charge-0.005);
 function askFreeDelivery(what,charge,onOk){requestApproval(`Free delivery for ${what}. Delivery charge of ${rm(charge)} will not be collected.`,who=>{onOk({by:who,amt:charge,at:stamp()});toast('Free delivery approved by '+who)})}
@@ -3478,10 +3506,11 @@ function renderQuote(){
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
       try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-    const q={no,pri:prev?prev.pri:undefined,fu:prev?prev.fu:undefined,fuAt:prev?prev.fuAt:undefined,fuBy:prev?prev.fuBy:undefined,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    const q={no,pri:prev?prev.pri:undefined,fu:prev?prev.fu:undefined,fuAt:prev?prev.fuAt:undefined,fuBy:prev?prev.fuBy:undefined,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,ticket:prev?prev.ticket:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
+    qtPreMark(q);
     if(prev)S.quotes[S.quotes.indexOf(prev)]=q;else S.quotes.push(q);d.savedNo=q.no;qtMark(d);render();after(q);
   };
   $('#qtSave').onclick=()=>doSave(q=>{toast(q.no+' saved for all options');const cb=ui._afterSave;ui._afterSave=null;if(cb&&cb.tab===d)cb.fn()});
@@ -3642,14 +3671,14 @@ function qtSendPick(q){
 }
 // Send the customer's chosen option to the counter so the cashier can key it into Dynamod
 function qtSend(q,i){const o=q.opts[i];
-  if(o&&qtOver(o).length&&!(q.preorder&&q.preorder.opt===i&&q.preorder.sig===qtOverSig(o))){
-    const txt=qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
+  if(o&&qtOverPin(o).length&&!(q.preorder&&q.preorder.opt===i&&q.preorder.sig===qtOverSig(o))){
+    const txt=qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
     return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
   qtSendGo(q,i)}
 async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3831,11 +3860,11 @@ async function qtStageChange(q,to){
   if(to==='paid'&&!q.redeem){const so=giftSoldOut(q);if(so.length){giftSoldOutModal(q,so);return}}
   if(to==='paid'&&MAIN_STOCK.on){toast('Checking latest stock…');
     if(!await msCheck(q.opts[q.sent.opt].lines.map(l=>l.code)))toast('Could not check the latest stock. Using the last count.')}
-  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
+  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid'){qtPreMark(q);whDeduct(q)}render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
   if(to!=='paid'){go();return}
-  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':''),'Mark as paid',go);
-  if(qtOver(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
-    requestApproval('PRE-ORDER at payment: '+qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
+  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':'')+(qtOver(o).some(l=>!pinBrand(l.code))?'<div class="note" style="margin-top:8px">Pre-order, no approval needed: '+qtOver(o).filter(l=>!pinBrand(l.code)).map(l=>esc(l.qty+'× '+l.item)+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Tell the customer.</div>':''),'Mark as paid',go);
+  if(qtOverPin(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
+    requestApproval('PRE-ORDER at payment: '+qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
   else pay();
 }
 // Undo a wrong Paid: back to Processing, stock and free-appliance points returned, who/why logged
@@ -3860,7 +3889,7 @@ function qtStatusTd(x){
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
   const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
-  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
+  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
   if(!x.sent)return '<td><span class="muted">—</span></td>';
@@ -3955,6 +3984,7 @@ function renderStock(){
       <details class="manage"><summary class="btn">⚙ Manage list</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button class="btn primary" id="addItem">+ Add item</button>
         <label class="btn" style="display:inline-flex;align-items:center" for="impFile">Import final list (.xlsx)</label>
+        <button class="btn" id="splitSer" ${S.stock.some(s=>s.qty>1&&unitSerials(s))?'':'disabled'}>Split units by serial no.</button>
         <input id="impFile" type="file" accept=".xlsx,.xls,.csv" class="sr">
         <button class="btn danger" id="delAll" ${S.stock.length?'':'disabled'}>Delete all stock</button>
         ${!S.stockIsMock||!S.stock.length?'<button class="btn" id="restoreMock">Restore 3 test items</button>':''}
@@ -3978,6 +4008,9 @@ function renderStock(){
   $('#sC').onchange=e=>{ui.stockCond=e.target.value;render()};
   $('#sIn').onchange=e=>{ui.stockIn=e.target.checked;render()};
   $('#delAll').onclick=()=>confirmBox('Delete all stock?',`This removes all ${S.stock.length} articles${S.sales.length?', plus the '+S.sales.length+' receipts and all holds linked to them':''}. Use this to clear the mock list before importing the final one.${S.stockIsMock?'':'<div class="note red" style="margin-top:10px">This is the FINAL list. In the live system, this is blocked once the event starts.</div>'}`,'Delete all',()=>requestApproval('Delete the whole stock list ('+S.stock.length+' articles).',by=>{S.epoch=uid();S.stock=[];S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Deleted all','—','Whole stock list cleared');render();toast('Stock list cleared')}),true);
+  if($('#splitSer'))$('#splitSer').onclick=()=>{const r=splitStockBySerial(S.stock,false);
+    if(!r.split){toast('Nothing to split');return}
+    confirmBox('Split units by serial no.?',`${r.split} article row(s) with several serials become ${r.list.length-S.stock.length+r.split} single-unit items, one per serial (#121-#122 becomes #121 and #122), so each can have its own condition and be sold on its own.${r.kept?'<div class="note" style="margin-top:8px">'+r.kept+' row(s) stay as they are (per-customer limit, or already sold or held).</div>':''}`,'Split',()=>requestApproval('Split '+r.split+' stock rows into one item per serial no.',by=>{const x=splitStockBySerial(S.stock,false);S.stock=x.list;logStock(by,'Split by serial','—',x.split+' rows split into single units');render();toast('Split into '+x.list.length+' items')}))};
   if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.epoch=uid();S.day=keepDay;S.counter=keepC;render();toast('Test list restored')};
   $('#impFile').onchange=e=>{const file=e.target.files[0];if(file)importFile(file)};
   $('#addItem').onclick=()=>stockForm(null);
@@ -4299,7 +4332,7 @@ function importFile(file){
       const col=n=>H.indexOf(n);
       const need=['JY CODE','ITEM','QTY','RRP','CP'];const miss=need.filter(n=>col(n)<0);
       if(miss.length)throw new Error('Missing column(s): '+miss.join(', '));
-      const out=[],problems=[];const seen=new Set();
+      let out=[];const problems=[];const seen=new Set();
       rows.slice(hi+1).forEach((r,i)=>{
         let id=String(r[col('JY CODE')]).trim().toUpperCase(); if(!id)return;
         const jy=id; if(seen.has(id)){const c0=col('CONDITION')>=0?String(r[col('CONDITION')]).trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'';let k=c0||'B',n=2;while(seen.has(id=jy+'-'+k))k=(c0||'B')+(n++)}
@@ -4320,7 +4353,9 @@ function importFile(file){
         seen.add(id);out.push(item);
       });
       if(!out.length)throw new Error('No items found under the header row');
+      const nRows=out.length,sp=splitStockBySerial(out,true);out=sp.list;
       openModal(`<h2>Import ${out.length} articles?</h2>
+        ${sp.split?`<div class="note blue" style="margin-bottom:8px">${sp.split} Excel row(s) with several serials (e.g. #121-#122) are split into one item per serial no. (${nRows} rows become ${out.length}).</div>`:''}
         <p style="margin:0 0 8px">${out.filter(o=>o.jy).length?out.filter(o=>o.jy).length+' repeated JY codes were kept as separate lines (e.g. '+esc(out.find(o=>o.jy).id)+'). ':''}${sum(out.map(o=>o.qty))} units · clearance value <b>${rm(sum(out.map(o=>o.qty*o.cp)))}</b></p>
         ${problems.length?`<div class="note red"><b>${problems.length} problem(s) to fix in the Excel first:</b><br>${problems.slice(0,12).map(esc).join('<br>')}${problems.length>12?'<br>…':''}</div>`:'<div class="note green">All rows look good.</div>'}
         ${S.stock.length?'<div class="note" style="margin-top:8px">This replaces the current list of '+S.stock.length+' articles (and clears its sample sales).</div>':''}
