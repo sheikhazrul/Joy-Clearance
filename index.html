@@ -3197,7 +3197,7 @@ function waCollectionMain(s){
   if(s.mode==='later')return `Self pick-up on ${dmy(s.pickDate)}, kept at JOY Bangsar showroom`;
   if(s.mode==='delivery')return s.deliv&&s.deliv.date?`JOY delivery on ${dmy(s.deliv.date)}`:'JOY delivery, date to be confirmed by our delivery counter';
   if(s.mode==='combine')return 'JOY delivery together with your showroom order';
-  if(s.mode==='whpick')return `Self pick-up on ${dmy(s.pickDate)} at JOY Warehouse, ${WH_ADDR}`;
+  if(s.mode==='whpick')return `JOY Warehouse pick-up ${dmy(s.pickDate)}: ${WH_ADDR}`;
   return 'Cash & Carry, taken today';
 }
 // Names are stored in CAPITALS for Dynamod; the WhatsApp greeting uses normal case (AISYAH BT ALI → Aisyah bt Ali)
