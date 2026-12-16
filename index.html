@@ -1224,6 +1224,21 @@ function unitSerials(s){
 const serialKey=x=>{const m=String(x||'').match(/\d+/);return m?String(+m[0]):''};
 function serialTaken(id,serial){const k=serialKey(serial);
   return S.sales.some(s=>s.lines.some(l=>l.id===id&&(l.serials||[]).some(z=>serialKey(z)===k)))||S.holds.some(h=>h.id===id&&(h.serials||[]).some(z=>serialKey(z)===k))}
+// Splits stock rows that hold several serials (#121-#122) into one item per serial, so each unit can have its own
+// condition and be sold on its own. Rows with a per-customer limit (RM12 chair), sales or holds are left alone.
+function splitStockBySerial(list,ignoreSales){
+  const used=new Set(list.map(s=>s.id.toUpperCase())),out=[];let split=0,kept=0;
+  list.forEach(s=>{const u=unitSerials(s);
+    const locked=!ignoreSales&&(soldQty(s.id)>0||S.holds.some(h=>h.id===s.id));
+    if(!u||s.qty<2||s.limit||locked){if(u&&s.qty>1)kept++;out.push(s);return}
+    const days=[];String(s.alloc||'').replace(/([^,]+?)\s*\((\d+)\)/g,(m,d,n)=>{for(let k=0;k<+n;k++)days.push(d.trim());return m});
+    const base=s.jy||s.id;
+    u.forEach((z,i)=>{let id=s.id;if(i>0){id=base+'-'+z.replace('#','');while(used.has(id.toUpperCase()))id+='x';used.add(id.toUpperCase())}
+      const r={...s,id,qty:1,serial:z};if(i>0)r.jy=base;
+      if(days.length===s.qty)r.alloc=days[i]+' (1)';
+      if(s.cpv!=null)r.cpv=+(s.cpv/s.qty).toFixed(2);
+      out.push(r)});split++});
+  return {list:out,split,kept}}
 // One row per unit for the counter list; stock without a usable serial list stays one row per article.
 function counterUnitRows(){const out=[];S.stock.forEach(s=>{const u=unitSerials(s);if(u)u.forEach(z=>out.push({s,serial:z}));else out.push({s,serial:''})});return out}
 function soldQty(id){return sum(S.sales.flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
@@ -3965,6 +3980,7 @@ function renderStock(){
       <details class="manage"><summary class="btn">⚙ Manage list</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button class="btn primary" id="addItem">+ Add item</button>
         <label class="btn" style="display:inline-flex;align-items:center" for="impFile">Import final list (.xlsx)</label>
+        <button class="btn" id="splitSer" ${S.stock.some(s=>s.qty>1&&unitSerials(s))?'':'disabled'}>Split units by serial no.</button>
         <input id="impFile" type="file" accept=".xlsx,.xls,.csv" class="sr">
         <button class="btn danger" id="delAll" ${S.stock.length?'':'disabled'}>Delete all stock</button>
         ${!S.stockIsMock||!S.stock.length?'<button class="btn" id="restoreMock">Restore 3 test items</button>':''}
@@ -3988,6 +4004,9 @@ function renderStock(){
   $('#sC').onchange=e=>{ui.stockCond=e.target.value;render()};
   $('#sIn').onchange=e=>{ui.stockIn=e.target.checked;render()};
   $('#delAll').onclick=()=>confirmBox('Delete all stock?',`This removes all ${S.stock.length} articles${S.sales.length?', plus the '+S.sales.length+' receipts and all holds linked to them':''}. Use this to clear the mock list before importing the final one.${S.stockIsMock?'':'<div class="note red" style="margin-top:10px">This is the FINAL list. In the live system, this is blocked once the event starts.</div>'}`,'Delete all',()=>requestApproval('Delete the whole stock list ('+S.stock.length+' articles).',by=>{S.epoch=uid();S.stock=[];S.sales=[];S.holds=[];S.customers={};S.seq=1;S.stockIsMock=false;S.voided=[];S.changes=[];logStock(by,'Deleted all','—','Whole stock list cleared');render();toast('Stock list cleared')}),true);
+  if($('#splitSer'))$('#splitSer').onclick=()=>{const r=splitStockBySerial(S.stock,false);
+    if(!r.split){toast('Nothing to split');return}
+    confirmBox('Split units by serial no.?',`${r.split} article row(s) with several serials become ${r.list.length-S.stock.length+r.split} single-unit items, one per serial (#121-#122 becomes #121 and #122), so each can have its own condition and be sold on its own.${r.kept?'<div class="note" style="margin-top:8px">'+r.kept+' row(s) stay as they are (per-customer limit, or already sold or held).</div>':''}`,'Split',()=>requestApproval('Split '+r.split+' stock rows into one item per serial no.',by=>{const x=splitStockBySerial(S.stock,false);S.stock=x.list;logStock(by,'Split by serial','—',x.split+' rows split into single units');render();toast('Split into '+x.list.length+' items')}))};
   if($('#restoreMock'))$('#restoreMock').onclick=()=>{const keepDay=S.day,keepC=S.counter;S=trialState();S.epoch=uid();S.day=keepDay;S.counter=keepC;render();toast('Test list restored')};
   $('#impFile').onchange=e=>{const file=e.target.files[0];if(file)importFile(file)};
   $('#addItem').onclick=()=>stockForm(null);
@@ -4309,7 +4328,7 @@ function importFile(file){
       const col=n=>H.indexOf(n);
       const need=['JY CODE','ITEM','QTY','RRP','CP'];const miss=need.filter(n=>col(n)<0);
       if(miss.length)throw new Error('Missing column(s): '+miss.join(', '));
-      const out=[],problems=[];const seen=new Set();
+      let out=[];const problems=[];const seen=new Set();
       rows.slice(hi+1).forEach((r,i)=>{
         let id=String(r[col('JY CODE')]).trim().toUpperCase(); if(!id)return;
         const jy=id; if(seen.has(id)){const c0=col('CONDITION')>=0?String(r[col('CONDITION')]).trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'';let k=c0||'B',n=2;while(seen.has(id=jy+'-'+k))k=(c0||'B')+(n++)}
@@ -4330,7 +4349,9 @@ function importFile(file){
         seen.add(id);out.push(item);
       });
       if(!out.length)throw new Error('No items found under the header row');
+      const nRows=out.length,sp=splitStockBySerial(out,true);out=sp.list;
       openModal(`<h2>Import ${out.length} articles?</h2>
+        ${sp.split?`<div class="note blue" style="margin-bottom:8px">${sp.split} Excel row(s) with several serials (e.g. #121-#122) are split into one item per serial no. (${nRows} rows become ${out.length}).</div>`:''}
         <p style="margin:0 0 8px">${out.filter(o=>o.jy).length?out.filter(o=>o.jy).length+' repeated JY codes were kept as separate lines (e.g. '+esc(out.find(o=>o.jy).id)+'). ':''}${sum(out.map(o=>o.qty))} units · clearance value <b>${rm(sum(out.map(o=>o.qty*o.cp)))}</b></p>
         ${problems.length?`<div class="note red"><b>${problems.length} problem(s) to fix in the Excel first:</b><br>${problems.slice(0,12).map(esc).join('<br>')}${problems.length>12?'<br>…':''}</div>`:'<div class="note green">All rows look good.</div>'}
         ${S.stock.length?'<div class="note" style="margin-top:8px">This replaces the current list of '+S.stock.length+' articles (and clears its sample sales).</div>':''}
