@@ -954,7 +954,7 @@ async function loadMainStock(){
   try{
     const {data:{session}}=await SB.auth.getSession();
     if(!session)return; // staff must be signed in
-    const r=await fetch(MAIN_STOCK.url,{headers:{Authorization:'Bearer '+session.access_token}});
+    const r=await fetch(MAIN_STOCK.url+'?all=1',{headers:{Authorization:'Bearer '+session.access_token}});
     const j=await r.json();if(!j.ok)throw new Error(j.error||('HTTP '+r.status));
     MAIN_STOCK.items=j.items.map(mainStockItem);
     MAIN_STOCK.updated=j.updated;MAIN_STOCK.error='';
@@ -967,13 +967,14 @@ async function loadMainStock(){
 }
 /* ===== Brand approval (16 Dec 2026): only warehouse articles of ticked brands, and not individually blocked, can go into a showroom quotation.
    Ticks live in clearance_brand_approval, blocks in clearance_sku_block (Joy Clearance Workboard). Only Sheikh Azrul and Shazwan can change them. ===== */
-const APPR={brands:{},blocked:new Set(),prices:{},loaded:false};
-function apprOk(w){return APPR.loaded&&!!w.brand&&APPR.brands[w.brand]===true&&!APPR.blocked.has(w.id)}
+const APPR={brands:{},blocked:new Set(),prices:{},wb:new Set(),loaded:false};
+// Shown when the brand is ticked, the code is not blocked, and either it has stock in Dynamod or it is on the price check workbook (shown even at 0 stock).
+function apprOk(w){return APPR.loaded&&!!w.brand&&APPR.brands[w.brand]===true&&!APPR.blocked.has(w.id)&&(APPR.wb.has(w.id)||MS_LOCS.some(l=>(w.by||{})[l[0]]>0))}
 async function apprLoad(){
   try{
     const [a,b,c]=await Promise.all([SB.from('clearance_brand_approval').select('brand,approved'),SB.from('clearance_sku_block').select('stock_id'),SB.from('clearance_item_price').select('stock_id,retail,discount,set_price').limit(5000)]);
     if(a.error||b.error)throw (a.error||b.error);
-    if(!c.error)APPR.prices=Object.fromEntries((c.data||[]).map(r=>[r.stock_id,{ret:+r.retail||0,disc:+r.discount||0,set:+r.set_price||0}]));
+    if(!c.error){APPR.wb=new Set((c.data||[]).map(r=>r.stock_id));APPR.prices=Object.fromEntries((c.data||[]).filter(r=>r.retail||r.discount||r.set_price).map(r=>[r.stock_id,{ret:+r.retail||0,disc:+r.discount||0,set:+r.set_price||0}]))}
     APPR.brands=Object.fromEntries((a.data||[]).map(r=>[String(r.brand).toUpperCase(),r.approved===true]));
     APPR.blocked=new Set((b.data||[]).map(r=>r.stock_id));APPR.loaded=true;
   }catch(e){/* keep the last good copy; before the first load nothing is approved */}
@@ -1305,9 +1306,9 @@ function renderBrands(){
   ui.apprOpen=ui.apprOpen||{};
   view.innerHTML=`<div class="card"><h2 style="margin:0 0 6px">Approve Brands</h2>
     <div class="note blue" style="margin-bottom:12px">Tick a brand to let counter staff pick its warehouse stock in <b>Showroom quotation</b>. New items that Dynamod receives for a ticked brand appear automatically. Open <b>Items</b> to block a single code. The clearance showroom price list is not affected.</div>
-    ${!APPR.loaded||!MAIN_STOCK.items?'<div class="muted">Loading…</div>':`<div class="tscroll"><table><thead><tr><th style="width:70px">Approved</th><th>Brand</th><th class="num">In stock in Dynamod</th><th class="num">Blocked</th><th></th></tr></thead><tbody>
+    ${!APPR.loaded||!MAIN_STOCK.items?'<div class="muted">Loading…</div>':`<div class="tscroll"><table><thead><tr><th style="width:70px">Approved</th><th>Brand</th><th class="num">In stock / listed</th><th class="num">Blocked</th><th></th></tr></thead><tbody>
     ${names.map(b=>{const l=by[b]||[],bl=l.filter(w=>APPR.blocked.has(w.id)).length,open=ui.apprOpen[b];
-      return `<tr><td><input type="checkbox" data-b="${esc(b)}" ${APPR.brands[b]?'checked':''} style="width:20px;height:20px"></td><td><b>${esc(b)}</b></td><td class="num">${l.length}</td><td class="num">${bl||''}</td><td><button class="btn" data-o="${esc(b)}">${open?'Hide items':'Items'}</button></td></tr>`+
+      return `<tr><td><input type="checkbox" data-b="${esc(b)}" ${APPR.brands[b]?'checked':''} style="width:20px;height:20px"></td><td><b>${esc(b)}</b></td><td class="num">${l.filter(w=>MS_LOCS.some(x=>w.by[x[0]]>0)).length} / ${l.length}</td><td class="num">${bl||''}</td><td><button class="btn" data-o="${esc(b)}">${open?'Hide items':'Items'}</button></td></tr>`+
       (open?`<tr><td></td><td colspan="4"><div class="tscroll"><table><thead><tr><th style="width:70px">Block</th><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">Total</th></tr></thead><tbody>${l.map(w=>`<tr><td><input type="checkbox" data-s="${esc(w.id)}" ${APPR.blocked.has(w.id)?'checked':''} style="width:18px;height:18px"></td><td class="mono">${esc(w.id)}</td><td>${esc(w.item)}</td><td>${esc(w.color)}</td><td class="num">${w.qty}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No stock in Dynamod.</td></tr>'}</tbody></table></div></td></tr>`:'');}).join('')}
     </tbody></table></div>`}</div>`;
   view.querySelectorAll('input[data-b]').forEach(c=>c.onchange=async()=>{c.disabled=true;const ok=await apprSetBrand(c.dataset.b,c.checked);if(!ok)c.checked=!c.checked;renderBrands()});
