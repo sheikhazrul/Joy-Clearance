@@ -46,6 +46,7 @@ h1,h2,h3{margin:0}
 .tabs .tab.open .menu{display:block}
 .bigsearch{position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:8px 0 10px}
 .bigsearch input{width:100%;font-size:22px;padding:14px 16px;border:2px solid var(--amber);border-radius:12px;box-sizing:border-box}
+.qnote{margin-top:6px;padding:6px 9px;border-radius:10px;background:#eaf2ff;color:#24456e;font-size:12px;line-height:1.35;white-space:pre-wrap;max-width:260px}
 .qtabs{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:2px 0 12px;margin-bottom:2px}
 .qtab{display:flex;align-items:center;flex:none;border:1.5px solid var(--line);border-radius:999px;background:#fff}
 .qtab.on{border-color:var(--amber);background:var(--amber-soft)}
@@ -3048,7 +3049,7 @@ function qtSnap(d){const {browse,bq,bqi,q,cur,_snap,...r}=d;return JSON.stringif
 function qtMark(d){d._snap=qtSnap(d);return d}
 function qtBlank(d){return !d.savedNo&&!d.phone&&!d.name&&!d.opts.some(o=>o.lines.length)}
 function qtDirty(d){return !!d&&!qtBlank(d)&&d._snap!==qtSnap(d)}
-function qtNew(){return qtMark({phone:'',name:'',email:'',address:'',area:'',by:MY_SP,remark:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''})}
+function qtNew(){return qtMark({phone:'',name:'',email:'',address:'',area:'',by:MY_SP,remark:'',notes:'',opts:[qtOpt()],cur:0,q:'',browse:false,bq:''})}
 // open a draft in a tab: reuse the tab already holding that quotation, or an empty tab, otherwise add a new tab
 function qtOpenTab(d){const t=ui.qtTabs;let k=d.savedNo?t.findIndex(x=>x.savedNo===d.savedNo):-1;
   if(k<0&&t[ui.qtAct]&&qtBlank(t[ui.qtAct]))k=ui.qtAct;
@@ -3177,6 +3178,12 @@ function renderQuote(){
       <textarea id='qcR' rows='3' maxlength='100' placeholder='Scott - Fabric Jace - Colour 8&#10;Customer request delivery in Feb 2027'>${esc(d.remark||'')}</textarea>
       <div style='display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px' class='muted'><span>e.g. “Scott - Fabric Jace - Colour 8” · “Customer request delivery in Feb 2027”</span><span><span id='qcRn'>${(d.remark||'').length}</span>/100</span></div>
     </div>
+    <div class='card' id='qNotesCard' style='border:2px dashed #6b9bd6;background:#f2f7ff'>
+      <h2 style='margin-bottom:4px'>🔒 Internal notes <span class='muted' style='font-weight:500;font-size:12px'>(optional)</span></h2>
+      <div class='hint' style='margin:0 0 8px'>For your own follow-up. <b>Not shown to the customer</b> and not sent to Dynamod. Only you, Sheikh Azrul and Shazwan can see it.</div>
+      <textarea id='qcNotes' rows='3' maxlength='500' placeholder='e.g. Customer very interested, need to measure the house first. Priority customer tomorrow.'>${esc(d.notes||'')}</textarea>
+      <div class='muted' style='text-align:right;margin-top:6px;font-size:12px'><span id='qcNn'>${(d.notes||'').length}</span>/500</div>
+    </div>
   </div>
   <div class='grid' style='align-content:start'>
     <div class='card' style='position:sticky;top:10px'>
@@ -3214,7 +3221,7 @@ function renderQuote(){
   $('#qLoad').onclick=load;$('#qPh').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
   $('#qPh').addEventListener('input',e=>{d.phone=e.target.value;showRes()});
   $('#qBy').onchange=e=>{d.by=e.target.value};
-  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcR').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});$('#qcR').addEventListener('input',e=>{const v=e.target.value.replace(/\n/g,' ');if(v!==e.target.value)e.target.value=v;d.remark=v;$('#qcRn').textContent=v.length});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
+  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcNotes').addEventListener('input',e=>{d.notes=e.target.value;$('#qcNn').textContent=d.notes.length});$('#qcR').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});$('#qcR').addEventListener('input',e=>{const v=e.target.value.replace(/\n/g,' ');if(v!==e.target.value)e.target.value=v;d.remark=v;$('#qcRn').textContent=v.length});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
   if($('#qcA'))$('#qcA').addEventListener('input',e=>{d.address=e.target.value});
   if($('#qtAddOpt'))$('#qtAddOpt').onclick=()=>{d.opts.push(qtOpt());render();setTimeout(()=>go(d.opts.length-1),50)};
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
@@ -3281,7 +3288,7 @@ function renderQuote(){
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
       try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-    const q={no,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    const q={no,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
@@ -3496,14 +3503,14 @@ function qtMatches(orders){
     if(f.status==='paid'&&qtStage(x)!=='paid')return false;
     if(f.status==='delpending'&&!(x.sent&&x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&!x.delivDate))return false;
     if(!q)return true;
-    const hay=[x.no,x.cust.name,x.by,...x.opts.flatMap(o=>o.lines.map(l=>l.code+' '+l.item+' '+l.color))].join(' ').toLowerCase();
+    const hay=[x.no,x.cust.name,x.by,x.notes||'',...x.opts.flatMap(o=>o.lines.map(l=>l.code+' '+l.item+' '+l.color))].join(' ').toLowerCase();
     return hay.includes(q)||(digitsOnly&&qd.length>=1&&cleanPhone(x.cust.phone).includes(qd));
   }).sort((a,b)=>{const rk=x=>({received:0,processing:1,paid:2})[qtStage(x)]||0;return orders?((ui.ol.sort==='queue'?0:rk(a)-rk(b))||(a.ticket||0)-(b.ticket||0)):b.created-a.created});
 }
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
   if(q.sent&&qtStage(q)!=='received'){toast(q.no+' is '+qtStage(q)+' at the counter. Sales team must go to the counter to revise it');return}
-  qtOpenTab(qtMark({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no}));
+  qtOpenTab(qtMark({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',notes:q.notes||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no}));
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
 }
 const ORD_HEAD={received:'Waiting in queue',processing:'Processing',paid:'Paid'};
@@ -3674,7 +3681,7 @@ function qtRowsHTML(rows){
     const CSL={received:'WAITING IN QUEUE',processing:'PROCESSING',paid:'PAID'};
     const pill=x.sent?`<span class="pill p-blue">CONFIRMED · ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
     return `<tr><td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.created)}</div></td>
-      <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span></td>
+      <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span>${x.notes?`<div class="qnote" title="Internal note">🔒 ${esc(x.notes)}</div>`:''}</td>
       <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
       <td class="num"><b>${x.sent?rm0(x.opts[chosen].snap.total):lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.sent?'chosen Q'+(chosen+1)+' of '+x.opts.length:x.opts.length+' option(s)'}</div></td>
       <td>${esc(x.by||'—')}</td>
