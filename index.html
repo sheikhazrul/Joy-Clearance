@@ -3791,6 +3791,7 @@ function renderOrders(){
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
 async function qtStageChange(q,to){
+  if(to==='paid'&&!q.redeem){const so=giftSoldOut(q);if(so.length){giftSoldOutModal(q,so);return}}
   if(to==='paid'&&MAIN_STOCK.on){toast('Checking latest stock…');
     if(!await msCheck(q.opts[q.sent.opt].lines.map(l=>l.code)))toast('Could not check the latest stock. Using the last count.')}
   const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
@@ -4001,6 +4002,16 @@ function giftSummary(q,i){
   return {frozen:false,spend:led.spend,earned:led.earned,avail:led.avail,used,left:led.avail-used,flat};
 }
 // Called when the counter marks the quotation Paid: gifts become confirmed and stock is deducted (anything beyond available stock = pre-order)
+// Discontinued gifts cannot be pre-ordered: if the stock ran out after the gift was picked, stop Paid and let the counter decide
+function giftSoldOut(q){const i=q.sent&&q.sent.opt,o=q.opts&&q.opts[i];if(!o||!o.gifts)return [];
+  return Object.entries(o.gifts).map(([id,n])=>{const g=giftById(id);n=+n||0;return g&&g.disc&&n>giftAvail(id)?{id,g,n,av:giftAvail(id)}:null}).filter(Boolean)}
+function giftSoldOutModal(q,so){const i=q.sent.opt,o=q.opts[i];
+  openModal(`<h2>Free gift sold out · ${esc(q.no)}</h2><div class="note red">${so.map(x=>`<b>${esc(x.g.item)}</b> (${esc(x.g.sup)}) is discontinued and ${x.av?'only '+x.av+' left (customer chose '+x.n+')':'no longer in stock'}. Discontinued items cannot be pre-ordered.`).join('<br>')}</div>
+    <p class="muted" style="margin:10px 0">Ask the customer to choose another free appliance, or mark Paid without this gift (the points for it stay unused and are forfeited).</p>
+    <div class="actions"><button class="btn" id="soNo">Cancel</button><button class="btn" id="soGo">Mark paid without it</button><button class="btn primary" id="soChg">Change gift</button></div>`,r=>{
+    r.querySelector('#soNo').onclick=closeModal;
+    r.querySelector('#soChg').onclick=()=>{closeModal();giftModal(q,i)};
+    r.querySelector('#soGo').onclick=()=>{so.forEach(x=>{if(x.av>0)o.gifts[x.id]=x.av;else delete o.gifts[x.id]});closeModal();qtStageChange(q,'paid')}})}
 function giftConfirm(q){
   if(q.redeem||!q.sent)return;const i=q.sent.opt,o=q.opts[i];if(!o||!o.gifts)return;
   const s=giftSummary(q,i);if(!s.flat.length)return;
