@@ -561,6 +561,31 @@ img{max-width:100%}
   #view table.cart td.strike{grid-area:rrp}
   #view table.cart td:nth-last-child(3):not(.strike){grid-area:price}
   #view table.stocktbl .xc{display:none}
+  /* Stock Search (live from Dynamod): one compact card per article */
+  #view table.wstk{display:block;border:0}
+  #view table.wstk thead{display:none}
+  #view table.wstk tbody{display:block}
+  #view table.wstk tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:9px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:#fffdf8}
+  #view table.wstk td{display:block;width:auto;padding:0;border:0;background:transparent;text-align:left;font-size:13px;min-width:0}
+  #view table.wstk td::before{display:none}
+  #view table.wstk td.wk-item{order:1;flex:1 1 calc(100% - 100px);min-width:0;font-size:14.5px;font-weight:800;line-height:1.25}
+  #view table.wstk td.wk-tot{order:2;flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+  #view table.wstk td.wk-tot::before{display:inline;content:"Total";font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  #view table.wstk td.wk-tot .pill{font-size:15px;padding:3px 10px}
+  #view table.wstk td.wk-id{order:3;font-size:11.5px;color:var(--muted)}
+  #view table.wstk td.wk-col{order:4;font-size:11.5px;color:var(--muted)}
+  #view table.wstk td.wk-col::before{display:inline;content:"· "}
+  #view table.wstk td.wk-rrp{order:5;margin-left:auto;font-size:12px;color:var(--muted)}
+  #view table.wstk td.wk-disc{order:6;font-size:14px}
+  #view table.wstk td.wk-set{order:7;font-size:12.5px}
+  #view table.wstk td.wk-set::before{display:inline;content:"Set ";font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase}
+  #view table.wstk td.wk-cat{order:5;flex:1 0 100%;font-size:11.5px}
+  #view table.wstk td.wk-loc{order:8;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);font-weight:700}
+  #view table.wstk td.wk-loc::before{display:inline;content:attr(data-label);font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  #view table.wstk td.wk-loc .pill{font-size:11.5px;padding:1px 7px}
+  #view table.wstk td.wk-edit{order:9;margin-left:auto}
+  #view table.wstk td.wk-edit .btn{min-height:30px;padding:0 12px;font-size:12px}
+  #view table.wstk td.empty{flex:1 0 100%}
   #view table.stocktbl td[data-label^="Supp" i],#view table.stocktbl td[data-label^="Qty" i],#view table.stocktbl td[data-label^="Deliv" i]{display:none}
   /* stack side-by-side blocks that use inline grid/flex (sales target, split cards...) */
   #view div,#modalRoot div{min-width:0}
@@ -921,8 +946,8 @@ function renderLiveStock(){
     </div>
     <div class="note blue" style="margin-bottom:12px"><b>For showroom quotations only.</b> Warehouse stock is not sold at the clearance counter and does not count in the clearance stock or dashboard target.</div>
     <div class="muted" style="margin-bottom:8px">${w.filter(has).length} articles with stock · <b>LIVE FROM DYNAMOD</b> · available units per location (sales orders already taken out)</div>
-    <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td class="mono"><b>${esc(s.id)}</b></td><td>${esc(s.item)}${!isCat(s)&&!APPR.prices[s.id]?' <span class="pill p-amber" title="No website price yet: using the Dynamod RRP. Azrul or Shazwan can set the discount and set price with Edit.">RRP only</span>':''}</td><td>${esc(s.color)}</td>${(()=>{if(isCat(s))return '<td class="muted" colspan="3" style="font-size:12px">Catalog item · sales key in name, SKU and prices on the quotation</td>';const q=qtWebPrice(s);return `<td class="num">${q.rrp>q.price?`<span class="strike muted">${rm0(q.rrp)}</span>`:rm0(q.rrp)}</td><td class="num"><b>${rm0(q.price)}</b></td><td class="num">${q.set?`<b style="color:var(--green)">${rm0(q.set)}</b>`:'<span class="muted">–</span>'}</td>`})()}<td class="num">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num">${cell(s.by[l[0]]||0)}</td>`).join('')}${canPickProfile?`<td><button class="btn small" data-edit="${esc(s.id)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="12" class="empty">No match.</td></tr>'}
+    <div class="tscroll"><table class="wstk"><thead><tr><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
+    ${rows.map(s=>`<tr><td class="mono wk-id" data-label="Article"><b>${esc(s.id)}</b></td><td class="wk-item" data-label="Item">${esc(s.item)}${!isCat(s)&&!APPR.prices[s.id]?' <span class="pill p-amber" title="No website price yet: using the Dynamod RRP. Azrul or Shazwan can set the discount and set price with Edit.">RRP only</span>':''}</td><td class="wk-col" data-label="Colour">${esc(s.color)}</td>${(()=>{if(isCat(s))return '<td class="muted wk-cat" colspan="3" style="font-size:12px">Catalog item · sales key in name, SKU and prices on the quotation</td>';const q=qtWebPrice(s);return `<td class="num wk-rrp" data-label="Retail">${q.rrp>q.price?`<span class="strike muted">${rm0(q.rrp)}</span>`:rm0(q.rrp)}</td><td class="num wk-disc" data-label="Disc"><b>${rm0(q.price)}</b></td><td class="num wk-set" data-label="Set price">${q.set?`<b style="color:var(--green)">${rm0(q.set)}</b>`:'<span class="muted">–</span>'}</td>`})()}<td class="num wk-tot" data-label="Total">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num wk-loc" data-label="${l[0]==='PRE-ORDER'?'Pre-order':l[0]}">${cell(s.by[l[0]]||0)}</td>`).join('')}${canPickProfile?`<td class="wk-edit"><button class="btn small" data-edit="${esc(s.id)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="12" class="empty">No match.</td></tr>'}
     </tbody></table></div>
   </div>`;
   document.getElementById('whQ').addEventListener('input',e=>{ui.whQ=e.target.value;const p=e.target.selectionStart;renderLiveStock();const n=document.getElementById('whQ');n.focus();n.setSelectionRange(p,p)});
