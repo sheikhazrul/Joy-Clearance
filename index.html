@@ -2274,6 +2274,10 @@ function renderCounter(){
   // One box: typing filters the list; Enter adds an exact article or serial no., or the only item left in the list
   $('#cCode').addEventListener('input',e=>{c.bq=e.target.value;if(c.bq.trim())c.browse=true;const pos=e.target.selectionStart;render();const el=view.querySelector('#cCode');el.focus();el.setSelectionRange(pos,pos)});
   $('#cCode').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const t=e.target.value.trim();if(!t)return;
+    // Units split by serial share one JY code (s.jy): add the only one left, otherwise let the counter choose the unit
+    const kin=S.stock.filter(s=>s.id.toUpperCase()===t.toUpperCase()||String(s.jy||'').toUpperCase()===t.toUpperCase());
+    if(kin.length>1){const f=kin.filter(s=>avail(s.id)>0);if(f.length===1){add(f[0].id,'',true);return}
+      toast(f.length?t.toUpperCase()+' has '+f.length+' units. Tap + Add on the right one, or key in its serial no.':t.toUpperCase()+' is sold or held');return}
     if(stockById(t)||/^#?\d+$/.test(t)){add();return}
     const m=counterRows(t);if(!m.length){toast('No item matches "'+t+'"');return}
     const ids=new Set(m.map(r=>r.s.id));if(ids.size>1||(m[0].serial&&m.length>1)){toast(m.length+' matches. Tap + Add on the right one');return}
