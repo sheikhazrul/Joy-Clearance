@@ -1687,7 +1687,7 @@ function modeLabelMain(s){
 }
 // Collections with a pick-up date. Own transport and Pick up later (Bangsar): event days only, last day Sunday 20 Dec. Warehouse: Monday 21 Dec onwards.
 const WH_MIN='2026-12-21';
-const WH_ADDR='5, Jalan Hasta 1, Kawasan Perusahaan Batu 12, 42500 Telok Panglima Garang, Selangor';
+const WH_ADDR='5, Jalan Hasta 1, Kawasan Perusahaan Batu 12, 42500 Telok Panglima Garang, Selangor', WH_HOURS='9am-6pm';
 const hasPickDate=m=>m==='transport'||m==='later'||m==='whpick';
 function pickDateError(m,d){
   if(!hasPickDate(m))return '';
@@ -2348,7 +2348,7 @@ function renderCounter(){
       ${c.mode==='later'?`<div class="field" style="max-width:200px"><label for="cPDate">Pick-up date *</label>${laterDateSelect('cPDate',c.pickDate)}</div>
         <div class="note blue">Item(s) will be <b>kept at Bangsar showroom</b> until the customer picks up. Last day is <b>Sunday 20 Dec</b>.</div>`:''}
       ${c.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('whpick',c.pickDate,WH_MIN)}</div>
-        <div class="note blue">Customer collects at the <b>JOY warehouse</b> from <b>Monday 21 Dec</b>. No delivery charge.<br>${WH_ADDR}</div>`:''}
+        <div class="note blue">Customer collects at the <b>JOY warehouse</b> from <b>Monday 21 Dec</b>. No delivery charge.<br>${WH_ADDR}<br>Open ${WH_HOURS}</div>`:''}
       </div>
     </div>
   </div>
@@ -2979,7 +2979,7 @@ function editCollection(s,actor,back){
     ${st.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${transportDateSelect('eP',st.pickDate,allNow?DAYS[s.day].d:'')}</div>
       <div class="field"><label for="eT">Lorry / driver</label><input id="eT" type="text" value="${esc(st.transporter)}"></div></div>`:''}
     ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${laterDateSelect('eP',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up. Last day is Sunday 20 Dec.</div>`:''}
-    ${st.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('ewh',st.pickDate,WH_MIN)}</div><div class="hint">Customer collects at the JOY warehouse, ${WH_ADDR}. No delivery charge.</div>`:''}
+    ${st.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('ewh',st.pickDate,WH_MIN)}</div><div class="hint">Customer collects at the JOY warehouse, ${WH_ADDR}, ${WH_HOURS}. No delivery charge.</div>`:''}
     ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional now)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
     ${st.mode==='delivery'?`<div class="field"><label for="eA">Delivery address *</label><textarea id="eA">${esc(st.addr)}</textarea></div>
       <div class="row"><div class="field"><label for="eZ">Delivery area *</label><select id="eZ"><option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===st.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div>
@@ -3197,7 +3197,7 @@ function waCollectionMain(s){
   if(s.mode==='later')return `Self pick-up on ${dmy(s.pickDate)}, kept at JOY Bangsar showroom`;
   if(s.mode==='delivery')return s.deliv&&s.deliv.date?`JOY delivery on ${dmy(s.deliv.date)}`:'JOY delivery, date to be confirmed by our delivery counter';
   if(s.mode==='combine')return 'JOY delivery together with your showroom order';
-  if(s.mode==='whpick')return `JOY Warehouse pick-up ${dmy(s.pickDate)}: ${WH_ADDR}`;
+  if(s.mode==='whpick')return `JOY Warehouse pick-up ${dmy(s.pickDate)}, ${WH_HOURS}: ${WH_ADDR}`;
   return 'Cash & Carry, taken today';
 }
 // Names are stored in CAPITALS for Dynamod; the WhatsApp greeting uses normal case (AISYAH BT ALI → Aisyah bt Ali)
@@ -3287,7 +3287,7 @@ function receiptHTML(s){
     :s.mode==='combine'?['JOY delivery with showroom order',[s.combineInv?'Showroom invoice '+s.combineInv:'Showroom invoice to be linked','Delivery is charged on the showroom invoice.']]
     :s.mode==='transport'?['Own transport',['Pick-up on '+isoToDmy(s.pickDate),s.transporter]]
     :s.mode==='later'?['Self pick-up later',['Pick-up on '+isoToDmy(s.pickDate),'Kept at JOY Bangsar showroom until then.']]
-    :s.mode==='whpick'?['Self pick-up at warehouse',['Pick-up on '+isoToDmy(s.pickDate),'JOY Warehouse: '+WH_ADDR]]
+    :s.mode==='whpick'?['Self pick-up at warehouse',['Pick-up on '+isoToDmy(s.pickDate)+', '+WH_HOURS,'JOY Warehouse: '+WH_ADDR]]
     :['Cash & Carry',['You are taking your item(s) with you today.']];
   if(awayMixed(s))coll[1].push('The RM12 item is taken today and is not delivered or kept.');
   const date=new Date(day.d+'T12:00:00+08:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kuala_Lumpur'});
