@@ -172,10 +172,11 @@
     var ctl = document.querySelector('.topbar .ctl');
     if (ctl) {
       openerBtn = document.createElement('button');
-      openerBtn.id = 'apBtn'; openerBtn.type = 'button'; openerBtn.className = 'ghost';
-      openerBtn.innerHTML = ICON + 'Appearance';
+      openerBtn.id = 'apBtn'; openerBtn.type = 'button'; openerBtn.className = 'tbi';
+      openerBtn.setAttribute('aria-label', 'Appearance'); openerBtn.title = 'Appearance';
+      openerBtn.innerHTML = ICON;
       openerBtn.addEventListener('click', show);
-      ctl.insertBefore(openerBtn, document.getElementById('resetBtn') || ctl.firstChild);
+      ctl.insertBefore(openerBtn, document.getElementById('refreshBtn') || ctl.firstChild);
     }
     apply();
   }
