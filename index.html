@@ -92,6 +92,9 @@ h1,h2,h3{margin:0}
 .stocktbl th:nth-child(1),.stocktbl td:nth-child(1){position:sticky;left:0;z-index:2;background:#fff;min-width:74px}
 .stocktbl th:nth-child(2),.stocktbl td:nth-child(2){position:sticky;left:74px;z-index:2;background:#fff;box-shadow:2px 0 3px -2px rgba(0,0,0,.18)}
 .stocktbl .btn.small{padding:0 7px}
+.ls-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.lstk .ls-btns{display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:center;white-space:nowrap}
+.lstk td.ls-code{white-space:nowrap}.lstk td.ls-item{font-weight:700}.lstk td.ls-sku,.lstk td.ls-rem,.lstk td.ls-col{white-space:normal;overflow-wrap:break-word}.lstk .ls-chk{font-size:10px;padding:1px 7px;margin-top:3px}
 .stocktbl .xc{white-space:nowrap;overflow-wrap:normal;font-size:12px}
 .stocktbl .pill{white-space:normal}
 details.manage{position:relative}details.manage summary{cursor:pointer;list-style:none}
@@ -593,6 +596,33 @@ img{max-width:100%}
   #view table.wstk td.wk-edit{order:9;margin-left:auto}
   #view table.wstk td.wk-edit .btn{min-height:30px;padding:0 12px;font-size:12px}
   #view table.wstk td.empty{flex:1 0 100%}
+  /* Local Supplier Stock: one compact card per row */
+  #view table.lstk{display:block;border:0}
+  #view table.lstk thead{display:none}
+  #view table.lstk tbody{display:block}
+  #view table.lstk tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:#fffdf8}
+  #view table.lstk td{display:block;width:auto;padding:0;border:0;background:transparent;text-align:left;font-size:12.5px;min-width:0}
+  #view table.lstk td::before{display:none}
+  #view table.lstk td.ls-item{order:1;flex:1 1 calc(100% - 130px);font-size:14.5px;font-weight:800;line-height:1.25}
+  #view table.lstk td.ls-qty{order:2;flex:0 0 auto;max-width:120px}
+  #view table.lstk td.ls-qty .pill{font-size:13.5px;padding:3px 10px}
+  #view table.lstk td.ls-sku{order:3;flex:1 0 100%;overflow-wrap:anywhere}
+  #view table.lstk td.ls-sku::before{display:inline;content:"SKU ";font-size:10px;font-weight:800;color:var(--muted)}
+  #view table.lstk td.ls-code{order:4;color:var(--muted)}
+  #view table.lstk td.ls-col{order:5;color:var(--muted)}
+  #view table.lstk td.ls-col:not(:empty)::before{display:inline;content:"· "}
+  #view table.lstk td.ls-sup{order:6;color:var(--muted)}
+  #view table.lstk td.ls-sup::before{display:inline;content:"· "}
+  #view table.lstk td.ls-rem{order:7;flex:1 0 100%}
+  #view table.lstk td.ls-rem:empty{display:none}
+  #view table.lstk td.ls-act{order:8;flex:1 0 100%;margin-top:5px}
+  #view table.lstk td.ls-act .ls-btns{flex-direction:row;align-items:center;justify-content:flex-end}
+  #view table.lstk td.ls-code br{display:none}
+  #view table.lstk .ls-as,#view table.lstk .ls-chk{margin:0 0 0 6px}
+  #view table.lstk td.ls-act .btn{min-height:38px;padding:0 14px}
+  #view table.lstk td.empty{flex:1 0 100%}
+  #view .ls-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  #view .ls-chips .btn{flex:0 0 auto;min-height:38px}
   #view table.stocktbl td[data-label^="Supp" i],#view table.stocktbl td[data-label^="Qty" i],#view table.stocktbl td[data-label^="Deliv" i]{display:none}
   /* stack side-by-side blocks that use inline grid/flex (sales target, split cards...) */
   #view div,#modalRoot div{min-width:0}
@@ -965,7 +995,7 @@ function renderLiveStock(){
   if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches){const q=document.getElementById('whQ'),n=q.value.length;q.focus();q.setSelectionRange(n,n)}
 }
 // Stock is downloaded only while a screen that uses it is open: on opening, every 10 minutes, or with the Refresh button.
-const MS_VIEWS=['wstock','quote','quotes','brands'],MS_EVERY=600000,MS_RETRY=60000;
+const MS_VIEWS=['wstock','lstock','quote','quotes','brands'],MS_EVERY=600000,MS_RETRY=60000;
 async function msEnsure(force){
   if(!MAIN_STOCK.on||MAIN_STOCK.busy||!SYNC.ready)return;
   if(!force&&(document.hidden||!MS_VIEWS.includes(ui.view)||Date.now()<(MAIN_STOCK.next||0)))return;
@@ -1045,10 +1075,10 @@ function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
   return S.priceList.concat(whList().filter(w=>w.id!=='JY CODE'&&!have.has(w.id.toUpperCase())&&apprOk(w)).map(w=>{const q=qtWebPrice(w);return {code:w.id,item:w.item,color:w.color,brand:w.brand,rrp:q.rrp,price:q.price,setp:q.set,cat:isCat(w)}}))}
 // Every item shown in Stock Search can be quoted. An item with no price in Dynamod or the workbook is added at RM0 and sales key in the price on the line.
 // Catalog item line: JY code stays as Dynamod has it. Sales key in name, supplier article no. (SKU) and prices. The line reads 'CATALOG ITEM - NAME - SKU' (never the brand).
-function qtCatModal(o,code,i,j){const l=j>=0?o.lines[j]:null,v=f=>l&&l[f]!=null?esc(String(l[f])):'';
+function qtCatModal(o,code,i,j,pre){const l=j>=0?o.lines[j]:null,v=f=>{const s=l||pre;return s&&s[f]!=null?esc(String(s[f])):''};
   openModal(`<h2>Catalog item</h2><p class='muted' style='font-size:12.5px'>JY code <b class='mono'>${esc(code)}</b> stays as it is. The quotation will show: <b>CATALOG ITEM - NAME - SKU</b>. The brand is not shown.</p>
   <div class='field'><label for='ccN'>Item name</label><input id='ccN' maxlength='60' value='${v('cname')}' placeholder='e.g. CASSIA 3 SEATER SOFA'></div>
-  <div class='field'><label for='ccS'>SKU (supplier article no.)</label><input id='ccS' maxlength='40' value='${v('csku')}'></div>
+  <div class='field'><label for='ccS'>SKU (supplier article no.)</label><input id='ccS' maxlength='60' value='${v('csku')}'></div>
   <div class='field'><label for='ccR'>RP (retail price)</label><input id='ccR' type='number' min='0' step='0.01' value='${l?l.rrp:''}'></div>
   <div class='field'><label for='ccD'>DP (discount price)</label><input id='ccD' type='number' min='0' step='0.01' value='${l?(l.setOn&&l.dp?l.dp:l.price):''}'></div>
   <div class='field'><label for='ccP'>Set price (optional, applies from RM2,500)</label><input id='ccP' type='number' min='0' step='0.01' value='${l&&l.setp?l.setp:''}'></div>
@@ -1336,7 +1366,7 @@ const NAV=[
   {id:'sell',label:'Counter checkout',views:[['counter','Clearance Check out'],['quote','Showroom quotation']]},
   {id:'rcpt',label:'Receipts & Quotations',views:[['receipts','Clearance Receipts'],['quotes','Quotations'],['orders','Counter Orders']]},
   {id:'ssearch',label:'Stock Search',views:[['wstock','Stock Search']]},
-  {id:'stock',label:'Stock',views:[['stock','Clearance Stock'],['gstock','Free Electrical Appliances'],['gredeem','Gift Redemption List']]},
+  {id:'stock',label:'Stock',views:[['stock','Clearance Stock'],['lstock','Local Supplier Stock'],['gstock','Free Electrical Appliances'],['gredeem','Gift Redemption List']]},
   {id:'ops',label:'Operations',views:[['ops','Items sold & delivery']]},
   {id:'admin',label:'Clearance to Dynamod',views:[['export','Clearance to Dynamod']]}];
 const lastSub={};
@@ -1376,7 +1406,7 @@ function render(){
   if(qtLeaveCheck())return;
   setTimeout(msEnsure,0);
   renderNav();
-  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,brands:renderBrands,wstock:renderWarehouse,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
+  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,brands:renderBrands,wstock:renderWarehouse,lstock:renderLocalStock,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
 }
 
 /* ================= APPROVE BRANDS (Sheikh Azrul and Shazwan only) ================= */
@@ -1406,6 +1436,98 @@ function renderBrands(){
   view.querySelectorAll('input[data-b]').forEach(c=>c.onchange=async()=>{c.disabled=true;const ok=await apprSetBrand(c.dataset.b,c.checked);if(!ok)c.checked=!c.checked;renderBrands()});
   view.querySelectorAll('input[data-s]').forEach(c=>c.onchange=async()=>{c.disabled=true;const w=items.find(x=>x.id===c.dataset.s);const ok=await apprSetSku(w,c.checked);if(!ok)c.checked=!c.checked;renderBrands()});
   view.querySelectorAll('button[data-o]').forEach(b=>b.onclick=()=>{ui.apprOpen[b.dataset.o]=!ui.apprOpen[b.dataset.o];renderBrands()});
+}
+
+/* ================= LOCAL SUPPLIER STOCK (16 Dec 2026) =================
+   Estimate of what local suppliers still have, from their stock level list. Check only: never deducted by sales.
+   Rows live in clearance_supplier_stock (staff sign-in needed; this repository is public). quote_code = Dynamod code to quote when the supplier list uses a different code. */
+const LSTK={rows:null,error:'',busy:false,next:0};
+async function lsLoad(force){
+  if(LSTK.busy||!SYNC.ready||(!force&&Date.now()<LSTK.next))return;
+  LSTK.busy=true;
+  try{const {data,error}=await SB.from('clearance_supplier_stock').select('*').order('sort').limit(2000);
+    if(error)throw error;LSTK.rows=data||[];LSTK.error='';LSTK.next=Date.now()+600000}
+  catch(e){LSTK.error=String(e&&e.message||e);LSTK.next=Date.now()+60000}
+  LSTK.busy=false;
+  if(ui.view==='lstock'&&!document.getElementById('modalRoot').innerHTML)renderLocalStock();
+}
+const lsCode=r=>r.quote_code||r.jy_code;
+const lsName=r=>{const c=String(r.color||'').trim();return (r.item+(c&&!/^original$/i.test(c)?' '+c:'')).toUpperCase()};
+// The supplier's catalog placeholder code in Dynamod, e.g. 'MODA CATALOG ITEM'
+function lsCatCode(r,pl){const c=pl.filter(p=>p.cat&&p.brand===r.brand);return (c.find(p=>p.item.trim().toUpperCase()===r.brand+' CATALOG ITEM')||c[0]||{}).code||''}
+// What the row's button can do: 'add' (normal item with its price), 'cat' (catalog item form), 'blocked' / 'none' (check stock only)
+function lsMode(r,pl){const c=lsCode(r).toUpperCase(),p=c&&pl.find(x=>x.code.toUpperCase()===c);
+  if(p)return {m:'add',p};
+  if(c&&APPR.blocked.has(c))return {m:'blocked'};
+  const k=lsCatCode(r,pl);return k?{m:'cat',code:k}:{m:'none'}}
+// Choose the quotation only when more than one is open
+function lsTarget(fn){
+  qtInit();const l=[];ui.qtTabs.forEach((t,ti)=>t.opts.forEach((o,oi)=>l.push({t,ti,oi,o})));
+  if(l.length===1){fn(l[0].o,l[0].oi);return}
+  openModal(`<h2>Add to which quotation?</h2><div style="display:grid;gap:8px;margin:10px 0">${l.map((x,i)=>`<button type="button" class="btn" data-lt="${i}" style="text-align:left">${esc(qtTabName(x.t))} · Quotation ${x.oi+1} <span class="muted">(${x.o.lines.length} item${x.o.lines.length===1?'':'s'})</span></button>`).join('')}</div><div class="actions"><button class="btn" id="ltX">Cancel</button></div>`,r=>{
+    r.querySelector('#ltX').onclick=closeModal;
+    r.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{const x=l[+b.dataset.lt];ui.qtAct=x.ti;closeModal();fn(x.o,x.oi)})});
+}
+function lsUse(id){
+  const r=(LSTK.rows||[]).find(x=>x.id===id);if(!r)return;const m=lsMode(r,qtList());
+  if(m.m==='add')lsTarget((o,i)=>{const p=m.p,ex=o.lines.find(l=>l.code===p.code);
+    if(ex)ex.qty=(+ex.qty||0)+1;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,lp:p.price,drate:p.drate,dp:p.price,setp:p.setp||0});
+    o.delivCharge='';render();toast('Added to Quotation '+(i+1)+': '+p.item)});
+  else if(m.m==='cat')lsTarget((o,i)=>qtCatModal(o,m.code,i,-1,{cname:lsName(r).slice(0,60),csku:r.sku}));
+}
+async function lsCopy(id){const r=(LSTK.rows||[]).find(x=>x.id===id);if(!r)return;const t=lsName(r)+' - '+r.sku;
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();if(!ok){toast('Could not copy');return}}
+  toast('Copied: '+t)}
+// Sheikh Azrul and Shazwan only (the database refuses anyone else)
+function lsEditCode(id){
+  const r=(LSTK.rows||[]).find(x=>x.id===id);if(!r||!canPickProfile)return;
+  openModal(`<h2>Quotation code</h2><p class="muted" style="margin:4px 0 12px"><b>${esc(r.item)}</b>${r.color?' · '+esc(r.color):''}<br>Supplier list code: <b class="mono">${esc(r.jy_code||'none')}</b></p>
+    <div class="field"><label for="lcC">JY code to use in the quotation</label><input id="lcC" maxlength="20" value="${esc(lsCode(r))}"></div>
+    <div class="hint" id="lcH" style="margin:6px 0 10px"></div>
+    <div class="actions"><button class="btn" id="lcX">Cancel</button><button class="btn primary" id="lcOk">Save as checked</button></div>`,m=>{
+    const inp=m.querySelector('#lcC'),h=m.querySelector('#lcH');
+    const hint=()=>{const c=inp.value.trim(),w=c&&whById(c);h.innerHTML=!c?'No code: sales use the catalog item form.':w?'In Dynamod this code is <b>'+esc(w.item)+(w.color?' · '+esc(w.color):'')+'</b>.':'This code is not in the Dynamod list.'};
+    hint();inp.oninput=hint;m.querySelector('#lcX').onclick=closeModal;
+    m.querySelector('#lcOk').onclick=async e=>{const c=inp.value.trim().toUpperCase(),b=e.target;b.disabled=true;
+      const v={quote_code:c===r.jy_code.toUpperCase()?'':c,code_check:false,updated_by:myProfile.name};
+      const {data,error}=await SB.from('clearance_supplier_stock').update(v).eq('id',r.id).select('id');
+      if(error||!data||!data.length){b.disabled=false;toast('Could not save'+(error?': '+error.message:''));return}
+      Object.assign(r,v);closeModal();toast('Code saved');renderLocalStock()}});
+}
+function renderLocalStock(){
+  if(!LSTK.rows||Date.now()>=LSTK.next)setTimeout(lsLoad,0);
+  const head='<h2 style="margin:0">Local supplier stock <span class="pill p-amber">ESTIMATE ONLY</span></h2>';
+  if(!LSTK.rows){view.innerHTML=`<div class="card">${head}<div class="muted" style="margin-top:8px">${LSTK.error?'Could not load the list: '+esc(LSTK.error):'Loading…'}</div></div>`;return}
+  qtInit();const all=LSTK.rows,pl=qtList(),ready=!MAIN_STOCK.on||!!MAIN_STOCK.items,qs=(ui.lsQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hit=all.filter(r=>{const h=[r.jy_code,r.quote_code,r.item,r.sku,r.color,r.supplier,r.brand,r.remarks].join(' ').toLowerCase();return qs.every(x=>h.includes(x))&&(!ui.lsOnly||r.qty>0)});
+  const sups=[...new Set(all.map(r=>r.supplier))];if(ui.lsSup&&!sups.includes(ui.lsSup))ui.lsSup='';
+  const rows=hit.filter(r=>!ui.lsSup||r.supplier===ui.lsSup);
+  const when=all[0]?new Date(all[0].loaded_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  const inQt=sum(ui.qtTabs.map(t=>sum(t.opts.map(o=>o.lines.length))));
+  const act=r=>{if(!ready)return '<span class="muted" style="font-size:12px">Loading prices…</span>';const m=lsMode(r,pl);
+    if(m.m==='add')return `<button class="btn small" data-use="${r.id}">+ Quotation · ${m.p.price>0?rm0(m.p.price):'key in price'}</button>`;
+    if(m.m==='cat')return `<button class="btn small" data-use="${r.id}">+ Catalog item</button>`;
+    return `<span class="muted" style="font-size:12px">Check stock only</span>`};
+  view.innerHTML=`<div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px">${head}${inQt?`<button class="btn small" id="lsGo">Open quotation (${inQt} item${inQt===1?'':'s'})</button>`:''}</div>
+    <div class="note blue" style="margin-bottom:12px">What our local suppliers said they still have. <b>Not live stock</b>, and sales do not reduce it. List loaded ${when}.${LSTK.error?' Last refresh failed.':''}</div>
+    <div class="ls-chips" role="group" aria-label="Supplier">${[''].concat(sups).map(s=>`<button type="button" class="btn small${(ui.lsSup||'')===s?' primary':''}" data-sup="${esc(s)}" aria-pressed="${(ui.lsSup||'')===s}">${esc(s||'All')} (${s?hit.filter(r=>r.supplier===s).length:hit.length})</button>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
+      <input id="lsQ" type="text" value="${esc(ui.lsQ||'')}" placeholder="Search item, JY code, supplier SKU or colour" aria-label="Search local supplier stock" autocomplete="off" style="flex:1 1 260px;max-width:420px">
+      <label class="check" style="padding:6px 10px"><input type="checkbox" id="lsOnly" ${ui.lsOnly?'checked':''}><span>Available only</span></label>
+      <span class="muted" style="font-size:12px">${rows.length} of ${all.length} shown</span>
+    </div>
+    <div class="tscroll"><table class="lstk"><thead><tr><th>JY code</th><th>Item</th><th>Supplier SKU</th><th>Colour</th><th>Supplier</th><th>Available stock</th><th>Supplier remarks</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td class="mono ls-code" data-label="JY code"><b>${esc(r.jy_code||'No JY code')}</b>${r.quote_code?`<br><span class="ls-as" style="font-size:11px">Quote as ${esc(r.quote_code)}</span>`:''}${r.code_check?'<br><span class="pill p-amber ls-chk" title="The supplier list and Dynamod use different codes for this item">code to check</span>':''}${canPickProfile?` <button class="linkbtn" data-lcode="${r.id}" style="font-size:11.5px">Edit</button>`:''}</td><td class="ls-item" data-label="Item">${esc(r.item)}</td><td class="ls-sku" data-label="Supplier SKU">${esc(r.sku)}</td><td class="ls-col" data-label="Colour">${esc(r.color)}</td><td class="ls-sup" data-label="Supplier">${esc(r.supplier)}</td><td class="ls-qty" data-label="Available stock"><span class="pill ${r.qty>5?'p-green':r.qty>0?'p-amber':'p-red'}">${esc(r.qty_text)}</span></td><td class="ls-rem" data-label="Supplier remarks">${esc(r.remarks)}</td><td class="ls-act" data-label=""><div class="ls-btns">${act(r)}<button class="btn small" data-copy="${r.id}" aria-label="Copy name and SKU">Copy</button></div></td></tr>`).join('')||`<tr><td class="empty" colspan="8">No item matches.${ui.lsSup?' Try All suppliers.':''}</td></tr>`}
+    </tbody></table></div></div>`;
+  const q=document.getElementById('lsQ');
+  q.addEventListener('input',e=>{ui.lsQ=e.target.value;const p=e.target.selectionStart,x=(view.querySelector('.ls-chips')||{}).scrollLeft||0;renderLocalStock();const n=document.getElementById('lsQ');n.focus();n.setSelectionRange(p,p);view.querySelector('.ls-chips').scrollLeft=x});
+  document.getElementById('lsOnly').onchange=e=>{ui.lsOnly=e.target.checked;renderLocalStock()};
+  view.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const x=view.querySelector('.ls-chips').scrollLeft;ui.lsSup=b.dataset.sup;renderLocalStock();view.querySelector('.ls-chips').scrollLeft=x});
+  view.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>lsUse(+b.dataset.use));
+  view.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>lsCopy(+b.dataset.copy));
+  view.querySelectorAll('[data-lcode]').forEach(b=>b.onclick=()=>lsEditCode(+b.dataset.lcode));
+  if(document.getElementById('lsGo'))document.getElementById('lsGo').onclick=()=>{ui.view='quote';render();window.scrollTo(0,0)};
 }
 
 /* ================= DASHBOARD ================= */
@@ -4612,7 +4734,7 @@ async function refreshNow(){
   const ok=await syncNow();
   refreshing=false;ptrShow('');
   if(!ok){toast('Could not refresh. Check the internet.');return}
-  MAIN_STOCK.next=0;msEnsure();
+  MAIN_STOCK.next=0;LSTK.next=0;msEnsure();
   showRemote();
   toast('Up to date');
 }
