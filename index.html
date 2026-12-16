@@ -1003,11 +1003,11 @@ function qtList(){const have=new Set(S.priceList.map(p=>p.code.toUpperCase()));
 // Catalog item line: JY code stays as Dynamod has it. Sales key in name, supplier article no. (SKU) and prices. The line reads 'CATALOG ITEM - NAME - SKU' (never the brand).
 function qtCatModal(o,code,i,j){const l=j>=0?o.lines[j]:null,v=f=>l&&l[f]!=null?esc(String(l[f])):'';
   openModal(`<h2>Catalog item</h2><p class='muted' style='font-size:12.5px'>JY code <b class='mono'>${esc(code)}</b> stays as it is. The quotation will show: <b>CATALOG ITEM - NAME - SKU</b>. The brand is not shown.</p>
-  <label>Item name<input id='ccN' maxlength='60' value='${v('cname')}' placeholder='e.g. CASSIA 3 SEATER SOFA'></label>
-  <label>SKU (supplier article no.)<input id='ccS' maxlength='40' value='${v('csku')}'></label>
-  <label>RP (retail price)<input id='ccR' type='number' min='0' step='0.01' value='${l?l.rrp:''}'></label>
-  <label>DP (discount price)<input id='ccD' type='number' min='0' step='0.01' value='${l?(l.setOn&&l.dp?l.dp:l.price):''}'></label>
-  <label>Set price (optional, applies from RM2,500)<input id='ccP' type='number' min='0' step='0.01' value='${l&&l.setp?l.setp:''}'></label>
+  <div class='field'><label for='ccN'>Item name</label><input id='ccN' maxlength='60' value='${v('cname')}' placeholder='e.g. CASSIA 3 SEATER SOFA'></div>
+  <div class='field'><label for='ccS'>SKU (supplier article no.)</label><input id='ccS' maxlength='40' value='${v('csku')}'></div>
+  <div class='field'><label for='ccR'>RP (retail price)</label><input id='ccR' type='number' min='0' step='0.01' value='${l?l.rrp:''}'></div>
+  <div class='field'><label for='ccD'>DP (discount price)</label><input id='ccD' type='number' min='0' step='0.01' value='${l?(l.setOn&&l.dp?l.dp:l.price):''}'></div>
+  <div class='field'><label for='ccP'>Set price (optional, applies from RM2,500)</label><input id='ccP' type='number' min='0' step='0.01' value='${l&&l.setp?l.setp:''}'></div>
   <div class='actions'><button class='btn' id='ccX'>Cancel</button><button class='btn primary' id='ccOk'>${l?'Save':'Add to quotation'}</button></div>`,r=>{
     r.querySelector('#ccX').onclick=closeModal;
     r.querySelector('#ccOk').onclick=()=>{const nm=r.querySelector('#ccN').value.trim().toUpperCase().replace(/\s+/g,' '),sku=r.querySelector('#ccS').value.trim().toUpperCase(),rp=+r.querySelector('#ccR').value||0,dp=+r.querySelector('#ccD').value||0,sp=+r.querySelector('#ccP').value||0;
