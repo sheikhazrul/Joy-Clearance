@@ -19,7 +19,7 @@ button:disabled{opacity:.5}.err{background:#ffe0e5;color:#8d1432;border-radius:1
 <label for="ph">Phone no.</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="012-345 6789">
 <label for="nm">Full name</label><input id="nm" autocomplete="name">
 <label for="em">Email</label><input id="em" type="email" autocomplete="email">
-<label for="ad">Delivery address</label><textarea id="ad" rows="2" autocomplete="street-address"></textarea>
+<label for="ad">Delivery address</label><textarea id="ad" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur"></textarea><div class="muted" style="font-size:12px;margin:-4px 0 8px">Full address please: house / unit no., jalan, taman, postcode and city.</div>
 <label for="ar">Area / state</label><select id="ar"><option value="">— select —</option></select>
 <label class="check"><input type="checkbox" id="ok"><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts (including by WhatsApp), in line with the PDPA.</span></label>
 <button id="go">Get my queue number</button>
@@ -35,6 +35,7 @@ const AREAS = [
   ['Kedah',3],['Perlis',3],['Pahang',3],['Terengganu',3],['Kelantan',3]];
 const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_publishable_OW0zKxhtHSZ8IcAnofB_tA_4LDkSR1n',{auth:{persistSession:false,storageKey:'joy-queue'}});
 const $=id=>document.getElementById(id);
+function addrOk(a){a=(a||'').trim();return a.length>=15&&/(^|\D)\d{5}(\D|$)/.test(a)}
 AREAS.forEach(a=>$('ar').add(new Option(a[0],a[0])));
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
 let saved=null;try{const v=JSON.parse(localStorage.getItem('joyQueue')||'null');if(v&&v.date===today())saved=v}catch(e){}
@@ -52,6 +53,7 @@ async function refresh(){
 }
 $('f').onsubmit=async e=>{
   e.preventDefault();error('');
+  if(!addrOk($('ad').value)){error("Please key in your full delivery address: house / unit no., jalan, taman, postcode and city (e.g. 12, Jalan Maarof, Taman Bangsar, 59000 Kuala Lumpur).");$('ad').focus();return}
   const phone=$('ph').value;$('go').disabled=true;
   try{
     const {data,error:er}=await SB.rpc('register_clearance_queue',{p_name:$('nm').value,p_phone:phone,p_email:$('em').value,p_address:$('ad').value,p_area:$('ar').value,p_consent:$('ok').checked});
