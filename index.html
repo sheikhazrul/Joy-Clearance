@@ -2367,8 +2367,8 @@ function renderOps(){
       <button class="btn" data-xl="delivery">Delivery Excel (3, 3b, to schedule) · Fadhil</button>
     </div>
   </div>
-  <div class="card" style="margin-top:14px">
-    <h2>To do</h2>
+  <div class="card" id="opsTodo" style="margin-top:14px;scroll-margin-top:76px">
+    <h2>To do${ui.opsMode?` <span class="pill p-amber" style="vertical-align:middle">${MODE_NAME[ui.opsMode]}</span>`:''}${ui.opsStatus&&ui.opsStatus!=='open'?` <span class="pill ${ui.opsStatus==='overdue'?'p-red':'p-amber'}" style="vertical-align:middle">${({schedule:'Delivery to schedule',overdue:'Overdue only',bangsar:'Pick up later (Bangsar)',balance:'Balance to collect'})[ui.opsStatus]||ui.opsStatus}</span>`:''}</h2>
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:2"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.opsQ)}" placeholder="Receipt no., customer, phone, article no., item name" autocomplete="off"></div>
       <div class="field" style="max-width:250px"><label for="oM">Collection</label><select id="oM">${modeOpts(ui.opsMode)}</select></div>
@@ -2410,9 +2410,10 @@ function renderOps(){
   $('#oS').onchange=e=>{ui.opsStatus=e.target.value;render()};
   $('#dM').onchange=e=>{ui.cMode=e.target.value;render()};
   $('#dS').onchange=e=>{ui.cStatus=e.target.value;render()};
-  view.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{ui.opsMode=ui.opsMode===b.dataset.mf?'':b.dataset.mf;if(ui.opsStatus==='overdue')ui.opsStatus='open';render()});
-  view.querySelector('[data-sf]').onclick=()=>{ui.opsStatus=ui.opsStatus==='schedule'?'open':'schedule';ui.opsMode='';render()};
-  view.querySelector('[data-of]').onclick=()=>{ui.opsStatus=ui.opsStatus==='overdue'?'open':'overdue';ui.opsMode='';render()};
+  const opsJump=msg=>{render();requestAnimationFrame(()=>{try{document.getElementById('opsTodo').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}});toast(msg)};
+  view.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{ui.opsMode=ui.opsMode===b.dataset.mf?'':b.dataset.mf;if(ui.opsStatus==='overdue')ui.opsStatus='open';const n=opsFiltered(false).length;opsJump(ui.opsMode?`${MODE_NAME[ui.opsMode]}: ${n} item line(s) in the To do list below`:'Showing all open items')});
+  view.querySelector('[data-sf]').onclick=()=>{ui.opsStatus=ui.opsStatus==='schedule'?'open':'schedule';ui.opsMode='';const n=opsFiltered(false).length;opsJump(ui.opsStatus==='schedule'?`Delivery to schedule: ${n} item line(s) in the To do list below`:'Showing all open items')};
+  view.querySelector('[data-of]').onclick=()=>{ui.opsStatus=ui.opsStatus==='overdue'?'open':'overdue';ui.opsMode='';const n=opsFiltered(false).length;opsJump(ui.opsStatus==='overdue'?`Overdue: ${n} item line(s) in the To do list below`:'Showing all open items')};
   view.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>exportOps(b.dataset.xl));
   $('#oCopy').onclick=async()=>{const r=opsFiltered(false);
     const t=tsv(['Receipt','Customer','Phone','Article no.','Item','Colour','Qty','Collection','Due','Status','Balance','Transport / address'],
