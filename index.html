@@ -1072,7 +1072,7 @@ function qtSetNote(o){if(!o.lines.some(l=>l.setp))return '';const t=qtSetTotal(o
   return t>=QT_SET_MIN?`<div class='note green' style='margin:8px 0'>Set price applied: the quotation is ${rm(t)} (RM2,500 or more).</div>`
     :`<div class='note' style='margin:8px 0'>Set price available on marked items once the quotation reaches RM2,500. ${rm(QT_SET_MIN-t)} more to unlock.</div>`}
 function whTag(l){if(l.cat)return '';const b=whBal(l.code);if(b===null)return '';
-  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order, Azrul / Shazwan must approve</span>`:''}
+  return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order${pinBrand(l.code)?', Azrul / Shazwan must approve':''}</span>`:''}
 // Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
 function whBalCell(code,qty){const b=whBal(code);if(b===null)return `<span class='muted' title='Not in warehouse stock'>–</span>`;
   const w=whById(code),n=Math.max(0,b),bad=qty!=null&&+qty>b;
@@ -3213,9 +3213,16 @@ function qtFmt(t){const tz='Asia/Kuala_Lumpur',today=new Date().toLocaleDateStri
 function qtLp(l){return +l.lp||+((S.priceList||[]).find(p=>p.code===l.code)||{}).price||+l.rrp||+l.price||0}
 function qtDiscInfo(o){const listTot=sum(o.lines.map(l=>(+l.qty||0)*qtLp(l))),given=Math.round((sum(o.lines.map(l=>(+l.qty||0)*Math.max(0,qtLp(l)-(+l.price||0))))+(+o.disc||0))*100)/100,cap=listTot<1000?20:50;
   const ok=given<=cap+0.005||!!(o.apprDisc&&o.apprDisc.amt>=given-0.005);return {listTot,given,cap,over:given>cap+0.005,ok}}
-// Items asked for beyond warehouse stock = pre-order; needs Sheikh Azrul or Shazwan
+// Items asked for beyond warehouse stock = pre-order
 function qtOver(o){return o.lines.filter(l=>{if(l.cat)return false;const b=whBal(l.code);return b!==null&&(+l.qty||0)>b})}
-function qtOverSig(o){return qtOver(o).map(l=>l.code+':'+l.qty).join('|')}
+// Only these suppliers (Dynamod brand ids) need Sheikh Azrul's or Shazwan's PIN when stock runs out (16 Dec 2026). Every other supplier can proceed as pre-order at 0 stock.
+// Brand unknown (live stock not loaded): still ask for the PIN.
+const PIN_BRANDS=new Set(['BESTBETECK','TOMSON','BRIGHTHOME','FIRSTFLAMES','HOCHAO','SCIHOME','TRENT','ULIKE','ULIVING']);
+function pinBrand(code){const w=whById(code),b=String(w&&w.brand||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return !b||PIN_BRANDS.has(b)}
+function qtOverPin(o){return qtOver(o).filter(l=>pinBrand(l.code))}
+// Pre-order lines of the chosen quotation, kept so Counter Orders still shows PRE-ORDER when no PIN was needed
+function qtPreMark(q){const o=q.sent&&q.opts[q.sent.opt];q.preLines=o?qtOver(o).length:0}
+function qtOverSig(o){return qtOverPin(o).map(l=>l.code+':'+l.qty).join('|')}
 // Free delivery given by a manager (Sheikh Azrul or Shazwan PIN). It covers the delivery charge shown when approved; a higher charge needs approval again.
 const freeApproved=(appr,charge)=>!!(appr&&charge>0&&appr.amt>=charge-0.005);
 function askFreeDelivery(what,charge,onOk){requestApproval(`Free delivery for ${what}. Delivery charge of ${rm(charge)} will not be collected.`,who=>{onOk({by:who,amt:charge,at:stamp()});toast('Free delivery approved by '+who)})}
@@ -3482,6 +3489,7 @@ function renderQuote(){
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
+    qtPreMark(q);
     if(prev)S.quotes[S.quotes.indexOf(prev)]=q;else S.quotes.push(q);d.savedNo=q.no;qtMark(d);render();after(q);
   };
   $('#qtSave').onclick=()=>doSave(q=>{toast(q.no+' saved for all options');const cb=ui._afterSave;ui._afterSave=null;if(cb&&cb.tab===d)cb.fn()});
@@ -3642,14 +3650,14 @@ function qtSendPick(q){
 }
 // Send the customer's chosen option to the counter so the cashier can key it into Dynamod
 function qtSend(q,i){const o=q.opts[i];
-  if(o&&qtOver(o).length&&!(q.preorder&&q.preorder.opt===i&&q.preorder.sig===qtOverSig(o))){
-    const txt=qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
+  if(o&&qtOverPin(o).length&&!(q.preorder&&q.preorder.opt===i&&q.preorder.sig===qtOverSig(o))){
+    const txt=qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
     return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
   qtSendGo(q,i)}
 async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3831,11 +3839,11 @@ async function qtStageChange(q,to){
   if(to==='paid'&&!q.redeem){const so=giftSoldOut(q);if(so.length){giftSoldOutModal(q,so);return}}
   if(to==='paid'&&MAIN_STOCK.on){toast('Checking latest stock…');
     if(!await msCheck(q.opts[q.sent.opt].lines.map(l=>l.code)))toast('Could not check the latest stock. Using the last count.')}
-  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
+  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid'){qtPreMark(q);whDeduct(q)}render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
   if(to!=='paid'){go();return}
-  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':''),'Mark as paid',go);
-  if(qtOver(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
-    requestApproval('PRE-ORDER at payment: '+qtOver(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
+  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':'')+(qtOver(o).some(l=>!pinBrand(l.code))?'<div class="note" style="margin-top:8px">Pre-order, no approval needed: '+qtOver(o).filter(l=>!pinBrand(l.code)).map(l=>esc(l.qty+'× '+l.item)+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Tell the customer.</div>':''),'Mark as paid',go);
+  if(qtOverPin(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
+    requestApproval('PRE-ORDER at payment: '+qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
   else pay();
 }
 // Undo a wrong Paid: back to Processing, stock and free-appliance points returned, who/why logged
@@ -3860,7 +3868,7 @@ function qtStatusTd(x){
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
   const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
-  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
+  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
   if(!x.sent)return '<td><span class="muted">—</span></td>';
