@@ -3856,22 +3856,26 @@ function renderStock(){
   view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>stockForm(stockById(b.dataset.edit)));
 }
 /* ================= FREE ELECTRICAL APPLIANCES (JOY POINTS) =================
-   Source: Gaboor stock list. 1 unit of each is kept as display. Points: RM2,500-2,999 = 75, then 30 per full RM1,000 (RM3,000 = 90 ... RM10,000 = 300 max).
+   Source: Gaboor list Dec 2026 (Total Stock). 1 unit of each is kept as display, except DISCONTINUED items (disc:true): no display unit, cannot be pre-ordered, sold only while stock lasts. Points: RM2,500-2,999 = 75, then 30 per full RM1,000 (RM3,000 = 90 ... RM10,000 = 300 max).
    Spend = chosen showroom quotation incl. delivery, added up per customer (same phone / name). Clearance items do not count. Unused points are forfeited.
    Stock only deducts when the quotation is marked Paid at the counter; units beyond what is available become PRE-ORDER (collect at Damansara Utama). */
 const GIFT_DISPLAY=1;
 const GIFTS=[
  {id:'JY24979',sup:'GWS-M01A',item:'WEIGHT SCALE',pts:60,stock:3},
- {id:'JY24983',sup:'GHD-N1000D',item:'1000W HAIR DRYER',pts:70,stock:5},
+ {id:'JY2400034',sup:'HM-M02A',item:'HANDHELD STEAMER IRON',pts:60,stock:2},
+ {id:'JY24983',sup:'GHD-N1000D',item:'1000W HAIR DRYER',pts:70,stock:1,disc:true},
+ {id:'JY2400035',sup:'EC-18M01A',item:'1.8L MULTI-COOKER',pts:70,stock:2},
  {id:'JY24990',sup:'EK20M-WH01A',item:'2L KETTLE',pts:80,stock:5},
  {id:'JY24996',sup:'FP03T-WH01A',item:'350ML JUICE BLENDER',pts:80,stock:10},
- {id:'JY24989',sup:'MG-15M01A',item:'2L CHOPPER BLENDER',pts:80,stock:10},
+ {id:'JY24989',sup:'MG-15M01A',item:'2L CHOPPER BLENDER',pts:100,stock:10},
  {id:'JY24981',sup:'EC-30M01A',item:'3L ELECTRIC COOKER',pts:100,stock:1},
  {id:'JY24976',sup:'HM-M01A',item:'1200W STEAM IRON',pts:120,stock:1},
- {id:'JY24977',sup:'AF20M-YE01A',item:'2L AIR FRYER',pts:120,stock:5},
- {id:'JY24985',sup:'CW-18M01A',item:'16000PA VACUUM CLEANER',pts:120,stock:5},
+ {id:'JY24985',sup:'CW-18M01A',item:'16000PA VACUUM CLEANER',pts:120,stock:3,disc:true},
+ {id:'JY2400036',sup:'GVCW-M15A',item:'16000PA VACUUM CLEANER',pts:120,stock:1},
+ {id:'JY24977',sup:'AF20M-YE01A',item:'2L AIR FRYER',pts:140,stock:5},
+ {id:'JY2400037',sup:'FM-M01A',item:'STANDING FAN',pts:140,stock:2},
  {id:'JY24984',sup:'CW-18M02A',item:'18000PA VACUUM CLEANER',pts:140,stock:4},
- {id:'JY24994',sup:'FM430M-WH05A',item:'5 BLADES STAND FANS',pts:140,stock:3}];
+ {id:'JY24994',sup:'GFD-N400A01',item:'STANDING FAN',pts:140,stock:1,disc:true}];
 const GIFT_STATUS=['Pre-ordered','Ordered from supplier','Arrived','Collected'];
 // Pre-order flow: Pre-ordered (customer chose it) → Ordered from supplier → Arrived → Collected (at Damansara Utama)
 function giftPreBy(id,st){return sum(giftItems().filter(r=>r.it.id===id&&r.it.pre&&r.it.status===st).map(r=>r.it.qty))}
@@ -3884,13 +3888,15 @@ function giftNext(sp){if(sp>=10000)return null;if(sp<3000)return {at:sp<2500?250
 function giftItems(){return (S.quotes||[]).filter(q=>q.redeem).flatMap(q=>q.redeem.items.map((it,k)=>({q,it,k})))}
 function giftGiven(id){return sum(giftItems().filter(r=>r.it.id===id&&!r.it.pre).map(r=>r.it.qty))}
 function giftPre(id,openOnly){return sum(giftItems().filter(r=>r.it.id===id&&r.it.pre&&(!openOnly||r.it.status!=='Collected')).map(r=>r.it.qty))}
-function giftAvail(id){const g=giftById(id);return g?Math.max(0,g.stock-GIFT_DISPLAY-giftGiven(id)):0}
+function giftDisp(g){return g.disc?0:GIFT_DISPLAY}
+function giftAvail(id){const g=giftById(id);return g?Math.max(0,g.stock-giftDisp(g)-giftGiven(id)):0}
 function giftPaid(phone,exceptNo){const k=cleanPhone(phone);return k?(S.quotes||[]).filter(q=>q.sent&&qtStage(q)==='paid'&&q.no!==exceptNo&&cleanPhone(q.cust.phone)===k&&q.opts[q.sent.opt]):[]}
 function giftLedger(phone,exceptNo,total){const ps=giftPaid(phone,exceptNo),prev=sum(ps.map(q=>q.opts[q.sent.opt].snap.total)),prevUsed=sum(ps.map(q=>q.redeem?q.redeem.used:0)),spend=prev+(+total||0),earned=giftTier(spend);return {prev,prevUsed,spend,earned,avail:Math.max(0,earned-prevUsed)}}
 function giftUsed(o){return sum(Object.entries(o.gifts||{}).map(([id,n])=>((giftById(id)||{}).pts||0)*(+n||0)))}
 function giftTrim(o,avail){const ids=Object.keys(o.gifts||{});while(giftUsed(o)>avail&&ids.length){const id=ids[ids.length-1];if(o.gifts[id]>1)o.gifts[id]--;else{delete o.gifts[id];ids.pop()}}}
 function giftAdjust(o,id,dl,phone,exceptNo,total){const g=giftById(id);if(!g)return false;o.gifts=o.gifts||{};const led=giftLedger(phone,exceptNo,total),cur=+o.gifts[id]||0;
   if(dl>0&&giftUsed(o)+g.pts>led.avail){toast('Not enough points for '+g.item);return false}
+  if(dl>0&&g.disc&&cur+dl>giftAvail(id)){toast(g.item+' is discontinued: only '+giftAvail(id)+' left, no pre-order');return false}
   const n=Math.max(0,cur+dl);if(n)o.gifts[id]=n;else delete o.gifts[id];return true}
 // Summary for one option of a quotation: frozen once the quotation is Paid, otherwise a live projection (stock is not reserved)
 function giftSummary(q,i){
@@ -3899,7 +3905,7 @@ function giftSummary(q,i){
   if(q.redeem&&q.sent&&q.sent.opt!==i)return {frozen:false,spend:0,earned:0,avail:0,used:0,left:0,flat:[]};
   const total=(o.snap&&o.snap.total!=null)?o.snap.total:qtCalc(o,q.cust).total,led=giftLedger(q.cust.phone,q.no,total);
   let used=0;const flat=[];
-  Object.entries(o.gifts||{}).forEach(([id,n])=>{const g=giftById(id);n=+n||0;if(!g||n<1)return;const can=Math.max(0,Math.min(n,Math.floor((led.avail-used)/g.pts)));if(!can)return;used+=g.pts*can;
+  Object.entries(o.gifts||{}).forEach(([id,n])=>{const g=giftById(id);n=+n||0;if(!g||n<1)return;let can=Math.max(0,Math.min(n,Math.floor((led.avail-used)/g.pts)));if(g.disc)can=Math.min(can,giftAvail(id));if(!can)return;used+=g.pts*can;
     const s=Math.min(can,giftAvail(id)),p=can-s;
     if(s)flat.push({id,sup:g.sup,item:g.item,pts:g.pts,qty:s,pre:false});if(p)flat.push({id,sup:g.sup,item:g.item,pts:g.pts,qty:p,pre:true})});
   return {frozen:false,spend:led.spend,earned:led.earned,avail:led.avail,used,left:led.avail-used,flat};
@@ -3928,9 +3934,9 @@ function giftPickerHTML(o,i,phone,exceptNo,total){
   if(!led.earned)return box(sp+`<div class="note">Spend <b>${rm(2500-led.spend)}</b> more (showroom items, delivery included) to earn <b>75 points</b> and start redeeming free appliances.</div>`);
   const used=giftUsed(o),left=led.avail-used,nx=giftNext(led.spend);
   const pill=(l,v,c)=>`<span class="pill ${c}" style="margin-right:6px">${l} ${v}</span>`;
-  const rows=GIFTS.filter(g=>g.pts<=left||(+o.gifts[g.id]||0)>0).map(g=>{const n=+o.gifts[g.id]||0,av=giftAvail(g.id),can=g.pts<=left;
-    const tag=av>0?`<span class="pill p-green">In stock ${av}</span>`:`<span class="pill p-amber">PRE-ORDER</span>`;
-    const pre=n>av?`<div class="muted" style="font-size:11px">${n-av} pre-order · collect at Damansara Utama</div>`:'';
+  const rows=GIFTS.filter(g=>g.pts<=left||(+o.gifts[g.id]||0)>0).map(g=>{const n=+o.gifts[g.id]||0,av=giftAvail(g.id),can=g.pts<=left&&(!g.disc||n<av);
+    const tag=g.disc?(av>0?`<span class="pill p-green">In stock ${av}</span> <span class="pill p-grey">Discontinued · no pre-order</span>`:`<span class="pill p-red">SOLD OUT · discontinued</span>`):av>0?`<span class="pill p-green">In stock ${av}</span>`:`<span class="pill p-amber">PRE-ORDER</span>`;
+    const pre=!g.disc&&n>av?`<div class="muted" style="font-size:11px">${n-av} pre-order · collect at Damansara Utama</div>`:'';
     return `<tr style="${!n&&!can?'opacity:.45':''}"><td><b>${esc(g.item)}</b><div class="muted" style="font-size:11.5px">${esc(g.sup)}</div></td><td class="num"><b>${g.pts}</b></td><td>${tag}${pre}</td><td class="num" style="white-space:nowrap"><button type="button" class="btn small" data-gadj="-1" data-gid="${g.id}" data-oi="${i}" ${n?'':'disabled'}>−</button> <b style="display:inline-block;min-width:24px;text-align:center">${n}</b> <button type="button" class="btn small primary" data-gadj="1" data-gid="${g.id}" data-oi="${i}" ${can?'':'disabled'}>+</button></td></tr>`}).join('');
   return box(sp+`<div style="margin-bottom:8px">${pill('Earned',led.earned+' pts','p-green')}${led.prevUsed?pill('Used before',led.prevUsed+' pts','p-grey'):''}${pill('Selected',used+' pts','p-blue')}${pill('Left',left+' pts',left?'p-amber':'p-grey')}</div>
     ${nx?`<div class="muted" style="font-size:12px;margin-bottom:6px">Spend ${rm(nx.at-led.spend)} more to reach ${nx.pts} points.</div>`:''}
@@ -3970,20 +3976,20 @@ function renderGiftStock(){
   const words=(ui.gQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows=GIFTS.filter(g=>words.every(w=>(g.id+' '+g.sup+' '+g.item).toLowerCase().includes(w)));
   const red=S.quotes.filter(q=>q.redeem);
-  const tot=sum(GIFTS.map(g=>g.stock)),disp=GIFTS.length*GIFT_DISPLAY,given=sum(GIFTS.map(g=>giftGiven(g.id))),av=sum(GIFTS.map(g=>giftAvail(g.id))),preOpen=sum(GIFTS.map(g=>giftPre(g.id,true)));
+  const tot=sum(GIFTS.map(g=>g.stock)),disp=sum(GIFTS.map(giftDisp)),given=sum(GIFTS.map(g=>giftGiven(g.id))),av=sum(GIFTS.map(g=>giftAvail(g.id))),preOpen=sum(GIFTS.map(g=>giftPre(g.id,true)));
   const toOrder=GIFTS.filter(g=>giftPreBy(g.id,'Pre-ordered')>0),onOrder=GIFTS.filter(g=>giftPreBy(g.id,'Ordered from supplier')>0),arrived=sum(GIFTS.map(g=>giftPreBy(g.id,'Arrived')));
   view.innerHTML=`<div class="grid g4" style="margin-bottom:14px">
-    <div class="card kpi"><div class="lbl">Units on hand</div><div class="val">${tot}</div><div class="sub">${disp} kept as display (1 per item)</div></div>
+    <div class="card kpi"><div class="lbl">Units on hand</div><div class="val">${tot}</div><div class="sub">${disp} kept as display (1 per item, not discontinued)</div></div>
     <div class="card kpi"><div class="lbl">Available to redeem</div><div class="val">${av}</div><div class="sub">${given} given out from stock</div></div>
     <div class="card kpi"><div class="lbl">Pre-order waiting</div><div class="val" style="color:${preOpen?'var(--red)':'inherit'}">${preOpen}</div><div class="sub">collect at Damansara Utama</div></div>
     <div class="card kpi"><div class="lbl">Customers redeemed</div><div class="val">${red.length}</div><div class="sub">${sum(red.map(q=>q.redeem.used))} points used</div></div></div>
   <div class="card">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px"><div><h2 style="margin:0">Free electrical appliances</h2><div class="muted">From the Gaboor stock list · cost price is not shown · redeemed with JOY Points</div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px"><div><h2 style="margin:0">Free electrical appliances</h2><div class="muted">From the Gaboor stock list (Dec 2026) · cost price is not shown · redeemed with JOY Points</div></div>
       <input id="gQ" type="text" value="${esc(ui.gQ||'')}" placeholder="Search code, item" autocomplete="off" style="max-width:260px"></div>
     <div class="tscroll"><table><thead><tr><th>Article no.</th><th>Supplier code</th><th>Description</th><th class="num">Points</th><th class="num">Stock</th><th class="num">Display</th><th class="num">Given out</th><th class="num">Available</th><th class="num">Pre-order waiting</th><th>Status</th></tr></thead><tbody>
-    ${rows.map(g=>{const a=giftAvail(g.id),po=giftPre(g.id,true);return `<tr><td class="mono"><b>${g.id}</b></td><td class="mono muted">${esc(g.sup)}</td><td><b>${esc(g.item)}</b></td><td class="num"><b>${g.pts}</b></td><td class="num">${g.stock}</td><td class="num">${GIFT_DISPLAY}</td><td class="num">${giftGiven(g.id)||''}</td><td class="num"><b>${a}</b></td><td class="num">${po?'<span class="pill p-red">'+po+'</span>':''}</td><td>${a>0?'<span class="pill p-green">In stock</span>':'<span class="pill p-amber">PRE-ORDER ONLY</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="empty">No match</td></tr>'}
+    ${rows.map(g=>{const a=giftAvail(g.id),po=giftPre(g.id,true);return `<tr><td class="mono"><b>${g.id}</b></td><td class="mono muted">${esc(g.sup)}</td><td><b>${esc(g.item)}</b></td><td class="num"><b>${g.pts}</b></td><td class="num">${g.stock}</td><td class="num">${giftDisp(g)}</td><td class="num">${giftGiven(g.id)||''}</td><td class="num"><b>${a}</b></td><td class="num">${po?'<span class="pill p-red">'+po+'</span>':''}</td><td>${g.disc?(a>0?'<span class="pill p-green">In stock</span> <span class="pill p-grey">Discontinued · stock on hand only</span>':'<span class="pill p-red">SOLD OUT · discontinued</span>'):a>0?'<span class="pill p-green">In stock</span> <span class="muted" style="font-size:11px">Pre-order if stock runs out</span>':'<span class="pill p-amber">PRE-ORDER ONLY</span>'}</td></tr>`}).join('')||'<tr><td colspan="10" class="empty">No match</td></tr>'}
     </tbody></table></div>
-    <div class="note blue" style="margin-top:12px">Available = stock − 1 display unit − units already given out. Stock only drops when a quotation is marked <b>Paid</b> at the counter. When an item runs out the customer can still choose it: it becomes a <b>pre-order</b> and is collected at the <b>Damansara Utama showroom</b> when ready (never delivered with the order).</div>
+    <div class="note blue" style="margin-top:12px">Available = stock − 1 display unit (none for discontinued items) − units already given out. Stock only drops when a quotation is marked <b>Paid</b> at the counter. When an item runs out the customer can still choose it: it becomes a <b>pre-order</b> and is collected at the <b>Damansara Utama showroom</b> when ready (never delivered with the order). <b>Discontinued</b> items cannot be pre-ordered: they are given only while stock on hand lasts.</div>
   </div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">To order from supplier</h2>${toOrder.length?'<button class="btn small" id="gCopy">Copy list</button>':''}</div>
