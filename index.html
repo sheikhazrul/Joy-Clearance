@@ -93,6 +93,7 @@ h1,h2,h3{margin:0}
 .stocktbl th:nth-child(2),.stocktbl td:nth-child(2){position:sticky;left:74px;z-index:2;background:#fff;box-shadow:2px 0 3px -2px rgba(0,0,0,.18)}
 .stocktbl .btn.small{padding:0 7px}
 .ls-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.lstk .ls-pr{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:12.5px;font-weight:400;color:var(--muted,#6b6257)}.lstk .ls-pr b{color:inherit;font-weight:700}.lstk .ls-pr .ls-set{color:#a5642a;font-weight:600}
 .lstk .ls-btns{display:flex;flex-direction:column;gap:5px;align-items:stretch;text-align:center;white-space:nowrap}
 .lstk td.ls-code{white-space:nowrap}.lstk td.ls-item{font-weight:700}.lstk td.ls-sku,.lstk td.ls-rem,.lstk td.ls-col{white-space:normal;overflow-wrap:break-word}.lstk .ls-chk{font-size:10px;padding:1px 7px;margin-top:3px}
 .stocktbl .xc{white-space:nowrap;overflow-wrap:normal;font-size:12px}
@@ -1504,8 +1505,10 @@ function renderLocalStock(){
   const rows=hit.filter(r=>!ui.lsSup||r.supplier===ui.lsSup);
   const when=all[0]?new Date(all[0].loaded_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
   const inQt=sum(ui.qtTabs.map(t=>sum(t.opts.map(o=>o.lines.length))));
+  const lsPrices=r=>{if(!ready)return '';const m=lsMode(r,pl);if(m.m!=='add'||!(m.p.price>0))return '';const q=m.p;
+    return `<div class="ls-pr">${q.rrp>q.price?`<span>RP <s>${rm0(q.rrp)}</s></span>`:''}<span>DP <b>${rm0(q.price)}</b></span>${q.setp>0?`<span class="ls-set">Set ${rm0(q.setp)}</span>`:''}</div>`};
   const act=r=>{if(!ready)return '<span class="muted" style="font-size:12px">Loading prices…</span>';const m=lsMode(r,pl);
-    if(m.m==='add')return `<button class="btn small" data-use="${r.id}">+ Quotation · ${m.p.price>0?rm0(m.p.price):'key in price'}</button>`;
+    if(m.m==='add')return `<button class="btn small" data-use="${r.id}">+ Quotation${m.p.price>0?'':' · key in price'}</button>`;
     if(m.m==='cat')return `<button class="btn small" data-use="${r.id}">+ Catalog item</button>`;
     return `<span class="muted" style="font-size:12px">Check stock only</span>`};
   view.innerHTML=`<div class="card">
@@ -1518,7 +1521,7 @@ function renderLocalStock(){
       <span class="muted" style="font-size:12px">${rows.length} of ${all.length} shown</span>
     </div>
     <div class="tscroll"><table class="lstk"><thead><tr><th>JY code</th><th>Item</th><th>Supplier SKU</th><th>Colour</th><th>Supplier</th><th>Available stock</th><th>Supplier remarks</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td class="mono ls-code" data-label="JY code"><b>${esc(r.jy_code||'No JY code')}</b>${r.quote_code?`<br><span class="ls-as" style="font-size:11px">Quote as ${esc(r.quote_code)}</span>`:''}${r.code_check?'<br><span class="pill p-amber ls-chk" title="The supplier list and Dynamod use different codes for this item">code to check</span>':''}${canPickProfile?` <button class="linkbtn" data-lcode="${r.id}" style="font-size:11.5px">Edit</button>`:''}</td><td class="ls-item" data-label="Item">${esc(r.item)}</td><td class="ls-sku" data-label="Supplier SKU">${esc(r.sku)}</td><td class="ls-col" data-label="Colour">${esc(r.color)}</td><td class="ls-sup" data-label="Supplier">${esc(r.supplier)}</td><td class="ls-qty" data-label="Available stock"><span class="pill ${r.qty>5?'p-green':r.qty>0?'p-amber':'p-red'}">${esc(r.qty_text)}</span></td><td class="ls-rem" data-label="Supplier remarks">${esc(r.remarks)}</td><td class="ls-act" data-label=""><div class="ls-btns">${act(r)}<button class="btn small" data-copy="${r.id}" aria-label="Copy name and SKU">Copy</button></div></td></tr>`).join('')||`<tr><td class="empty" colspan="8">No item matches.${ui.lsSup?' Try All suppliers.':''}</td></tr>`}
+    ${rows.map(r=>`<tr><td class="mono ls-code" data-label="JY code"><b>${esc(r.jy_code||'No JY code')}</b>${r.quote_code?`<br><span class="ls-as" style="font-size:11px">Quote as ${esc(r.quote_code)}</span>`:''}${r.code_check?'<br><span class="pill p-amber ls-chk" title="The supplier list and Dynamod use different codes for this item">code to check</span>':''}${canPickProfile?` <button class="linkbtn" data-lcode="${r.id}" style="font-size:11.5px">Edit</button>`:''}</td><td class="ls-item" data-label="Item">${esc(r.item)}${lsPrices(r)}</td><td class="ls-sku" data-label="Supplier SKU">${esc(r.sku)}</td><td class="ls-col" data-label="Colour">${esc(r.color)}</td><td class="ls-sup" data-label="Supplier">${esc(r.supplier)}</td><td class="ls-qty" data-label="Available stock"><span class="pill ${r.qty>5?'p-green':r.qty>0?'p-amber':'p-red'}">${esc(r.qty_text)}</span></td><td class="ls-rem" data-label="Supplier remarks">${esc(r.remarks)}</td><td class="ls-act" data-label=""><div class="ls-btns">${act(r)}<button class="btn small" data-copy="${r.id}" aria-label="Copy name and SKU">Copy</button></div></td></tr>`).join('')||`<tr><td class="empty" colspan="8">No item matches.${ui.lsSup?' Try All suppliers.':''}</td></tr>`}
     </tbody></table></div></div>`;
   const q=document.getElementById('lsQ');
   q.addEventListener('input',e=>{ui.lsQ=e.target.value;const p=e.target.selectionStart,x=(view.querySelector('.ls-chips')||{}).scrollLeft||0;renderLocalStock();const n=document.getElementById('lsQ');n.focus();n.setSelectionRange(p,p);view.querySelector('.ls-chips').scrollLeft=x});
