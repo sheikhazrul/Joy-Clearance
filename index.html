@@ -2050,7 +2050,7 @@ function tickTimers(){
 // Counter item list: one row per unit. A serial typed as 1, 001 or #001 puts that exact unit on top.
 function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUnitRows();if(!q)return rows;
   const num=/^#?\d+$/.test(q)?String(+q.replace('#','')):'';
-  const hit=r=>(r.s.id+' '+r.s.item+' '+r.s.color+' '+r.serial+' '+(r.s.sku||'')).toLowerCase().includes(q)||(num&&r.serial&&serialKey(r.serial)===num);
+  const ws=q.split(/\s+/),hit=r=>{const h=(r.s.id+' '+r.s.item+' '+r.s.color+' '+r.serial+' '+(r.s.sku||'')).toLowerCase();return ws.every(w=>h.includes(w))||(num&&r.serial&&serialKey(r.serial)===num)};
   rows=rows.filter(hit);
   if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
   return rows}
@@ -2104,19 +2104,17 @@ function renderCounter(){
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
-      <div class="field"><label for="cCode">Add item by article no. or serial no.</label>
-        <div style="display:flex;gap:6px"><input id="cCode" type="text" list="codes2" value="${esc(c.q)}" placeholder="JY… or #001" autocomplete="off" style="text-transform:uppercase" ${c.queue?'':'disabled'}><button class="btn" id="cAdd" ${c.queue?'':'disabled'}>Add</button></div>
-        <span class="hint">${c.queue?'Items added here are held for this queue no. too, so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
-      <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Browse items (click to add)'}</button></div>
+      <div class="field"><label for="cCode">Search item to add</label>
+        <input id="cCode" type="text" enterkeyhint="done" value="${esc(c.bq||'')}" placeholder="Item, colour, article no. or serial no. (e.g. #001)" autocomplete="off">
+        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no., so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
+      <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Show item list'}</button></div>
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
-        <input id="cBq" type="text" value="${esc(c.bq||'')}" placeholder="Search item, colour, article no. or serial no. (e.g. #001)" autocomplete="off" style="margin-bottom:6px">
-        <div style="max-height:260px;overflow:auto">
+        <div style="max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px">
         ${counterRows(c.bq).map(({s,serial})=>{const a=serial?(serialTaken(s.id,serial)?0:Math.min(1,avail(s.id))):avail(s.id);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)">
           <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px">${serial?`<b class="mono" style="color:var(--ink,#222)">${esc(serial)}</b> · `:''}<span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?(serial?'available':a+' available'):'<b style="color:var(--red)">sold out / held</b>'}</div></div>
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
-          <button class="btn small ${a>0?'primary':''}" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
+          <button class="btn small ${a>0?'primary':''}" style="flex:none" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
-      <datalist id="codes2">${S.stock.map(s=>`<option value="${esc(s.id)}">${esc(s.item)} · ${esc(s.color)}</option>`).join('')}${counterUnitRows().filter(r=>r.serial).map(r=>`<option value="${esc(r.serial)}">${esc(r.s.item)} · ${esc(r.s.id)}</option>`).join('')}</datalist>
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
@@ -2238,7 +2236,7 @@ function renderCounter(){
   $('#cLoad').onclick=loadQ;
   $('#cQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=cFind($('#cQ').value);if(r.length===1){$('#cQ').value=r[0].phone}loadQ()}});
   $('#cSp').onchange=e=>{c.sp=e.target.value;c.spSet=true};
-  const add=(codeArg,serialArg)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();let s=stockById(code),serial=serialArg||'';
+  const add=(codeArg,serialArg,typed)=>{const code=typeof codeArg==='string'?codeArg:$('#cCode').value.trim();let s=stockById(code),serial=serialArg||'';
     if(!c.queue){toast('Key in the queue no. (or phone) first');$('#cQ').focus();return}
     // Not an article no.: try it as a serial no. (#001, 001 or 1)
     if(!s&&/^#?\d+$/.test(code)){const k=serialKey(code);
@@ -2255,12 +2253,16 @@ function renderCounter(){
     if(serial&&serialTaken(s.id,serial)){toast('Serial '+serial+' is sold or held');return}
     const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length));
     if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{})});
-    c.q='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typeof codeArg!=='string')view.querySelector('#cCode').focus();};
+    if(typeof codeArg!=='string')typed=true;if(typed)c.bq='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typed)view.querySelector('#cCode').focus();};
   view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick,b.dataset.serial));
   if($('#cBrowse'))$('#cBrowse').onclick=()=>{c.browse=!c.browse;render()};
-  if($('#cBq'))$('#cBq').addEventListener('input',e=>{c.bq=e.target.value;const pos=e.target.selectionStart;render();const el=view.querySelector('#cBq');el.focus();el.setSelectionRange(pos,pos)});
-  $('#cAdd').onclick=add;
-  $('#cCode').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  // One box: typing filters the list; Enter adds an exact article or serial no., or the only item left in the list
+  $('#cCode').addEventListener('input',e=>{c.bq=e.target.value;if(c.bq.trim())c.browse=true;const pos=e.target.selectionStart;render();const el=view.querySelector('#cCode');el.focus();el.setSelectionRange(pos,pos)});
+  $('#cCode').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const t=e.target.value.trim();if(!t)return;
+    if(stockById(t)||/^#?\d+$/.test(t)){add();return}
+    const m=counterRows(t);if(!m.length){toast('No item matches "'+t+'"');return}
+    const ids=new Set(m.map(r=>r.s.id));if(ids.size>1||(m[0].serial&&m.length>1)){toast(m.length+' matches. Tap + Add on the right one');return}
+    add(m[0].s.id,m[0].serial,true)});
   view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);c.delivCharge='';render()});
   if($('#cDisc'))$('#cDisc').onclick=()=>{
     openModal(`<h2>Extra discount</h2><div class="field"><label for="dAmt">Discount amount (RM)</label><input id="dAmt" type="number" min="0" step="1"></div><div class="actions"><button class="btn" id="dNo">Cancel</button><button class="btn primary" id="dGo">Next: approval</button></div>`,
