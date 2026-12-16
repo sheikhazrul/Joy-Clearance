@@ -3682,7 +3682,7 @@ function ordRowsHTML(rows,empty){
       <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
 }
 /* ===== Dynamod push (calls the Supabase function; Dynamod login never touches this page) ===== */
-const TRIAL_NO_DYNAMOD=!/[?&]dmtest=1/.test(location.search); // pushing is on only for the ?dmtest=1 link until the test passes
+const TRIAL_NO_DYNAMOD=false; // 16 Dec: sending is on for everyone; server still adds the ZZTEST- prefix until the prefix secret is removed
 const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push';
 const DM_LOCATIONS=[['HQ','HQ (warehouse)'],['DUBS','DUBS (Bangsar display)'],['DUHQ','DUHQ (Damansara display)']]; // first = default
 function dmCell(x){const d=x.dm||{};
