@@ -872,7 +872,7 @@ function mainStockItem(x){
   return {id:x.id,brand:String(x.brand||'').toUpperCase(),uom:x.uom||'',item:x.item||x.id,color:x.color||'',rrp:x.rrp||0,by,qty,loc:MS_LOCS.filter(l=>by[l[0]]).map(l=>l[1]+' '+by[l[0]]).join(' · ')};
 }
 function renderLiveStock(){
-  const w=whList(),qs=(ui.whQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const w=whList().filter(apprOk),qs=(ui.whQ||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const has=s=>MS_LOCS.some(l=>s.by[l[0]]>0);
   const all=w.filter(s=>{const h=(s.id+' '+s.item+' '+s.color).toLowerCase();return qs.every(x=>h.includes(x))&&(!ui.whOnly||has(s))});
   const rows=all.slice(0,200);
