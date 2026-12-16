@@ -46,6 +46,15 @@ h1,h2,h3{margin:0}
 .tabs .tab.open .menu{display:block}
 .bigsearch{position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:8px 0 10px}
 .bigsearch input{width:100%;font-size:22px;padding:14px 16px;border:2px solid var(--amber);border-radius:12px;box-sizing:border-box}
+.qcust{padding-top:12px;padding-bottom:12px}
+.qcust h2{margin-bottom:8px;font-size:16px}
+.qcust .qc-top{display:flex;gap:8px;align-items:flex-end}
+.qcust .qc-top .field{flex:1 1 0;min-width:0;margin-bottom:8px}
+.qcust .qc-top .qc-ph{flex:1 1 0}
+.qcust .qc-top>.btn{flex:0 0 auto;margin-bottom:8px;min-height:44px;padding:0 16px;white-space:nowrap}
+.qcust label{margin-bottom:3px;font-size:10.5px}
+#qCustCard input[type=text],#qCustCard select{min-height:42px;padding-top:5px;padding-bottom:5px}
+.qcust .qc-hint{font-size:11.5px;line-height:1.35;margin:0 0 8px}
 .qfu-row{display:flex;align-items:center;gap:6px}
 .qstar{border:0;background:none;font-size:24px;line-height:1;color:#cbc3ae;cursor:pointer;padding:0 2px;-webkit-tap-highlight-color:transparent}
 .qstar.on{color:#f0a812;text-shadow:0 1px 4px rgba(216,139,11,.4)}
@@ -3202,22 +3211,24 @@ function renderQuote(){
   <div class='qtabs' role='tablist' aria-label='Customer drafts'>${ui.qtTabs.map((t,k)=>`<div class='qtab ${k===ui.qtAct?'on':''}'><button type='button' data-qtab='${k}'>${esc(qtTabName(t))}${qtDirty(t)?" <span class='dot' title='Not saved yet'>●</span>":t.savedNo?" <span class='muted'>"+t.savedNo+"</span>":''}</button><button type='button' class='x' data-qtx='${k}' aria-label='Close this draft'>×</button></div>`).join('')}<button type='button' class='btn small' id='qtNewTab'>+ New customer</button></div>
   <div class='counter-grid'>
   <div class='grid' style='align-content:start'>
-    <div class='card'>
+    <div class='card qcust' id='qCustCard'>
       <h2>1 · Customer</h2>
-      <div class='row'>
-        <div class='field' style='min-width:220px'><label for='qPh'>Customer phone no. (or a name to search)</label><input id='qPh' type='text' value='${esc(d.phone)}' placeholder='Phone no. e.g. 012-345 6789, or a name' autocomplete='off'></div>
-        <button class='btn dark' id='qLoad' style='margin-bottom:10px'>Start / load</button>
+      <div class='qc-top'>
+        <div class='field qc-ph'><label for='qPh'>Phone no. or name to search</label><input id='qPh' type='text' value='${esc(d.phone)}' placeholder='012-345 6789, or a name' autocomplete='off'></div>
+        <button class='btn dark' id='qLoad'>Start / load</button>
+      </div>
+      <div class='qc-top'>
         <div class='field'><label for='qBy'>Assisted by *</label><select id='qBy'><option value=''>— select —</option>${STAFF.map(p=>`<option value='${p.code}' ${p.code===d.by?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
       </div>
       <div id='qRes'></div>
-      <div class='hint' style='margin:-4px 0 10px'>Old customer: type name or phone and pick from the list. <b>New customer:</b> type the phone no., press <b>Start / load</b>, then key in the name below.</div>
+      <div class='hint qc-hint'>Old customer: pick from the list. <b>New:</b> type phone, press <b>Start / load</b>, then key in the name.</div>
       ${d.name?`<div class='note green' style='margin-bottom:10px;font-size:12.5px'>✓ <b>${esc(d.name)}</b> · ${esc(d.phone)}${d.email?' · '+esc(d.email):''}${d.address?`<br><span style='color:var(--muted)'>${esc(d.address)}${d.area?' · '+esc(d.area):''}</span>`:''}</div>`:''}
-      <div class='row'>
+      <div class='qc-top'>
         <div class='field'><label for='qcN'>Name</label><input id='qcN' type='text' value='${esc(d.name)}' style='text-transform:uppercase'></div>
         <div class='field'><label for='qcE'>Email (optional)</label><input id='qcE' type='text' value='${esc(d.email)}'></div>
       </div>
       ${anyDeliv?`<div class='field'><label for='qcA'>Delivery address * (for JOY delivery)</label><textarea id='qcA'>${esc(d.address)}</textarea></div>`:''}
-      <div class='hint'>Price list: ${S.priceUploaded?`<span class='pill p-green'>UPLOADED</span>`:`<span class='pill p-amber'>SAMPLE</span>`} ${pl.length} items · <label for='qtFile' class='linkbtn' style='cursor:pointer'>Upload price list (.xlsx)</label><input id='qtFile' type='file' accept='.xlsx,.xls,.csv' class='sr'></div>
+      <div class='hint qc-hint' style='margin-bottom:0'>Price list: ${S.priceUploaded?`<span class='pill p-green'>UPLOADED</span>`:`<span class='pill p-amber'>SAMPLE</span>`} ${pl.length} items · <label for='qtFile' class='linkbtn' style='cursor:pointer'>Upload price list (.xlsx)</label><input id='qtFile' type='file' accept='.xlsx,.xls,.csv' class='sr'></div>
       <datalist id='qCodes'>${pl.map(p=>`<option value='${esc(p.code)}'>${esc(p.item)} · ${esc(p.color)}</option>`).join('')}</datalist>
     </div>
     ${d.opts.map(sec).join('')}
