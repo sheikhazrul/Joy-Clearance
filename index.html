@@ -573,6 +573,9 @@ img{max-width:100%}
   #view table.wstk td.wk-tot::before{display:inline;content:"Total";font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
   #view table.wstk td.wk-tot .pill{font-size:15px;padding:3px 10px}
   #view table.wstk td.wk-id{order:3;font-size:11.5px;color:var(--muted)}
+  #view table.wstk td.wk-brand{order:3;font-size:11.5px;color:var(--muted)}
+  #view table.wstk .wk-brandtxt{font-size:10px;letter-spacing:.04em;color:var(--muted);opacity:.55;white-space:nowrap}
+  #view table.wstk td.wk-brand::before{display:inline;content:"· "}
   #view table.wstk td.wk-col{order:4;font-size:11.5px;color:var(--muted)}
   #view table.wstk td.wk-col::before{display:inline;content:"· "}
   #view table.wstk td.wk-rrp{order:5;margin-left:auto;font-size:12px;color:var(--muted)}
@@ -946,8 +949,8 @@ function renderLiveStock(){
     </div>
     <div class="note blue" style="margin-bottom:12px"><b>For showroom quotations only.</b> Warehouse stock is not sold at the clearance counter and does not count in the clearance stock or dashboard target.</div>
     <div class="muted" style="margin-bottom:8px">${w.filter(has).length} articles with stock · <b>LIVE FROM DYNAMOD</b> · available units per location (sales orders already taken out)</div>
-    <div class="tscroll"><table class="wstk"><thead><tr><th>Article no.</th><th>Item</th><th>Colour</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td class="mono wk-id" data-label="Article"><b>${esc(s.id)}</b></td><td class="wk-item" data-label="Item">${esc(s.item)}${!isCat(s)&&!APPR.prices[s.id]?' <span class="pill p-amber" title="No website price yet: using the Dynamod RRP. Azrul or Shazwan can set the discount and set price with Edit.">RRP only</span>':''}</td><td class="wk-col" data-label="Colour">${esc(s.color)}</td>${(()=>{if(isCat(s))return '<td class="muted wk-cat" colspan="3" style="font-size:12px">Catalog item · sales key in name, SKU and prices on the quotation</td>';const q=qtWebPrice(s);return `<td class="num wk-rrp" data-label="Retail">${q.rrp>q.price?`<span class="strike muted">${rm0(q.rrp)}</span>`:rm0(q.rrp)}</td><td class="num wk-disc" data-label="Disc"><b>${rm0(q.price)}</b></td><td class="num wk-set" data-label="Set price">${q.set?`<b style="color:var(--green)">${rm0(q.set)}</b>`:'<span class="muted">–</span>'}</td>`})()}<td class="num wk-tot" data-label="Total">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num wk-loc" data-label="${l[0]==='PRE-ORDER'?'Pre-order':l[0]}">${cell(s.by[l[0]]||0)}</td>`).join('')}${canPickProfile?`<td class="wk-edit"><button class="btn small" data-edit="${esc(s.id)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="12" class="empty">No match.</td></tr>'}
+    <div class="tscroll"><table class="wstk"><thead><tr><th>Article no.</th><th>Brand</th><th>Item</th><th>Colour</th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
+    ${rows.map(s=>`<tr><td class="mono wk-id" data-label="Article"><b>${esc(s.id)}</b></td><td class="wk-brand" data-label="Brand">${s.brand?`<span class="wk-brandtxt">${esc(s.brand)}</span>`:''}</td><td class="wk-item" data-label="Item">${esc(s.item)}${!isCat(s)&&!APPR.prices[s.id]?' <span class="pill p-amber" title="No website price yet: using the Dynamod RRP. Azrul or Shazwan can set the discount and set price with Edit.">RRP only</span>':''}</td><td class="wk-col" data-label="Colour">${esc(s.color)}</td>${(()=>{if(isCat(s))return '<td class="muted wk-cat" colspan="3" style="font-size:12px">Catalog item · sales key in name, SKU and prices on the quotation</td>';const q=qtWebPrice(s);return `<td class="num wk-rrp" data-label="Retail">${q.rrp>q.price?`<span class="strike muted">${rm0(q.rrp)}</span>`:rm0(q.rrp)}</td><td class="num wk-disc" data-label="Disc"><b>${rm0(q.price)}</b></td><td class="num wk-set" data-label="Set price">${q.set?`<b style="color:var(--green)">${rm0(q.set)}</b>`:'<span class="muted">–</span>'}</td>`})()}<td class="num wk-tot" data-label="Total">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num wk-loc" data-label="${l[0]==='PRE-ORDER'?'Pre-order':l[0]}">${cell(s.by[l[0]]||0)}</td>`).join('')}${canPickProfile?`<td class="wk-edit"><button class="btn small" data-edit="${esc(s.id)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="13" class="empty">No match.</td></tr>'}
     </tbody></table></div>
   </div>`;
   document.getElementById('whQ').addEventListener('input',e=>{ui.whQ=e.target.value;const p=e.target.selectionStart;renderLiveStock();const n=document.getElementById('whQ');n.focus();n.setSelectionRange(p,p)});
@@ -3791,6 +3794,7 @@ function renderOrders(){
 // Counter status: At counter → Processing → Paid. Delivery status: Pending until the customer sets the date at the delivery counter, then Complete.
 function qtStage(x){return x.sent?(x.stage||'received'):''}
 async function qtStageChange(q,to){
+  if(to==='paid'&&!q.redeem){const so=giftSoldOut(q);if(so.length){giftSoldOutModal(q,so);return}}
   if(to==='paid'&&MAIN_STOCK.on){toast('Checking latest stock…');
     if(!await msCheck(q.opts[q.sent.opt].lines.map(l=>l.code)))toast('Could not check the latest stock. Using the last count.')}
   const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid')whDeduct(q);render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
@@ -4001,6 +4005,16 @@ function giftSummary(q,i){
   return {frozen:false,spend:led.spend,earned:led.earned,avail:led.avail,used,left:led.avail-used,flat};
 }
 // Called when the counter marks the quotation Paid: gifts become confirmed and stock is deducted (anything beyond available stock = pre-order)
+// Discontinued gifts cannot be pre-ordered: if the stock ran out after the gift was picked, stop Paid and let the counter decide
+function giftSoldOut(q){const i=q.sent&&q.sent.opt,o=q.opts&&q.opts[i];if(!o||!o.gifts)return [];
+  return Object.entries(o.gifts).map(([id,n])=>{const g=giftById(id);n=+n||0;return g&&g.disc&&n>giftAvail(id)?{id,g,n,av:giftAvail(id)}:null}).filter(Boolean)}
+function giftSoldOutModal(q,so){const i=q.sent.opt,o=q.opts[i];
+  openModal(`<h2>Free gift sold out · ${esc(q.no)}</h2><div class="note red">${so.map(x=>`<b>${esc(x.g.item)}</b> (${esc(x.g.sup)}) is discontinued and ${x.av?'only '+x.av+' left (customer chose '+x.n+')':'no longer in stock'}. Discontinued items cannot be pre-ordered.`).join('<br>')}</div>
+    <p class="muted" style="margin:10px 0">Ask the customer to choose another free appliance, or mark Paid without this gift (the points for it stay unused and are forfeited).</p>
+    <div class="actions"><button class="btn" id="soNo">Cancel</button><button class="btn" id="soGo">Mark paid without it</button><button class="btn primary" id="soChg">Change gift</button></div>`,r=>{
+    r.querySelector('#soNo').onclick=closeModal;
+    r.querySelector('#soChg').onclick=()=>{closeModal();giftModal(q,i)};
+    r.querySelector('#soGo').onclick=()=>{so.forEach(x=>{if(x.av>0)o.gifts[x.id]=x.av;else delete o.gifts[x.id]});closeModal();qtStageChange(q,'paid')}})}
 function giftConfirm(q){
   if(q.redeem||!q.sent)return;const i=q.sent.opt,o=q.opts[i];if(!o||!o.gifts)return;
   const s=giftSummary(q,i);if(!s.flat.length)return;
