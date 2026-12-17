@@ -20,7 +20,11 @@ button:disabled{opacity:.5}.err{background:#ffe0e5;color:#8d1432;border-radius:1
 <label for="ph">Phone no.</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="012-345 6789">
 <label for="nm">Full name</label><input id="nm" autocomplete="name">
 <label for="em">Email</label><input id="em" type="email" autocomplete="email">
-<label for="ad">Delivery address</label><textarea id="ad" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur"></textarea><div class="muted" style="font-size:12px;margin:-4px 0 8px">Full address please: house / unit no., jalan, taman, postcode and city.</div>
+<label for="a1">Delivery address</label>
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px"><input id="a1" placeholder="Unit / house no." autocomplete="address-line1"><input id="a2" placeholder="Jalan / road / taman" autocomplete="address-line2"></div>
+<input type="hidden" id="a3">
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;margin:6px 0 8px"><input id="a4" inputmode="numeric" maxlength="5" placeholder="Postcode" autocomplete="postal-code"><input id="a5" placeholder="City (optional)" autocomplete="address-level2"></div>
+<input type="hidden" id="ad">
 <label for="ar">Area / state</label><select id="ar"><option value="">— select —</option></select>
 <label class="check"><input type="checkbox" id="ok"><span>I agree that JOY Design Studio may use my details for my quotation, invoice, receipt and delivery (including by WhatsApp), in line with the PDPA.</span></label>
 <button id="go">Register</button>
@@ -38,6 +42,14 @@ const SB=supabase.createClient('https://bcnokwamhfidhxbvcxjl.supabase.co','sb_pu
 const $=id=>document.getElementById(id);
 function addrOk(a){a=(a||'').trim();return a.length>=15&&/(^|\D)\d{5}(\D|$)/.test(a)}
 AREAS.forEach(a=>$('ar').add(new Option(a[0],a[0])));
+// Address in short boxes, joined into one line. Postcode picks the area only when it is clearly Zone 1 and the area is still empty.
+const ADR=['a1','a2','a3','a4','a5'];
+function adJoin(){const v=ADR.map(i=>$(i).value.trim());$('ad').value=[v[0],v[1],v[2],(v[3]+' '+v[4]).trim()].filter(Boolean).join(', ')}
+ADR.forEach(i=>$(i).addEventListener('input',adJoin));
+$('a4').addEventListener('input',()=>{const p=$('a4').value.replace(/\D/g,'');$('a4').value=p;if(p.length!==5||$('ar').value)return;const n=+p;
+  const a=n>=50000&&n<=60999?'Kuala Lumpur':n>=62000&&n<=62999?'Putrajaya':(n>=40000&&n<=43999)||(n>=46000&&n<=47999)||(n>=63000&&n<=68199)?'Selangor (except areas below)':'';
+  if(a)$('ar').value=a});
+
 function error(m){$('err').textContent=m;$('err').hidden=!m;if(m)window.scrollTo(0,0)}
 function done(phone){
   $('box').innerHTML='<div class="center"><h1>Thank you!</h1><p>Your details are saved.</p><div class="muted" style="font-weight:700">SHOW THIS TO OUR STAFF</div><div style="font-size:34px;font-weight:800;margin:6px 0" id="num"></div><button id="again" type="button">Register another person</button></div>';
@@ -45,7 +57,7 @@ function done(phone){
 }
 $('f').onsubmit=async e=>{
   e.preventDefault();error('');
-  if(!addrOk($('ad').value)){error("Please key in your full delivery address: house / unit no., jalan, taman, postcode and city (e.g. 12, Jalan Maarof, Taman Bangsar, 59000 Kuala Lumpur).");$('ad').focus();return}
+  adJoin();if(!$('a1').value.trim()||!$('a2').value.trim()){error("Please key in your unit / house no. and jalan / road / taman.");$('a1').focus();return}
   const phone=$('ph').value;$('go').disabled=true;
   try{
     const {data,error:er}=await SB.rpc('register_showroom_customer',{p_showroom:$('sr').value,p_name:$('nm').value,p_phone:phone,p_email:$('em').value,p_address:$('ad').value,p_area:$('ar').value,p_consent:$('ok').checked});

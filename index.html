@@ -4579,7 +4579,7 @@ function cdLines(s){
     out.push({code,name,color:'delivery',qty:1,price:+d.charge||0,disc:0,delivery:true})}
   return out;
 }
-function addrOk(a){a=(a||'').trim();return a.length>=15&&/(^|\D)\d{5}(\D|$)/.test(a)}
+function addrOk(a){a=(a||'').trim();return a.length>=8}
 const cdFind=no=>allReceipts().find(x=>x.no===no);
 let cdBusy=false;
 // One tap sends: the salesman is the receipt's "Assisted by", or N/A when there is none
