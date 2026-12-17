@@ -67,7 +67,10 @@ h1,h2,h3{margin:0}
 .qtab.on{border-color:var(--amber);background:var(--amber-soft)}
 .qtab button{background:none;border:0;padding:9px 6px 9px 14px;font-weight:700;cursor:pointer;color:var(--ink);white-space:nowrap}
 .qtab button.x{padding:9px 12px 9px 4px;color:var(--muted);font-size:16px;line-height:1}
+.qtabs>.btn{flex:none;white-space:nowrap}
 .qtab .dot{color:#d98a00}
+.qtab .timer{font-size:12px;margin-left:4px;color:var(--muted)}
+.qtab .timer.low,.qtab .off{font-size:12px;margin-left:4px;color:var(--red)}
 #qtNewTab{flex:none;white-space:nowrap}
 .stocktbl{table-layout:auto}
 .stocktbl td,.stocktbl th{font-size:13px;padding:8px 6px;white-space:normal;overflow-wrap:normal;word-break:normal}
@@ -1305,12 +1308,12 @@ function freshState(){
   return st;
 }
 function freshUI(){
-  return qtTabsInit({view:ui?ui.view:'dash', floor:{sp:'CL',queue:'',q:'',found:null,qty:1},
+  return ctTabsInit(qtTabsInit({view:ui?ui.view:'dash', floor:{sp:'CL',queue:'',q:'',found:null,qty:1},
     counter:{queue:'',sp:'',q:'',phone:'',name:'',email:'',address:'',mode:'carry',delivDate:'',delivCharge:'',combineInv:'',showroomAmt:'',area:'',express:false,freeDel:null,pickDate:'',transporter:'',
       payments:[{method:'DuitNow QR',amt:'',ref:''}],extraDisc:0,approvals:[],photo:false,terms:false,err:'',browse:true,bq:''},
     stockQ:'', stockCond:'', exportDay:'all', rq:'', rStatus:'', opsMode:'', opsStatus:'open', opsQ:'', ql:{q:'',status:''}, ol:{q:'',status:''}, cQ:'', cMode:'', cStatus:'',
     qf:{step:'form',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
-    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''});
+    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''}));
 }
 
 /* ================= HELPERS ================= */
@@ -2296,7 +2299,41 @@ function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUni
   rows=rows.filter(hit);
   if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
   return rows}
-function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
+/* ---- customer tabs: each customer at this counter keeps their own bill; ui.counter always points at the open one ---- */
+function ctTabsInit(u){u.ctTabs=[u.counter];u.ctAct=0;Object.defineProperty(u,'counter',{configurable:true,enumerable:false,get(){return this.ctTabs[this.ctAct]},set(v){this.ctTabs[this.ctAct]=v}});return u}
+const ctNew=()=>freshUI().counter;
+const ctHolds=c=>c.queue?S.holds.filter(h=>h.queue===c.queue):[];
+const ctPaid=c=>c.payments.some(p=>+p.amt>0);
+const ctBlank=c=>!c.queue&&!c.phone&&!c.name&&!ctPaid(c);
+const ctName=c=>[c.queue,c.name||c.phone].filter(Boolean).join(' · ')||'New customer';
+// Opens an empty tab: uses the one already there, otherwise adds one
+function ctOpenNew(){const t=ui.ctTabs;let k=t.findIndex(ctBlank);if(k<0){t.push(ctNew());k=t.length-1}ui.ctAct=k;return t[k]}
+function ctDrop(c){const t=ui.ctTabs,k=t.indexOf(c);if(k<0)return;t.splice(k,1);if(!t.length)t.push(ctNew());ui.ctAct=Math.min(ui.ctAct>k?ui.ctAct-1:ui.ctAct,t.length-1)}
+// Remembers what each tab had on hold, so items whose hold has ended are named instead of quietly leaving the bill
+function ctLost(c){
+  if(c.seenQ!==c.queue){c.seenQ=c.queue;c.seen={}}
+  const hs=ctHolds(c);hs.forEach(h=>{c.seen[h.hid]={id:h.id,qty:h.qty,serials:h.serials||[]}});
+  const back=x=>hs.some(h=>h.id===x.id&&(x.serials.length?x.serials.every(z=>(h.serials||[]).includes(z)):true));
+  Object.keys(c.seen).forEach(k=>{if(!hs.some(h=>h.hid===k)&&(back(c.seen[k])||!stockById(c.seen[k].id)))delete c.seen[k]});
+  return Object.keys(c.seen).filter(k=>!hs.some(h=>h.hid===k)).map(k=>c.seen[k])}
+function ctTabsHTML(){return `<div class="qtabs" role="tablist" aria-label="Customers at this counter">${ui.ctTabs.map((t,k)=>{const lost=ctLost(t).length,hs=ctHolds(t),on=k===ui.ctAct;
+  return `<div class="qtab ${on?'on':''}"><button type="button" role="tab" aria-selected="${on}" data-ctab="${k}">${esc(ctName(t))}${hs.length?` <span class="timer" data-exp="${Math.min(...hs.map(h=>h.expires))}"></span>`:''}${lost?' <span class="off">hold ended</span>':''}</button><button type="button" class="x" data-ctx="${k}" aria-label="Close ${esc(ctName(t))}">×</button></div>`}).join('')}<button type="button" class="btn small" id="ctNewTab">+ New customer</button></div>`}
+function ctBind(){
+  const go=()=>{render();window.scrollTo(0,0)};
+  view.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ui.ctAct=+b.dataset.ctab;go()});
+  view.querySelector('#ctNewTab').onclick=()=>{ctOpenNew();go()};
+  view.querySelectorAll('[data-ctx]').forEach(b=>b.onclick=()=>{const c=ui.ctTabs[+b.dataset.ctx],n=sum(ctHolds(c).map(h=>h.qty)),shut=()=>{ctDrop(c);go()};
+    if(!n&&!ctPaid(c))return shut();
+    openModal(`<h2>Close this customer?</h2><p style="margin:6px 0 12px"><b>${esc(ctName(c))}</b> ${n?`has ${n} item${n>1?'s':''} on hold`:'has a payment keyed in'}. The sale is <b>not completed</b>, and what was keyed in here will be cleared.</p>
+      <div class="actions" style="flex-wrap:wrap"><button class="btn" id="ctKeep">Keep open</button>${n?'<button class="btn danger" id="ctRel">Close and release items</button>':''}<button class="btn primary" id="ctShut">${n?'Close, items stay on hold':'Close'}</button></div>`,r=>{
+      r.querySelector('#ctKeep').onclick=closeModal;
+      r.querySelector('#ctShut').onclick=()=>{closeModal();shut()};
+      if(n)r.querySelector('#ctRel').onclick=()=>{closeModal();S.holds=S.holds.filter(h=>h.queue!==c.queue);shut();toast('Items released')}})});
+  tickTimers();   // show the time left at once
+  const bar=view.querySelector('.qtabs'),on=bar.querySelector('.qtab.on');   // keep the open tab in sight on phones
+  if(on&&on.offsetLeft-bar.offsetLeft+on.offsetWidth>bar.clientWidth)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-12;
+}
+function cartHolds(){return ctHolds(ui.counter)}
 const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
 // A bill with only today-only items cannot be delivered or kept, and own transport must collect today
 function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
@@ -2334,7 +2371,8 @@ function renderCounter(){
   if(!c.sp && !c.spSet && spFromHolds.length) c.sp=spFromHolds[0];
   const rrpTotal=sum(sale.lines.map(l=>{const s=stockById(l.id);return s?s.rrp*l.qty:0}));
 
-  view.innerHTML=`
+  const tabs=ctTabsHTML(), lost=ctLost(c);
+  view.innerHTML=`${tabs}
   <div class="counter-grid">
   <div class="grid" style="align-content:start">
     <div class="card">
@@ -2357,6 +2395,8 @@ function renderCounter(){
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
           <button class="btn small ${a>0?'primary':''}" style="flex:none" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
+      ${lost.length?`<div class="note red" style="margin-bottom:10px"><b>No longer on hold for this customer:</b>${lost.map(x=>{const s=stockById(x.id),free=avail(x.id)>0&&!x.serials.some(z=>serialTaken(x.id,z));return `<div style="margin-top:4px">${esc(s.item)} ${esc(x.serials.join(', '))}${x.qty>1?' ×'+x.qty:''} · ${free?'still available':goneTag(s,x.serials[0]||'')}</div>`}).join('')}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" id="ctAgain">Hold again</button><button class="btn small" id="ctForget">Remove from bill</button></div></div>`:''}
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
@@ -2459,18 +2499,22 @@ function renderCounter(){
   const keep=(sel,key,tf)=>{const el=$(sel);if(el)el.addEventListener('input',e=>{c[key]=tf?tf(e.target.value):e.target.value})};
   const loadQ=()=>{let v=$('#cQ').value.trim();
     if(/[a-z]/i.test(v)){const r=cFind(v);if(r.length===1)v=r[0].phone;else{toast(r.length?'Pick the customer from the list below':'No customer found. Key in the queue no. or phone');return}}
-    c.sp='';c.spSet=false;c.err='';
+    // Another customer typed while this bill has items: give them their own tab, so this bill is not overwritten
+    const tabFor=same=>{const t=same||!cartHolds().length?c:ctOpenNew();t.sp='';t.spSet=false;t.err='';return t};
     // A phone number typed here finds today's QR registration and uses its queue number
     const digits=cleanPhone(v);
     if(digits.length>=9){const r=regByPhone(digits);
       if(r){v=String(r.no)}
       else{const cu=S.customers[digits];toast(cu?`${cu.name} didn't register a queue number today. Key in a queue no.; their details will fill in from the phone.`:'No registration today for that phone. Key in a queue no.');
-        if(cu){c.phone=digits;c.name=cu.name;c.email=cu.email||'';c.address=cu.address||'';c.area=cu.area||''}render();return}}
-    if(v!==c.queue){c.extraDisc=0;c.approvals=[];c.freeDel=null;c.lowDel=null;c.delivCharge=''}
-    c.queue=v;
-    const reg=c.queue&&regByNo(c.queue);
-    if(reg){c.phone=reg.phone;c.name=reg.name;c.email=reg.email;c.address=reg.address;c.area=reg.area}
-    render();if(c.queue)toast(reg?`Queue ${c.queue}: ${reg.name} (details filled in)`:'Queue '+c.queue+': not registered. Key in details below.');};
+        if(cu){const t=tabFor(cleanPhone(c.phone)===digits);t.phone=digits;t.name=cu.name;t.email=cu.email||'';t.address=cu.address||'';t.area=cu.area||''}render();return}}
+    const open=v&&ui.ctTabs.find(t=>t!==c&&t.queue===v);
+    if(open){if(ctBlank(c))ctDrop(c);ui.ctAct=ui.ctTabs.indexOf(open);render();toast('Queue '+v+' is already open in this tab');return}
+    const t=tabFor(v===c.queue);
+    if(v!==t.queue){t.extraDisc=0;t.approvals=[];t.freeDel=null;t.lowDel=null;t.delivCharge=''}
+    t.queue=v;
+    const reg=t.queue&&regByNo(t.queue);
+    if(reg){t.phone=reg.phone;t.name=reg.name;t.email=reg.email;t.address=reg.address;t.area=reg.area}
+    render();if(t.queue)toast(reg?`Queue ${t.queue}: ${reg.name} (details filled in)`:'Queue '+t.queue+': not registered. Key in details below.');};
   const cPeople=()=>{const m=new Map(),add=x=>{if(!x)return;const k=cleanPhone(x.phone);if(!k||m.has(k))return;m.set(k,{name:x.name||'',phone:k,area:x.area||''})};
     Object.values(S.customers).forEach(add);S.queue.forEach(add);S.quotes.forEach(q=>add(q.cust));S.sales.forEach(s=>add(s.cust));return [...m.values()]};
   const cFind=txt=>{const tx=txt.trim().toLowerCase(),qd=cleanPhone(tx),isNum=/^[\d\s+\-()]+$/.test(tx)&&qd;
@@ -2515,7 +2559,10 @@ function renderCounter(){
     const m=counterRows(t);if(!m.length){toast('No item matches "'+t+'"');return}
     const ids=new Set(m.map(r=>r.s.id));if(ids.size>1||(m[0].serial&&m.length>1)){toast(m.length+' matches. Tap + Add on the right one');return}
     add(m[0].s.id,m[0].serial,true)});
-  view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);c.delivCharge='';render()});
+  view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);delete c.seen[b.dataset.rm];c.delivCharge='';render()});
+  ctBind();
+  if($('#ctAgain'))$('#ctAgain').onclick=()=>lost.forEach(x=>{for(let i=0;i<(x.serials.length?1:x.qty);i++)add(x.id,x.serials[0]||'')});
+  if($('#ctForget'))$('#ctForget').onclick=()=>{c.seen={};render()};
   if($('#cDisc'))$('#cDisc').onclick=()=>{
     openModal(`<h2>Extra discount</h2><div class="field"><label for="dAmt">Discount amount (RM)</label><input id="dAmt" type="number" min="0" step="1"></div><div class="actions"><button class="btn" id="dNo">Cancel</button><button class="btn primary" id="dGo">Next: approval</button></div>`,
     r=>{r.querySelector('#dNo').onclick=closeModal;r.querySelector('#dGo').onclick=()=>{const v=+r.querySelector('#dAmt').value;if(!(v>0)||v>=sub){r.querySelector('#dAmt').focus();return}
@@ -2542,7 +2589,7 @@ function renderCounter(){
   $('#cFill').onclick=()=>{const others=sum(c.payments.slice(0,-1).map(p=>p.amt));c.payments[c.payments.length-1].amt=Math.max(0,+(total-others).toFixed(2));render()};
   $('#cPhoto').onchange=e=>{c.photo=e.target.checked};
   $('#cTerms').onchange=e=>{c.terms=e.target.checked};
-  $('#cClear').onclick=()=>confirmBox('Clear the form?','Items stay on hold for queue '+esc(c.queue||'—')+' until they expire or are removed.','Clear',()=>{ui.counter=freshUI().counter;render()});
+  $('#cClear').onclick=()=>confirmBox('Clear the form?','Items stay on hold for queue '+esc(c.queue||'—')+' until they expire or are removed.','Clear',()=>{ui.counter=ctNew();render()});
   $('#cDone').onclick=()=>completeSale();
   // The error list stays (even when others' changes redraw the page) until this person changes something
 }
@@ -2620,7 +2667,8 @@ async function completeSale(){
     if(r.errs)return fail(r.errs);
     if(!r.rec)return fail([NO_NET]);
     // The receipt is shown only after the database has the sale
-    ui.counter=freshUI().counter; render(); showReceipt(r.rec,true);
+    // Back to an empty form; customers still waiting keep their own tabs
+    ui.counter=ctNew(); render(); showReceipt(r.rec,true);
   }finally{SYNC.busy=false;blocker('')}
 }
 
@@ -5063,7 +5111,7 @@ setInterval(async()=>{
 // Catch up after the phone was locked or the signal dropped
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
 window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
-window.addEventListener('beforeunload',e=>{if((SYNC.ready&&snapOf(S)!==SYNC.last)||ui.qtTabs.some(qtDirty)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if((SYNC.ready&&snapOf(S)!==SYNC.last)||ui.qtTabs.some(qtDirty)||(ui.ctTabs.length>1&&ui.ctTabs.some(c=>!ctBlank(c)))){e.preventDefault();e.returnValue=''}});
 function pwBox(id,auto){return `<div class="joy-login-pw"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>`}
 function wireEye(el){
   const eye=el.querySelector('.joy-login-eye');
@@ -5157,7 +5205,7 @@ daySel.onchange=e=>{S.day=+e.target.value;render()};
 document.addEventListener('input',()=>{if(ui.counter)ui.counter.err=''},true);
 S.day=todayIdx();daySel.value=S.day;
 let seenDate=klDate();
-setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
+setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();ui.ctTabs=[ctNew()];ui.ctAct=0;S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
 // Trial reset: clears everything keyed in during the trial, keeps the stock and price lists. Gone after 16 Dec 5pm.
 const TRIAL_END=Date.parse('2026-12-16T17:00:00+08:00');
 const RESET_KEEP=['stock','stockIsMock','stockLog','warehouse','priceList','priceUploaded'];
