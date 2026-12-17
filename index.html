@@ -2287,6 +2287,8 @@ function tickTimers(){
 }
 
 /* ================= COUNTER ================= */
+// Delivery area list without prices, for 3b (the charge is on the showroom invoice)
+const areaOptions=cur=>`<option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===cur?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}`;
 // Counter item list: one row per unit. A serial typed as 1, 001 or #001 puts that exact unit on top.
 function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUnitRows();if(!q)return rows;
   const num=/^#?\d+$/.test(q)?String(+q.replace('#','')):'';
@@ -2389,6 +2391,8 @@ function renderCounter(){
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
         <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
         <span class="hint">Usually they pay here first and shop inside after. Leave it blank and link the invoice later from <b>Dashboard → Receipts</b>.</span></div>`:''}
+      ${c.mode==='combine'?`<div class="field"><label for="cAddr">Delivery address *</label><textarea id="cAddr">${esc(c.address||'')}</textarea><span class="hint">Check it with the customer and correct it here if wrong.</span></div>
+        <div class="field"><label for="cArea">Delivery area *</label><select id="cArea">${areaOptions(c.area)}</select></div>`:''}
       ${c.mode==='delivery'?(()=>{const d=sale.deliv, what=c.mode==='combine'?'clearance + showroom order':'clearance total';
         let note='';
         if(!d.zone) note='<div class="note blue">Pick the delivery area to get the zone and charge.</div>';
@@ -2550,7 +2554,8 @@ function saleErrors(){
   if(!holds.length)errs.push('No items in the bill.');
   if(!validMy(c.phone))errs.push(PHONE_MSG);
   if(!c.name.trim())errs.push('Customer name is required.');
-  if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
+  if((c.mode==='delivery'||c.mode==='combine')&&!(c.address||'').trim())errs.push('Delivery needs an address.');
+  if(c.mode==='combine'&&!c.area)errs.push('Pick the delivery area.');
   const pdErr=pickDateError(c.mode,c.pickDate);if(pdErr)errs.push(pdErr);
   if(c.mode==='combine'&&c.combineInv.trim()&&!/^INV[A-Z]{2}\d{4,}$/.test(c.combineInv.trim()))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
   if(c.mode==='delivery'&&!sale.deliv.zone)errs.push('Pick the delivery area (zone).');
@@ -2584,10 +2589,10 @@ async function commitSale(){
     if(fails>=3)return {};   // we can read but not save, and the sale is confirmed not there
     const {c,sale,errs}=saleErrors();if(errs.length)return {errs};
     const n=Math.max(S.seq||1,1);
-    const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
+    const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'||c.mode==='combine'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
     const rec={no:'CLR-'+String(n).padStart(4,'0'),tx,day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
       lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
-      mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:hasPickDate(c.mode)?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
+      mode:c.mode,deliv:c.mode==='combine'?{...sale.deliv,area:c.area}:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:hasPickDate(c.mode)?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
     rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
     // Build the new shared record on a copy, so this screen changes only once the database has accepted it
     const mine=S,next=JSON.parse(snapOf(S));next.day=S.day;next.counter=S.counter;
@@ -2647,7 +2652,7 @@ function opsFiltered(done){
     :(a,b)=>(isOverdue(b.s,b.l)-isOverdue(a.s,a.l))||(dueDate(a.s)||'9').localeCompare(dueDate(b.s)||'9')||a.s.no.localeCompare(b.s.no));
 }
 function opsCollectionCell(r){
-  return `${MODE_NAME[r.s.mode]}${r.s.mode==='transport'&&r.s.transporter?'<br><span class="muted">'+esc(r.s.transporter)+'</span>':''}${r.s.mode==='delivery'&&r.s.deliv?'<br><span class="muted">Zone '+r.s.deliv.zone+' · '+esc(r.s.deliv.area||'')+'</span>':''}`;
+  return `${MODE_NAME[r.s.mode]}${r.s.mode==='transport'&&r.s.transporter?'<br><span class="muted">'+esc(r.s.transporter)+'</span>':''}${r.s.mode==='delivery'&&r.s.deliv?'<br><span class="muted">Zone '+r.s.deliv.zone+' · '+esc(r.s.deliv.area||'')+'</span>':''}${r.s.mode==='combine'&&r.s.deliv&&r.s.deliv.area?'<br><span class="muted">'+esc(r.s.deliv.area)+'</span>':''}`;
 }
 function needsSchedule(s){return (s.mode==='delivery'||s.mode==='combine')&&!(s.deliv&&s.deliv.date)}
 function opsDueCell(r){
@@ -3013,7 +3018,7 @@ function openReceiptActions(s){
     <div class="totals" style="margin-top:8px"><div><span>Total</span><b>${rm(s.total)}</b></div><div><span class="muted">Payments</span><span class="muted" style="text-align:right">${paidTxt}</span></div>
       ${Math.abs(balanceOf(s))>0.009&&!s.void?`<div style="font-weight:800;color:${balanceOf(s)>0?'var(--red)':'var(--blue)'}"><span>${balanceOf(s)>0?'Balance to collect':'Refund due'}</span><span>${rm(Math.abs(balanceOf(s)))}</span></div>`:''}</div>
     ${s.void?'':`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
-      <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${s.mode==='delivery'&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address)}</span>`:''}</div>
+      <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${(s.mode==='delivery'||s.mode==='combine')&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address||'')}</span>`:''}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${Math.abs(balanceOf(s))>0.009?`<button class="btn small primary" id="aBal">${balanceOf(s)>0?'Collect':'Refund'} ${rm(Math.abs(balanceOf(s)))}</button>`:''}<button class="btn small" id="aCol">Change option</button></div></div>`}
     ${s.void?'':`<h3 style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;margin:16px 0 8px">Exceptions · need approval</h3>
     <div class="hint" style="margin:-4px 0 8px">Change price: Sheikh Azrul or Shazwan · Refund / cancel: Kartini, Hamizah, Syima, Sheikh Azrul or Shazwan</div>
@@ -3032,7 +3037,7 @@ function openReceiptActions(s){
 function balanceOf(s){return +(s.total-s.paid).toFixed(2)}
 function editCollection(s,actor,back){
   const st={mode:s.mode,pickDate:s.pickDate||'',transporter:s.transporter||'',addr:s.cust.address||'',
-    area:s.deliv&&s.deliv.area||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
+    area:s.deliv&&s.deliv.area||(s.mode==='combine'&&(S.customers[cleanPhone(s.cust.phone)]||{}).area)||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
   const away=s.lines.filter(l=>!l.now), allNow=!away.length&&s.lines.length>0;
   const net=saleSub(s)-(+s.extraDisc||0), awayNet=saleSub({lines:away})-(+s.extraDisc||0);
   const keepZ2=!!s.z2Keep||keepsZone2Free(s.deliv);
@@ -3060,6 +3065,8 @@ function editCollection(s,actor,back){
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="eX" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
       ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.suggested,!!d.waived,'id="eFree"','id="eFreeX"'):''}
       ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)+(freeZone(d.zone,keepZ2)?'':' · '+NOT_FREE_ZONE(d.zone))}</div>`:''}`:''}
+    ${st.mode==='combine'?`<div class="field"><label for="eA">Delivery address *</label><textarea id="eA">${esc(st.addr)}</textarea></div>
+      <div class="field"><label for="eZ">Delivery area *</label><select id="eZ">${areaOptions(st.area)}</select></div>`:''}
     ${st.mode==='carry'?'<div class="hint">Customer takes the item(s) today.</div>':''}
     </div>
     <div class="field" style="margin-top:10px"><label for="eN">Note (why it changed)</label><input id="eN" type="text" value="${esc(st.note)}" placeholder="optional, e.g. customer called, now needs delivery"></div>
@@ -3086,6 +3093,7 @@ function editCollection(s,actor,back){
       bindDateFields(r,(k,iso)=>{if(k==='ewh')st.pickDate=iso});
       g('#eNo').onclick=back;
       g('#eGo').onclick=()=>{const d=calc(),err=[];
+        if(st.mode==='combine'){if(!st.addr.trim())err.push('Address is required.');if(!st.area)err.push('Pick the delivery area.');}
         const pdErr=pickDateError(st.mode,st.pickDate);if(pdErr)err.push(pdErr);
         if(st.mode==='delivery'){if(!st.addr.trim())err.push('Address is required.');if(!d.zone)err.push('Pick the delivery area.');}
         if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
@@ -3097,10 +3105,11 @@ function editCollection(s,actor,back){
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
         s.combineInv=st.mode==='combine'?st.combineInv:'';
         s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:freeZone(d.zone,keepZ2),free:d.free,waived:d.waived}
-              :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
+              :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,area:st.area,date:oldMode==='combine'&&s.deliv&&s.deliv.date||''}:null;
         s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
-        if(st.mode==='delivery'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
-        s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
+        if(st.mode==='delivery'||st.mode==='combine'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
+        // Correcting a 3b order's address or invoice keeps its delivery date and status
+        if(!(oldMode==='combine'&&st.mode==='combine'))s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
         s.total=saleTotal(s);
         const detail=`${MODE_NAME[oldMode]} → ${MODE_NAME[s.mode]}${s.mode==='delivery'?` (Zone ${d.zone}, ${d.waived?'free, approved by '+d.waived.by:d.free?'free':rm(d.charge)})`:''}`;
         logChange(s,'Collection change',detail,+(s.total-oldTotal).toFixed(2),actor,st.note||'—','');
@@ -3211,7 +3220,7 @@ function changePrice(s){
 
 /* ===== End-of-day: customer chose "combine" but bought nothing inside ===== */
 function chargeDeliveryLater(s){
-  const st={addr:s.cust.address||'',area:'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
+  const st={addr:s.cust.address||'',area:s.deliv&&s.deliv.area||'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
   const away=s.lines.filter(l=>!l.now), net=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
     const autoFree=freeZone(zone)&&!st.express&&net>=FREE_DELIVERY_MIN;
