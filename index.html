@@ -3792,6 +3792,7 @@ function qtDocHTML(q,sel){
 function qtWaTotal(q,sel){const idx=sel==='all'?q.opts.map((o,i)=>i):[sel];return idx.length===1?rm(q.opts[idx[0]].snap.total):idx.map(i=>'Option '+(i+1)+' '+rm(q.opts[i].snap.total)).join(' / ')}
 function qtTemplateText(q,sel){const code=(STAFF.find(p=>p.name===q.by)||{}).code,sp=CONTACTS[code];
   return `Hi ${niceName(q.cust.name)}, thank you for visiting JOY Design Studio.\nYour quotation is attached.\n\nQuotation No.: ${q.no}\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${QT_UNTIL_TXT}\n\nYour sales person is ${q.by||'JOY'}. You can WhatsApp them directly at ${fmtPh(sp?sp.whatsapp:'0'+CS_WA_NUMBER.slice(2))}.\n\nNo payment has been made yet. For help, just reply to this chat.`}
+function b64ToFile(b64,name){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],name,{type:'application/pdf'})}
 async function sendQuoteWa(q,sel,force){
   const file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf';
   const pdf=await makeDocPdf(qtDocHTML(q,sel),file);
@@ -3818,6 +3819,8 @@ function qtPreview(q,sel){
       <div id="waStatus" style="margin-bottom:10px">${waStatusPill(q)}</div>
       <button class="btn primary" id="waSend" style="width:100%" ${q.wa&&q.wa.status==='sending'?'disabled':''}>${q.wa?'Resend WhatsApp':'Send WhatsApp'}</button>
       <div class="hint" style="margin:6px 0 12px">Send WhatsApp goes from the customer-service number through Respond.io, with the PDF attached.</div>
+      <button class="btn primary" id="qpShare" style="width:100%" disabled>Preparing PDF…</button>
+      <div class="hint" style="margin:6px 0 12px">Share PDF: pick WhatsApp, then the customer's chat. Sends from your own number.</div>
       <a class='btn' id='qpChat' href='${qtWaLink(q,sel)}' target='_blank' rel='noopener' style='width:100%;display:block;text-align:center;text-decoration:none;margin-bottom:8px'>Open WhatsApp on this phone</a>
       <button class="btn" id="waQr" style="width:100%">Backup: show QR for customer</button>
       <div id="qrBox" hidden style="text-align:center;margin-top:10px"><div id="qrImg" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
@@ -3834,6 +3837,15 @@ function qtPreview(q,sel){
       try{await sendQuoteWa(q,sel,again);q.wa={status:'sent',at:stamp(),to:q.cust.phone};toast('WhatsApp quotation sent to '+q.cust.phone)}
       catch(e){q.wa=e.already?{status:'sent',at:stamp(),to:q.cust.phone}:{status:'failed',at:stamp(),error:e.message};toast(e.already?'Already sent to that number. Press Resend to send again':'WhatsApp not sent: '+e.message)}
       render();const st=r.querySelector('#waStatus');if(st)st.innerHTML=waStatusPill(q);send.disabled=false;send.textContent=q.wa.status==='sent'?'Resend WhatsApp':'Send WhatsApp'};
+    const sh=r.querySelector('#qpShare');let pdfFile=null;
+    setTimeout(()=>{makeDocPdf(qtDocHTML(q,sel),file).then(b=>{pdfFile=b64ToFile(b,file);sh.disabled=false;sh.textContent='Share PDF (from my WhatsApp)'}).catch(e=>{sh.textContent='PDF not ready: '+e.message})},300);
+    sh.onclick=async()=>{if(!pdfFile)return;
+      const msg=`Hi ${niceName(q.cust.name)}, here is your JOY Design Studio quotation ${q.no}.\nTotal: ${qtWaTotal(q,sel)}\nValid until: ${QT_UNTIL_TXT}.\nNot paid yet. Any questions, just reply here.`;
+      const save=()=>{const u=URL.createObjectURL(pdfFile),a=document.createElement('a');a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+      try{
+        if(navigator.canShare&&navigator.canShare({files:[pdfFile]}))await navigator.share({files:[pdfFile],text:msg,title:file});
+        else{save();toast('PDF downloaded. Attach it in WhatsApp')}
+      }catch(e){if(e&&e.name==='AbortError')return;save();toast('Could not open share. PDF downloaded instead')}};
     r.querySelector('#waQr').onclick=()=>{const box=r.querySelector('#qrBox');box.hidden=!box.hidden;
       if(!box.hidden&&!r.querySelector('#qrImg').innerHTML){
         try{const qq=qrcode(0,'M');qq.addData(qrUrl);qq.make();r.querySelector('#qrImg').innerHTML=qq.createSvgTag({cellSize:4,margin:2})}
