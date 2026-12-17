@@ -1203,6 +1203,10 @@ function delivQuote(lines,zone,express){
 function delivRate(s){if(!s)return null;if(s.drate)return s.drate;const n=String(s.item).toUpperCase();const r=DELIV_RULES.find(x=>x[0].test(n));return r?r[1]:null}
 const JOY_LOGO = document.querySelector('.brand .joylogo').src;
 const STAFF = [{code:'SO',name:'Sofiya'},{code:'DA',name:'Darshini'},{code:'SA',name:'Azrul'},{code:'QA',name:'Qayyum'},{code:'AR',name:'Ariff'},{code:'SH',name:'Shazwan'},{code:'AI',name:'Ain'},{code:'CL',name:'Chris Lee'},{code:'MA',name:'Mira'},{code:'AK',name:'Akhbar'},{code:'MAS',name:'Maznah'}];
+// Dynamod's own salesman code, where it differs from the code used in this app (saved records keep the app code)
+const DM_SALESMAN={QA:'QY'};
+const dmCode=c=>DM_SALESMAN[c]||c||'';
+const dmSalesman=(list,c)=>c?((list||[]).find(x=>String(x.AcSalesmanID).trim().toUpperCase()===dmCode(c))||{}).AcSalesmanID||'':''; // '' = not in Dynamod's list
 let MY_SP=''; // signed-in salesperson's code; pre-fills "Assisted by" on new quotations
 const PHOTO_OF={SO:'sofiya',DA:'dashini',SA:'azrul',QA:'qayyum',AR:'ariff-rijal',SH:'shazwan',AI:'ain',CL:'chris',MA:'mira',AK:'akhbar',MAS:'maznah'};
 const TEAM=[['Kartini','kartini'],['Hamizah','hamizah'],['Hasyimah','hasyima'],['Sofiya','sofiya'],['Khai','khai'],['Nadia','nadia'],['Darshini','dashini'],['Azrul','azrul'],['Qayyum','qayyum'],['Ariff','ariff-rijal'],['Shazwan','shazwan'],['Ain','ain'],['Firdaus','firdaus'],['Azrul Joe','azrul-joe'],['Fadhil','fadhil'],['Amirul','amirul'],['Kumuthan','kumuthan'],['Siva','siva'],['Pavethiraraj','pavethiraraj'],['Faisal','faisal'],['Abdullah','abdullah'],['Kassim','kassim'],['Chris','chris'],['Mira','mira'],['Akhbar','akhbar'],['KM','maznah'],['Arissa','arissa']];
@@ -1714,14 +1718,14 @@ function renderDash(){
       <h2>End-of-day check · combine receipts without a showroom invoice ${un.length?`<span class="pill p-red">${un.length} to settle</span>`:'<span class="pill p-green">All settled</span>'}</h2>
       <p class="muted" style="margin:0 0 8px">These customers chose "Combine with showroom order", so no delivery was charged here. Before closing the day, each one must be <b>linked</b> to their showroom invoice, or, if they didn't buy inside, <b>charged delivery</b>.</p>
       ${un.length?`<div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Customer</th><th>Assisted</th><th>Items</th><th class="num">Clearance total</th><th></th></tr></thead><tbody>
-      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td>
+      ${un.map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${dmCode(s.sp)||'—'}</td>
         <td>${s.lines.map(l=>{const st=stockById(l.id);return esc(st?st.item:l.id)+' ×'+l.qty}).join('<br>')}</td><td class="num">${rm(s.total)}</td>
         <td style="white-space:nowrap"><button class="btn small" data-link="${s.no}">Link invoice</button> <button class="btn small primary" data-chg="${s.no}">Charge delivery</button></td></tr>`).join('')}
       </tbody></table></div>`:''}
     </div>`})()}
   <div class="card" style="margin-top:14px"><h2>Receipts</h2>
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Day / time</th><th>Counter</th><th>Customer</th><th>Assisted</th><th>Collection</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${s.sp||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
+    ${S.sales.slice().reverse().map(s=>`<tr><td class="mono"><b>${s.no}</b></td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}</td><td>${s.counter}</td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td>${dmCode(s.sp)||'—'}</td><td>${modeLabel(s)}</td><td class="num">${rm(s.total)}</td><td>${s.paid<s.total?'<span class="pill p-red">Balance '+rm(s.total-s.paid)+'</span>':'<span class="pill p-green">Paid</span>'}</td><td><button class="linkbtn" data-rcpt="${s.no}">View receipt</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No sales yet</td></tr>'}
     </tbody></table></div></div>`;
   const meSel=view.querySelector('#meSel');if(meSel)meSel.onchange=()=>{const t=TEAM.find(x=>x[1]===meSel.value);myProfile=t[1]===ownProfile.photo?ownProfile:{name:t[0],photo:t[1]};render()};
   view.querySelectorAll('[data-rcpt]').forEach(b=>b.onclick=()=>showReceipt(S.sales.find(s=>s.no===b.dataset.rcpt)));
@@ -2140,7 +2144,7 @@ function dynamodCard(c){
       <span class="muted" style="font-size:12px;font-weight:700">${k}</span><span style="font-size:13.5px;word-break:break-word">${esc(v)||'<span class="muted">—</span>'}</span>
       <button class="btn small" data-cf="${i}" ${v?'':'disabled'}>Copy</button></div>`).join('')}
     </div>
-    ${salesman?`<div class="hint" style="margin-top:8px">Last clearance receipt assisted by ${esc(staffName(salesman))} (${esc(salesman)}).</div>`:''}
+    ${salesman?`<div class="hint" style="margin-top:8px">Last clearance receipt assisted by ${esc(staffName(salesman))} (${esc(dmCode(salesman))}).</div>`:''}
     <div class="actions"><button class="btn" id="dcAll">Copy all (Excel row)</button><button class="btn primary" id="dcClose">Done</button></div>`,
   r=>{r.querySelector('#dcClose').onclick=closeModal;
     const cp=async(t,btn)=>{try{await navigator.clipboard.writeText(t);if(btn){btn.textContent='✓ Copied';setTimeout(()=>btn.textContent='Copy',1200)}toast('Copied')}catch(e){toast('Copy blocked in this viewer')}};
@@ -2212,7 +2216,7 @@ function renderFloor(){
   <div class="phone"><div class="screen">
     <div class="ph-head"><div><b>Hold item</b><div class="muted" style="font-size:12px">Salesperson phone · on the floor</div></div><img class="joylogo" src="${JOY_LOGO}" alt="JOY" width="30" height="30"></div>
     <div class="row">
-      <div class="field"><label for="fSp">I am</label><select id="fSp">${STAFF.map(p=>`<option value="${p.code}" ${p.code===f.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
+      <div class="field"><label for="fSp">I am</label><select id="fSp">${STAFF.map(p=>`<option value="${p.code}" ${p.code===f.sp?'selected':''}>${p.name} (${dmCode(p.code)})</option>`).join('')}</select></div>
       <div class="field" style="max-width:110px"><label for="fQ">Queue no.</label><input id="fQ" type="text" inputmode="numeric" value="${esc(f.queue)}" placeholder="e.g. 12"></div>
     </div>
     <div class="field"><label for="fCode">Article no. on yellow tag</label>
@@ -2336,7 +2340,7 @@ function renderCounter(){
       <div class="row">
         <div class="field" style="min-width:240px;flex:1"><label for="cQ">Queue no., phone or name</label><input id="cQ" type="text" value="${esc(c.queue)}" placeholder="e.g. 17, 012-345 6789 or Tan" autocomplete="off"></div>
         <button class="btn dark" id="cLoad" style="margin-bottom:10px">Start / load</button>
-        <div class="field"><label for="cSp">Assisted by (optional)</label><select id="cSp"><option value="">— none —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
+        <div class="field"><label for="cSp">Assisted by (optional)</label><select id="cSp"><option value="">— none —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${dmCode(p.code)})</option>`).join('')}</select></div>
       </div>
       <div id="cRes"></div>
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
@@ -2949,7 +2953,7 @@ function fulfilPill(s){
   return `<span class="pill p-blue">${esc(st.label)}${date}</span>${part}`;
 }
 function receiptRowsHTML(rows){
-  return rows.map(s=>`<tr><td class="mono"><b>${s.no}</b>${ddHTML(s)}</td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}<br><span class="muted">${s.counter} · ${s.sp}</span></td>
+  return rows.map(s=>`<tr><td class="mono"><b>${s.no}</b>${ddHTML(s)}</td><td>${esc(DAYS[s.day].l.split(' · ')[1])} ${s.time}<br><span class="muted">${s.counter} · ${dmCode(s.sp)}</span></td>
       <td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td>
       <td style="font-size:12px">${s.lines.map(l=>{const st=stockById(l.id);return `<span class="mono">${esc(l.id)}</span> ${esc(st?st.item:'')} ×${l.qty}`}).join('<br>')||'<span class="muted">—</span>'}</td>
       <td>${modeLabel(s)}</td><td style="font-size:12px">${fulfilPill(s)}</td><td class="num">${rm(s.total)}</td><td>${receiptStatus(s)}${s.void?'':'<div style="margin-top:4px">'+waStatusPill(s)+'</div>'}</td>
@@ -3609,7 +3613,7 @@ function renderQuote(){
         <button class='btn dark' id='qLoad'>Start / load</button>
       </div>
       <div class='qc-top'>
-        <div class='field'><label for='qBy'>Assisted by *</label><select id='qBy'><option value=''>— select —</option>${STAFF.map(p=>`<option value='${p.code}' ${p.code===d.by?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
+        <div class='field'><label for='qBy'>Assisted by *</label><select id='qBy'><option value=''>— select —</option>${STAFF.map(p=>`<option value='${p.code}' ${p.code===d.by?'selected':''}>${p.name} (${dmCode(p.code)})</option>`).join('')}</select></div>
       </div>
       <div id='qRes'></div>
       <div class='hint qc-hint'>Old customer: pick from the list. <b>New:</b> type phone, press <b>Start / load</b>, then key in the name.</div>
@@ -4073,17 +4077,18 @@ async function dmPush(q){
   openModal(`<h2>Push ${esc(q.no)} to Dynamod</h2><p class="muted">Loading choices…</p>`,()=>{});
   let L;try{L=await dmCall({action:'lists'})}catch(e){closeModal();toast('Dynamod not reachable: '+e.message);return}
   if(L.error){closeModal();toast(L.error);return}
-  const code=(STAFF.find(p=>p.name===q.by)||{}).code||'',sm=L.salesmen||[],defSm=(sm.find(s=>s.AcSalesmanID===code)||sm[0]||{}).AcSalesmanID||'';
+  const code=(STAFF.find(p=>p.name===q.by)||{}).code||'',sm=L.salesmen||[],defSm=dmSalesman(sm,code); // never fall back to another person
   openModal(`<h2>Push ${esc(q.no)} to Dynamod</h2>
     <p class="muted" style="margin:0 0 10px">Creates the quotation for <b>${esc(q.cust.name)}</b> in Dynamod (the customer is created first if new). The cashier then converts it to an invoice there.</p>
     <div class="row"><div class="field"><label for="dmT">Term</label><select id="dmT">${(L.terms||[]).map(t=>`<option ${t.AcTermID===L.defaultTerm?'selected':''}>${esc(t.AcTermID)}</option>`).join('')}</select></div>
-    <div class="field"><label for="dmS">Salesman</label><select id="dmS">${sm.map(s=>`<option value="${esc(s.AcSalesmanID)}" ${s.AcSalesmanID===defSm?'selected':''}>${esc(s.AcSalesmanName||s.AcSalesmanID)} (${esc(s.AcSalesmanID)})</option>`).join('')}</select></div></div>
+    <div class="field"><label for="dmS">Salesman</label><select id="dmS">${defSm?'':'<option value="" selected>— choose salesman —</option>'}${sm.map(s=>`<option value="${esc(s.AcSalesmanID)}" ${s.AcSalesmanID===defSm?'selected':''}>${esc(s.AcSalesmanName||s.AcSalesmanID)} (${esc(s.AcSalesmanID)})</option>`).join('')}</select></div></div>
     <div class="row"><div class="field"><label for="dmL">Location</label><select id="dmL">${DM_LOCATIONS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('')}</select></div>
     <div class="field"><label for="dmR">Remark (optional)</label><input id="dmR" type="text" maxlength="100" value="${esc(q.remark||'')}"></div></div>
+    ${defSm?'':`<div class="note red" style="margin-bottom:8px"><b>${esc(q.by||'No salesperson')}${code?' ('+esc(dmCode(code))+')':''}</b> was not found in Dynamod's salesman list. Choose the correct salesman before pushing.</div>`}
     <div id="dmErr" class="note red" hidden></div>
     <div class="actions"><button class="btn" id="dmNo">Cancel</button><button class="btn primary" id="dmGo">Push quotation</button></div>`,
   r=>{r.querySelector('#dmNo').onclick=closeModal;
-    r.querySelector('#dmGo').onclick=async()=>{const b=r.querySelector('#dmGo');b.disabled=true;b.textContent='Pushing…';
+    r.querySelector('#dmGo').onclick=async()=>{const b=r.querySelector('#dmGo');if(!r.querySelector('#dmS').value){r.querySelector('#dmS').focus();return toast('Choose the salesman first')}b.disabled=true;b.textContent='Pushing…';
       const c=q.cust;
       try{const res=await dmCall({action:'push',sale_ref:q.no+'-'+q.created.toString(36),customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:r.querySelector('#dmS').value,term_id:r.querySelector('#dmT').value,location_id:r.querySelector('#dmL').value,remark:(q.remark=r.querySelector('#dmR').value.trim()),items:dmItems(q)});
         if(res.ok){const now=S.quotes.find(x=>x.no===q.no)||q;now.dm={status:'pushed',no:res.quotation_no};
@@ -4694,11 +4699,11 @@ function exportRows(unsentOnly){
   const custSeen=new Set();
   const cust=[];
   sales.forEach(s=>{if(custSeen.has(s.cust.phone))return;custSeen.add(s.cust.phone);
-    cust.push([(s.dm&&s.dm.cust)||cdCustId(s.cust),s.cust.name,s.cust.phone,s.cust.email,s.cust.address,DYNAMOD.priceCode,DYNAMOD.group,DYNAMOD.udGroup,DYNAMOD.currency,s.sp||'N/A',s.cust.name,DYNAMOD.term,'Y']);});
+    cust.push([(s.dm&&s.dm.cust)||cdCustId(s.cust),s.cust.name,s.cust.phone,s.cust.email,s.cust.address,DYNAMOD.priceCode,DYNAMOD.group,DYNAMOD.udGroup,DYNAMOD.currency,dmCode(s.sp)||'N/A',s.cust.name,DYNAMOD.term,'Y']);});
   const inv=[];
   sales.forEach(s=>{
     const dd=DAYS[s.day].d.split('-').reverse().join('/');
-    cdLines(s).forEach(x=>inv.push(['',dd,s.cust.name,s.sp||'N/A',DYNAMOD.term,DYNAMOD.location,s.no,'',x.code,x.name,x.qty,x.price,x.disc,+(x.price*x.qty-x.disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,x.delivery?deliveryInfo(s):deliveryInfo(effSale(s,x.line)),cdRef(s),cdSent(s)?s.dm.no:'']));
+    cdLines(s).forEach(x=>inv.push(['',dd,s.cust.name,dmCode(s.sp)||'N/A',DYNAMOD.term,DYNAMOD.location,s.no,'',x.code,x.name,x.qty,x.price,x.disc,+(x.price*x.qty-x.disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,x.delivery?deliveryInfo(s):deliveryInfo(effSale(s,x.line)),cdRef(s),cdSent(s)?s.dm.no:'']));
   });
   const pay=[];
   sales.forEach(s=>s.payments.forEach(p=>pay.push([s.no,DAYS[s.day].d.split('-').reverse().join('/'),s.cust.name,p.method,p.amt,p.ref,s.counter,s.approvals.map(a=>(a.type==='deposit'?'Deposit':a.type==='freedelivery'?'Free delivery':'Discount')+': '+a.by).join('; ')])));
@@ -4754,7 +4759,8 @@ async function cdSend(no){
     if(!await syncNow())return toast(NO_NET);
     s=cdFind(no);if(!s||s.void){render();return toast(no+' was cancelled')}
     if(cdSent(s)){render();return toast(no+' was already sent')}
-    const sm=(L.salesmen||[]).some(x=>x.AcSalesmanID===s.sp)?s.sp:'N/A';
+    const sm=s.sp?dmSalesman(L.salesmen,s.sp):'N/A';
+    if(!sm)return toast(no+' was not sent: '+staffName(s.sp)+' ('+dmCode(s.sp)+') is not in Dynamod\'s salesman list. Add the code there, then send again');
     const c=s.cust,sig=cdSig(s),items=cdLines(s).map(x=>({stock_id:x.code,uom_id:x.delivery?'PCS':cdUom(x.code),qty:x.qty,unit_price:x.price,discount:x.disc,remark:x.color.slice(0,50)}));
     const res=await dmCall({action:'push',kind:'clearance',sale_ref:s.no+'-'+s.tx,receipt_no:s.no,doc_date:DAYS[s.day].d,reference:cdRef(s),
       customer:{name:c.name,mobile:c.phone,email:c.email||'',address1:(c.address||'').slice(0,100)},salesman_id:sm,term_id:'CASH',location_id:'WAR',remark:'',items});
