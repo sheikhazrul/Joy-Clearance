@@ -2949,7 +2949,7 @@ function receiptRowsHTML(rows){
       <td><button class="btn small" data-open="${s.no}">Open</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No receipt matches</td></tr>';
 }
 function listSwitch(cur){
-  qtInit();const dr=qtScope().filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=QT_UNTIL).length,wt=S.quotes.filter(x=>qtStage(x)==='received').length,od=S.quotes.filter(x=>x.sent).length;
+  qtInit();const dr=qtScope().filter(x=>!x.sent),vd=dr.filter(x=>Date.now()<=QT_UNTIL).length,wt=S.quotes.filter(x=>!x.cancel&&qtStage(x)==='received').length,od=S.quotes.filter(x=>!x.cancel&&x.sent).length;
   const b=(id,t,sub)=>`<button type="button" data-ls="${id}" aria-pressed="${cur===id}">${t}<br><span class="muted" style="font-weight:400">${sub}</span></button>`;
   return `<div class="seg" role="group" aria-label="Listing" style="max-width:780px;margin-bottom:12px">${b('receipts','Clearance Receipts · '+allReceipts().length,'clearance sales')}${b('quotes','Quotations · '+qtScope().length,vd+' still open')}${b('orders','Counter Orders · '+od,wt+' waiting in queue')}</div>`;
 }
@@ -3510,7 +3510,7 @@ function qtLeaveCheck(){
 // who may see which quotation: salespeople only their own; Sheikh Azrul and Shazwan see everyone's and can filter by person
 function qtMine(x){const me=(STAFF.find(p=>p.code===MY_SP)||{}).name;return (!!x.owner&&x.owner===MY_SP)||(!!me&&x.by===me)}
 function qtScopeOk(x){if(!canPickProfile)return qtMine(x);const b=ui.ql&&ui.ql.by;return !b||(b==='mine'?qtMine(x):x.by===b)}
-function qtScope(){return S.quotes.filter(x=>(!x.sent||qtStage(x)==='received')&&qtScopeOk(x))}
+function qtScope(){return S.quotes.filter(x=>!x.cancel&&(!x.sent||qtStage(x)==='received')&&qtScopeOk(x))}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
 // Same delivery formula as Clearance Check out: per-item rate capped at the zone rate; Zone 3 flat; express flat; free at RM2,500+ (Zone 1 & 2, standard)
 function qtDelivQuote(lines,zone,express){
@@ -3729,6 +3729,7 @@ function renderQuote(){
       requestApproval(`Discount of ${rm(di.given)} is above the allowed ${rm(di.cap)} (list total ${rm(di.listTot)}) for ${d.name.trim()||'this customer'}.`,who=>{needAppr.forEach(o=>{const i=qtDiscInfo(o);o.apprDisc={by:who,amt:i.given,at:stamp()}});doSave(after)});return}
     const now=Date.now(),by=(STAFF.find(p=>p.code===d.by)||{}).name||'';
     const prev=d.savedNo&&S.quotes.find(x=>x.no===d.savedNo);
+    if(prev&&prev.cancel)return toast(prev.no+' is cancelled and cannot be saved. Use Copy to new');
     if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. Sales team must go to the counter to revise it');
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
@@ -3791,7 +3792,7 @@ function qtDocHTML(q,sel){
       +jdSec(4,'Final price','Not paid yet. Pay at the showroom counter.',jdPrice(money2,s.total,[s.save?'You save '+rm(s.save):'',g.earned?'+ FREE gifts below':''].filter(Boolean).join(' · ')))
       +gift
       +jdTerms(['Valid until '+QT_UNTIL_TXT+'.','This is not a receipt. Items are not reserved until payment is made.','Prices and gifts depend on stock.','Show this quotation at the counter when you order.']);
-    return jdPages({title:'Quotation',ref:q.no,flag:exp?'EXPIRED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(code,q.no)});
+    return jdPages({title:'Quotation',ref:q.no,flag:q.cancel?'CANCELLED':exp?'EXPIRED':'',head,rows,count:jdCount(lines),tail,help:jdContacts(code,q.no)});
   }).join('');
   return `<div class="jd-wrap"><div class="jd" id="rcpt">${pages}</div></div>`;
 }
@@ -3802,6 +3803,7 @@ function qtTemplateText(q,sel){const code=(STAFF.find(p=>p.name===q.by)||{}).cod
 function b64ToFile(b64,name){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],name,{type:'application/pdf'})}
 async function sendQuoteWa(q,sel,force){
   const file='JOY_Quotation_'+q.no+(sel==='all'?'':'_Q'+(sel+1))+'.pdf';
+  if(q.cancel)throw new Error(q.no+' is cancelled');
   const pdf=await makeDocPdf(qtDocHTML(q,sel),file);
   const {data,error}=await SB.functions.invoke('send-quotation-whatsapp',{body:{quote_no:q.no,option:sel==='all'?'':String(sel+1),phone:q.cust.phone,name:niceName(q.cust.name),
     total:qtWaTotal(q,sel),valid_until:QT_UNTIL_TXT,sales_code:(STAFF.find(p=>p.name===q.by)||{}).code||'',pdf_base64:pdf,force:!!force}});
@@ -3914,10 +3916,11 @@ function qtSend(q,i){const o=q.opts[i];
     const txt=qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ');
     return requestApproval('PRE-ORDER: '+txt+'. This order needs stock that is not in the warehouse now. Confirm the customer accepts a pre-order.',who=>{q.preorder={opt:i,by:who,at:stamp(),sig:qtOverSig(o)};qtSendGo(q,i)})}
   qtSendGo(q,i)}
-async function qtSendGo(q,i){if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
+async function qtSendGo(q,i){if(q.cancel){toast(q.no+' is cancelled');return}
+  if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
   let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&!x.cancel&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
@@ -3947,6 +3950,7 @@ function qtMatches(orders){
   qtInit();const f=orders?ui.ol:ui.ql,q=f.q.trim().toLowerCase(),digitsOnly=/^[\d\s+\-()]+$/.test(q),qd=cleanPhone(q);
   return S.quotes.filter(x=>{
     const st=qtState(x);
+    if(f.status==='cancelled'){if(!x.cancel)return false}else if(x.cancel)return false;
     if(orders&&!x.sent)return false;
     if(!orders&&x.sent&&qtStage(x)!=='received')return false; // once the counter starts processing, it leaves this list
     if(!orders&&!qtScopeOk(x))return false;
@@ -3968,6 +3972,7 @@ function qtMatches(orders){
 }
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
+  if(q.cancel){toast(q.no+' is cancelled. Use Copy to new if the customer still wants it');return}
   if(q.sent&&qtStage(q)!=='received'){toast(q.no+' is '+qtStage(q)+' at the counter. Sales team must go to the counter to revise it');return}
   qtOpenTab(qtMark({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',notes:q.notes||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no}));
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
@@ -3984,13 +3989,14 @@ function ordRowsHTML(rows,empty){
       <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span></td>
       <td class="num"><b>${rm0(o.snap.total)}</b>${giftMini(x,x.sent.opt)}</td>
       ${qtStatusTd(x)}${qtDelivTd(x)}
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${x.cancel?'':st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}${x.cancel||st==='paid'?'':`<br><button class="linkbtn" data-qx="${x.no}">✕ Cancel quotation</button>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
 }
 /* ===== Dynamod push (calls the Supabase function; Dynamod login never touches this page) ===== */
 const TRIAL_NO_DYNAMOD=false; // 16 Dec: sending is on for everyone; server still adds the ZZTEST- prefix until the prefix secret is removed
 const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push';
 const DM_LOCATIONS=[['HQ','HQ (warehouse)'],['DUBS','DUBS (Bangsar display)'],['DUHQ','DUHQ (Damansara display)']]; // first = default
 function dmCell(x){const d=x.dm||{};
+  if(x.cancel)return x.dmFix?(x.dmFix.done?`<span class="pill p-green">✓ Deleted in Dynamod</span><br>`:`<span class="pill p-red">Delete ${esc(x.dmFix.no)} in Dynamod</span><br><button class="btn small" data-qdone="${x.no}">Done in Dynamod</button><br>`):'';
   if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`+(TRIAL_NO_DYNAMOD?'':`<button class="linkbtn" data-qpay="${x.no}">Check payment (test)</button><br>`);
   if(d.status==='failed')return `<span class="pill p-red">Push failed</span> <button class="linkbtn" data-qp="${x.no}">Retry push</button><div class="muted" style="font-size:11px;max-width:200px">${esc(d.err||'')}</div>`;
   return `<button class="btn small primary" data-qp="${x.no}">Push quotation to Dynamod</button><br>`;
@@ -4019,6 +4025,7 @@ function dmItems(q){
   return items;
 }
 async function dmPush(q){
+  if(q.cancel){toast(q.no+' is cancelled. It cannot be pushed to Dynamod');return}
   if(TRIAL_NO_DYNAMOD){openModal(`<h2>Not sent to Dynamod</h2><p>${esc(q.no)} is saved in the workboard. Dynamod is not connected yet, so nothing is sent to it.</p><div class="actions"><button class="btn primary" id="tOk">OK</button></div>`,r=>{r.querySelector('#tOk').onclick=closeModal});return}
   openModal(`<h2>Push ${esc(q.no)} to Dynamod</h2><p class="muted">Loading choices…</p>`,()=>{});
   let L;try{L=await dmCall({action:'lists'})}catch(e){closeModal();toast('Dynamod not reachable: '+e.message);return}
@@ -4043,6 +4050,8 @@ async function dmPush(q){
       }catch(e){const el=r.querySelector('#dmErr');el.textContent=e.message;el.hidden=false;b.disabled=false;b.textContent='Try again'}};});
 }
 function qtWireRows(root){
+  root.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>qtCancel(S.quotes.find(q=>q.no===b.dataset.qx)));
+  root.querySelectorAll('[data-qdone]').forEach(b=>b.onclick=()=>qtDmDone(S.quotes.find(q=>q.no===b.dataset.qdone)));
   root.querySelectorAll('[data-qpay]').forEach(b=>b.onclick=()=>dmPayCheck(S.quotes.find(q=>q.no===b.dataset.qpay)));
   root.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>dmPush(S.quotes.find(q=>q.no===b.dataset.qp)));
   root.querySelectorAll('[data-qv]').forEach(b=>b.onclick=()=>qtPreview(S.quotes.find(q=>q.no===b.dataset.qv)));
@@ -4055,14 +4064,14 @@ function qtWireRows(root){
   bindDateFields(root,(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, arranged':': delivery date cleared, needed'))});
 }
 function renderOrders(){
-  qtInit();const all=S.quotes.filter(x=>x.sent),rows=qtMatches(true);
+  qtInit();const all=S.quotes.filter(x=>x.sent&&!x.cancel),rows=qtMatches(true),fix=S.quotes.filter(x=>x.cancel&&x.dmFix&&!x.dmFix.done);
   const wait=all.filter(x=>qtStage(x)==='received'),proc=all.filter(x=>qtStage(x)==='processing'),paid=all.filter(x=>qtStage(x)==='paid');
   const openRows=r=>r.filter(x=>qtStage(x)!=='paid'),paidRows=r=>r.filter(x=>qtStage(x)==='paid');
   const OPEN_NONE=ui.ol.status==='paid'?'Paid orders are in the card below':'No order waiting or processing';
   const isDel=x=>x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery',dn=all.filter(x=>isDel(x)&&!x.delivDate),da=all.filter(x=>isDel(x)&&x.delivDate);
   const kpi=(l,v,sub,c,k)=>`<div class="card kpi kpibtn" role="button" tabindex="0" data-kpi="${k}" aria-pressed="${ui.ol.status===k}"><div class="lbl">${l}</div><div class="val"${c?` style="color:${c}"`:''}>${v}</div><div class="sub">${sub}</div></div>`;
   const opt=(v,t)=>`<option value="${v}" ${ui.ol.status===v?'selected':''}>${t}</option>`;
-  view.innerHTML=listSwitch('orders')+`
+  view.innerHTML=listSwitch('orders')+(fix.length?`<div class="note red" id="dmFix" style="margin-bottom:14px"><b>To fix in Dynamod · ${fix.length}</b><div style="margin:2px 0 6px">Cancelled in the workboard. Delete each one in Dynamod, then tap Done.</div>${fix.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-top:1px solid rgba(0,0,0,.12)"><span><b>${esc(x.dmFix.no)}</b> · ${esc(x.no)} · ${esc(x.cust.name)}</span><button class="btn small" data-qdone="${x.no}">Done in Dynamod</button></div>`).join('')}</div>`:'')+`
   <div class="grid g4" style="margin-bottom:14px">
     ${kpi('Waiting in queue',wait.length,wait.length?'next: ticket #'+Math.min(...wait.map(x=>x.ticket||0)):'nobody waiting','var(--amber)','waiting')}
     ${kpi('Processing',proc.length,'being served at the counter','var(--blue)','processing')}
@@ -4072,7 +4081,7 @@ function renderOrders(){
   <div class="card">
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.ol.q)}" placeholder="Customer name, phone, quotation no. (QT-…), item code or name, staff"></div>
-      <div class="field" style="max-width:260px"><label for="oS">Show</label><select id="oS"><option value="">All orders</option>${opt('waiting','Waiting in queue')}${opt('processing','Processing')}${opt('paid','Paid')}${opt('delpending','Delivery date needed')}${opt('delarranged','Delivery arranged')}</select></div>
+      <div class="field" style="max-width:260px"><label for="oS">Show</label><select id="oS"><option value="">All orders</option>${opt('waiting','Waiting in queue')}${opt('processing','Processing')}${opt('paid','Paid')}${opt('delpending','Delivery date needed')}${opt('delarranged','Delivery arranged')}${opt('cancelled','Cancelled')}</select></div>
       <div class="field" style="max-width:220px"><label for="oSort">Sort by</label><select id="oSort"><option value="">Status, then queue no.</option><option value="queue" ${ui.ol.sort==='queue'?'selected':''}>Queue number only</option></select></div>
     </div>
     <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing. Paid orders are in the card below.'} A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
@@ -4088,7 +4097,7 @@ function renderOrders(){
     const press=()=>{const k=c.dataset.kpi;ui.ol.status=ui.ol.status===k?'':k;ui.ol.q='';render();
       view.querySelector(k==='paid'&&ui.ol.status&&paid.length?'#oPaidCard':'#oQ').closest('.card').scrollIntoView({behavior:'smooth',block:'start'})};
     c.onclick=press;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}}});
-  qtWireRows(view.querySelector('#oBody2'));qtWireRows(view.querySelector('#oPaid'));
+  qtWireRows(view.querySelector('#oBody2'));qtWireRows(view.querySelector('#oPaid'));const fx=view.querySelector('#dmFix');if(fx)qtWireRows(fx);
   view.querySelector('#oQ').addEventListener('input',e=>{ui.ol.q=e.target.value;const r=qtMatches(true),done=paidRows(r),b=view.querySelector('#oBody2'),c=view.querySelector('#oPaid');b.innerHTML=ordRowsHTML(openRows(r),OPEN_NONE);c.innerHTML=ordRowsHTML(done);view.querySelector('#oPaidCard').hidden=!done.length;view.querySelector('#oPaidTitle').textContent='Paid · '+done.length;view.querySelector('#oCount').textContent=r.length+' of '+all.length+' orders';qtWireRows(b);qtWireRows(c)});
   view.querySelector('#oS').onchange=e=>{ui.ol.status=e.target.value;render()};
   view.querySelector('#oSort').onchange=e=>{ui.ol.sort=e.target.value;render()};
@@ -4123,7 +4132,36 @@ function qtUndoPaid(q){
     closeModal();render();toast(q.no+' is back to Processing. Paid undone, approved by '+who)};
   });
 }
+// Cancel a quotation that is not paid. Not pushed to Dynamod and not processing: sales team, no PIN. Pushed or processing: PIN from the refund approvers.
+function qtCancel(q){
+  if(!q||q.cancel)return;
+  if(qtStage(q)==='paid'){toast(q.no+' is paid. Use Cancel / refund sale instead');return}
+  const isPushed=x=>!!(x.dm&&x.dm.status==='pushed'),needPin=x=>isPushed(x)||qtStage(x)==='processing';
+  openModal(`<h2>Cancel ${esc(q.no)}</h2><p class="muted" style="margin:0 0 10px"><b>${esc(q.cust.name)}</b> · ${esc(q.cust.phone)}. The quotation stays in the list marked Cancelled.${isPushed(q)?' It is already in Dynamod as <b>'+esc(q.dm.no)+'</b>, so someone must delete it there afterwards.':''}${needPin(q)?' A manager PIN is needed.':''}</p>
+    <div class="field"><label for="cxRm">Why? *</label><textarea id="cxRm" placeholder="e.g. customer changed mind"></textarea></div>
+    <div id="cxErr" class="note red" hidden>Write a short reason.</div>
+    <div class="actions"><button class="btn" id="cxNo">Keep quotation</button><button class="btn danger" id="cxGo">Cancel quotation</button></div>`,
+  r=>{r.querySelector('#cxNo').onclick=closeModal;
+    const doCancel=async(rm0,who)=>{
+      if(!await syncNow())return toast(NO_NET);
+      const cur=S.quotes.find(x=>x.no===q.no);if(!cur){closeModal();return}
+      if(cur.cancel){closeModal();render();return toast(cur.no+' is already cancelled')}
+      if(qtStage(cur)==='paid'){closeModal();render();return toast(cur.no+' is paid now. Use Cancel / refund sale instead')}
+      if(needPin(cur)&&!who){closeModal();render();return toast(cur.no+' moved on at the counter. Press Cancel again')}
+      cur.cancel={at:stamp(),by:(myProfile&&myProfile.name)||'',approvedBy:who||'',reason:rm0,stage:qtStage(cur)||'draft'};
+      if(isPushed(cur))cur.dmFix={no:cur.dm.no,at:stamp()};
+      closeModal();render();toast(cur.no+' cancelled'+(cur.dmFix?'. Delete '+cur.dmFix.no+' in Dynamod':''))};
+    r.querySelector('#cxGo').onclick=()=>{const rm0=r.querySelector('#cxRm').value.trim();if(!rm0){r.querySelector('#cxErr').hidden=false;return}
+      if(needPin(q))requestApproval('Cancel quotation '+q.no+' ('+q.cust.name+')'+(isPushed(q)?', already in Dynamod as '+q.dm.no:'')+'. Reason: '+rm0,who=>doCancel(rm0,who),()=>closeModal(),REFUND_APPROVERS);
+      else doCancel(rm0,'')}});
+}
+// Tick off a cancelled quotation once it has been deleted in Dynamod
+function qtDmDone(q){
+  if(!q||!q.dmFix||q.dmFix.done)return;
+  confirmBox('Deleted in Dynamod?','<p>Confirm that <b>'+esc(q.dmFix.no)+'</b> ('+esc(q.cust.name)+') has been deleted in Dynamod.</p>','Yes, deleted',()=>{q.dmFix.done={at:stamp(),by:(myProfile&&myProfile.name)||''};render();toast(q.dmFix.no+' marked as deleted in Dynamod')});
+}
 function qtStatusTd(x){
+  if(x.cancel)return `<td style="white-space:nowrap"><span class="pill p-red">CANCELLED</span><div class="muted" style="font-size:11px">${esc(x.cancel.by)}${x.cancel.approvedBy?' · approved by '+esc(x.cancel.approvedBy):''}<br>${esc(x.cancel.at)}</div><div class="muted" style="font-size:11px;max-width:200px;white-space:normal">${esc(x.cancel.reason)}</div></td>`;
   if(!x.sent)return '<td><span class="muted">Not at counter</span></td>';
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
@@ -4131,6 +4169,7 @@ function qtStatusTd(x){
   return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
+  if(x.cancel)return '<td><span class="muted">—</span></td>';
   if(!x.sent)return '<td><span class="muted">—</span></td>';
   const o=x.opts[x.sent.opt];
   if(!o||o.mode!=='delivery')return '<td><span class="muted">No delivery (pick-up)</span></td>';
@@ -4141,20 +4180,20 @@ function qtFuStamp(q){q.fuAt=qtFmt(Date.now());q.fuBy=(myProfile&&myProfile.name
 function qtRowsHTML(rows){
   return rows.map(x=>{const st=qtState(x),tots=x.opts.map(o=>o.snap.total),lo=Math.min(...tots),hi=Math.max(...tots),cs=qtStage(x),chosen=x.sent?x.sent.opt:-1;
     const CSL={received:'WAITING IN QUEUE',processing:'PROCESSING',paid:'PAID'};
-    const pill=x.sent?`<span class="pill p-blue">CONFIRMED · ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
+    const pill=x.cancel?'<span class="pill p-red">CANCELLED</span>':x.sent?`<span class="pill p-blue">CONFIRMED · ${CSL[cs]||cs}</span>`:st==='expired'?'<span class="pill p-red">EXPIRED</span>':st==='soon'?'<span class="pill p-amber">EXPIRES TODAY</span>':'<span class="pill p-green">VALID</span>';
     return `<tr class="${x.pri?'qt-pri':''} ${x.fu==='ni'?'qt-ni':''}"><td class="mono"><b>${x.no}</b><div class="muted" style="font-size:11.5px">${qtFmt(x.created)}</div></td>
       <td>${esc(x.cust.name)}<br><span class="muted">${esc(x.cust.phone)}</span>${x.notes?`<div class="qnote" title="Internal note">🔒 ${esc(x.notes)}</div>`:''}</td>
       <td style="font-size:12px">${x.opts.map((o,i)=>`<div${i===chosen?' style="background:#fff8d6;border-radius:8px;padding:2px 6px"':''}><b>Q${i+1}</b>${i===chosen?' <span class="pill p-green">CHOSEN</span>':''} · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span> · <b>${rm0(o.snap.total)}</b>${giftMini(x,i)}</div>`).join('')}</td>
       <td class="num"><b>${x.sent?rm0(x.opts[chosen].snap.total):lo===hi?rm0(lo):rm0(lo)+' – '+rm0(hi)}</b><div class="muted" style="font-size:11.5px">${x.sent?'chosen Q'+(chosen+1)+' of '+x.opts.length:x.opts.length+' option(s)'}</div></td>
       <td>${esc(x.by||'—')}</td>
-      <td>${QT_UNTIL_TXT}<div>${pill}</div></td>
+      <td>${QT_UNTIL_TXT}<div>${pill}</div>${x.cancel?`<div class="muted" style="font-size:11px;max-width:180px">${esc(x.cancel.by)}${x.cancel.approvedBy?' · approved by '+esc(x.cancel.approvedBy):''} · ${esc(x.cancel.at)}<br>${esc(x.cancel.reason)}</div>`:''}</td>
       <td class="qfu"><div class="qfu-row"><button type="button" class="qstar${x.pri?' on':''}" data-qpri="${x.no}" aria-pressed="${!!x.pri}" title="${x.pri?'Remove priority':'Mark as priority'}">★</button><select class="qfuSel" data-qfu="${x.no}" aria-label="Follow-up status"><option value="">Follow-up: not set</option>${Object.entries(FU_LBL).map(([k,l])=>`<option value="${k}"${x.fu===k?' selected':''}>${l}</option>`).join('')}</select></div>${x.fuAt?`<div class="muted" style="font-size:11px;margin-top:3px">${esc(x.fuBy||'')} · ${esc(x.fuAt)}</div>`:''}</td>
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button>${x.sent?'':`<br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button>`}<br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button>${x.sent||x.cancel?'':`<br><button class="linkbtn" data-qe="${x.no}">✎ Edit draft</button>`}<br><button class="linkbtn" data-qc="${x.no}">Copy to new</button>${x.sent?`<br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button>`:''}${x.cancel||qtStage(x)==='paid'?'':`<br><button class="linkbtn" data-qx="${x.no}">✕ Cancel quotation</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">No quotation matches</td></tr>';
 }
 // Sheikh Azrul / Shazwan: quotation value per salesperson (all quotations, including those already at the counter)
 function qtPerfHTML(){
   const val=x=>x.sent&&x.opts[x.sent.opt]?x.opts[x.sent.opt].snap.total:Math.max(...x.opts.map(o=>o.snap.total));
-  const rows=STAFF.map(p=>{const qs=S.quotes.filter(x=>x.by===p.name),conf=qs.filter(x=>x.sent),paid=qs.filter(x=>qtStage(x)==='paid');
+  const rows=STAFF.map(p=>{const qs=S.quotes.filter(x=>!x.cancel&&x.by===p.name),conf=qs.filter(x=>x.sent),paid=qs.filter(x=>qtStage(x)==='paid');
     return {n:p.name,c:qs.length,v:sum(qs.map(val)),cf:conf.length,cv:sum(conf.map(val)),pc:paid.length,pv:sum(paid.map(val))}}).filter(r=>r.c);
   const T=k=>sum(rows.map(r=>r[k])),pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   return `<div class="card" style="margin-bottom:14px"><h2>Sales team quotations</h2>
@@ -4178,7 +4217,7 @@ function renderQuotes(){
     <div class="row" style="margin-bottom:4px">
       <div class="field" style="flex:3"><label for="lQ">Search</label><input id="lQ" type="text" value="${esc(ui.ql.q)}" placeholder="Quotation no. (QT-…), phone, customer name, item code or name, staff"></div>
       ${canPickProfile?`<div class="field" style="max-width:220px"><label for="lBy">Sales person</label><select id="lBy"><option value="">All sales team</option><option value="mine" ${ui.ql.by==='mine'?'selected':''}>My own only</option>${STAFF.map(p=>`<option ${ui.ql.by===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`:''}
-      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option><option value="confirmed" ${ui.ql.status==='confirmed'?'selected':''}>Confirmed (at counter)</option></select></div>
+      <div class="field" style="max-width:240px"><label for="lS">Show</label><select id="lS"><option value="">All quotations</option><option value="valid" ${ui.ql.status==='valid'?'selected':''}>Still valid</option><option value="soon" ${ui.ql.status==='soon'?'selected':''}>Expiring today</option><option value="expired" ${ui.ql.status==='expired'?'selected':''}>Expired</option><option value="confirmed" ${ui.ql.status==='confirmed'?'selected':''}>Confirmed (at counter)</option><option value="cancelled" ${ui.ql.status==='cancelled'?'selected':''}>Cancelled</option></select></div>
       <div class="field" style="max-width:240px"><label for="lF">Follow-up</label><select id="lF">${[['','All'],['pri','★ Priority'],['tofu','To follow up'],['wait','Waiting for customer'],['ni','Not interested'],['none','Not flagged yet'],['hideni','Hide not interested']].map(([v,l])=>`<option value="${v}"${(ui.ql.fu||'')===v?' selected':''}>${l}</option>`).join('')}</select></div>
       <button class="btn primary" id="lNew" style="margin-bottom:10px">+ New quotation</button>
     </div>
@@ -4193,6 +4232,7 @@ function renderQuotes(){
       qtStageChange(q,to)});
     bindDateFields(view.querySelector('#lBody'),(key,iso)=>{const q=S.quotes.find(x=>'qd:'+x.no===key);if(!q)return;q.delivDate=iso;render();toast(q.no+(iso?': delivery date '+isoToDmy(iso)+' set, Complete':': delivery date cleared, Pending'))});
     view.querySelectorAll('#lBody [data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
+    view.querySelectorAll('#lBody [data-qx]').forEach(b=>b.onclick=()=>qtCancel(S.quotes.find(q=>q.no===b.dataset.qx)));
     view.querySelectorAll('#lBody [data-qpri]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qpri);if(!q)return;q.pri=!q.pri;qtFuStamp(q);render();toast(q.no+(q.pri?' marked as priority':' priority removed'))});
     view.querySelectorAll('#lBody [data-qfu]').forEach(b=>b.onchange=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qfu);if(!q)return;q.fu=b.value||undefined;qtFuStamp(q);render();toast(q.no+': '+(q.fu?FU_LBL[q.fu]:'follow-up status cleared'))});
     view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
@@ -4426,7 +4466,7 @@ function renderGiftRedeem(){
   const rows=all.filter(q=>{if(f.status==='pre'&&!isOpen(q))return false;if(f.status==='done'&&isOpen(q))return false;if(GIFT_STATUS.includes(f.status)&&!q.redeem.items.some(it=>it.pre&&it.status===f.status))return false;if(!qs)return true;
     const hay=[q.no,q.cust.name,q.by,...q.redeem.items.map(it=>it.item+' '+it.sup)].join(' ').toLowerCase();return hay.includes(qs)||(isNum&&cleanPhone(q.cust.phone).includes(qd))})
     .sort((a,b)=>(isOpen(b)-isOpen(a))||b.no.localeCompare(a.no));
-  const waiting=S.quotes.filter(x=>x.sent&&qtStage(x)!=='paid'&&!x.redeem&&giftSummary(x,x.sent.opt).flat.length);
+  const waiting=S.quotes.filter(x=>!x.cancel&&x.sent&&qtStage(x)!=='paid'&&!x.redeem&&giftSummary(x,x.sent.opt).flat.length);
   const preUnits=sum(all.flatMap(q=>q.redeem.items.filter(it=>it.pre&&it.status!=='Collected').map(it=>it.qty)));
   const opt=(v,t)=>`<option value="${v}" ${f.status===v?'selected':''}>${t}</option>`;
   const itemRow=(q,it,k)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0"><span><b>${it.qty}×</b> ${esc(it.item)} <span class="muted">(${it.pts*it.qty} pts)</span></span>${it.pre?`${it.status==='Collected'?'':'<span class="pill p-amber">PRE-ORDER</span>'}<select data-gst="${esc(q.no)}|${k}" style="min-height:32px;width:auto;font-size:12.5px;${it.status==='Collected'?'background:#e6f4ea;border-color:#1e7d3a;color:#14532d;font-weight:700':''}">${GIFT_STATUS.map(s=>`<option ${s===it.status?'selected':''}>${s}</option>`).join('')}</select>${it.statusAt?`<span class="muted" style="font-size:11px">${esc(it.statusAt)}</span>`:''}${it.status==='Arrived'?'<span class="pill p-green">Ready to collect</span>':''}`:'<span class="pill p-green">Collected</span>'}</div>`;
