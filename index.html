@@ -957,7 +957,7 @@ function editItemPrice(id){
   openModal(`<h2>Edit prices</h2><div class="muted" style="margin-bottom:10px"><span class="mono"><b>${esc(w.id)}</b></span> · ${esc(w.item)}${w.color?' · '+esc(w.color):''}<br>The code cannot be changed. Dynamod RRP ${rm0(w.rrp)}.</div>
     <div class="field"><label for="epR">Retail price (RM)</label><input id="epR" type="number" min="0" step="0.01" value="${val(x.ret)}" placeholder="${q.rrp}"></div>
     <div class="field"><label for="epD">Discount price (RM)</label><input id="epD" type="number" min="0" step="0.01" value="${val(x.disc)}" placeholder="none"></div>
-    <div class="field"><label for="epS">Set price (RM, from RM2,500)</label><input id="epS" type="number" min="0" step="0.01" value="${val(x.set)}" placeholder="none"></div>
+    <div class="field"><label for="epS">Set price (RM) · dining set, or other items from RM2,500</label><input id="epS" type="number" min="0" step="0.01" value="${val(x.set)}" placeholder="none"></div>
     <div id="epErr" class="note red" hidden></div>
     <div class="hint" style="margin:6px 0 10px">Leave a box empty for no price. Empty retail uses the Dynamod RRP. Applies to Showroom quotation and Stock Search for everyone.</div>
     <div class="actions"><button class="btn" id="epNo">Cancel</button><button class="btn primary" id="epGo">Save</button></div>`,r=>{
@@ -991,7 +991,7 @@ function renderLiveStock(){
     </div>
     <div class="note blue" style="margin-bottom:12px"><b>For showroom quotations only.</b> Warehouse stock is not sold at the clearance counter and does not count in the clearance stock or dashboard target.</div>
     <div class="muted" style="margin-bottom:8px">${w.filter(has).length} articles with stock · <b>LIVE FROM DYNAMOD</b> · available units per location (sales orders already taken out)</div>
-    <div class="tscroll"><table class="wstk"><thead><tr><th>Article no.</th><th>Brand</th><th>Item</th><th>Colour<br><span class="muted" style="font-size:10px">Supplier<br>article</span></th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
+    <div class="tscroll"><table class="wstk"><thead><tr><th>Article no.</th><th>Brand</th><th>Item</th><th>Colour<br><span class="muted" style="font-size:10px">Supplier<br>article</span></th><th class="num">Retail</th><th class="num">Discount</th><th class="num">Set price<br><span class="muted" style="font-size:10px">dining set /<br>from RM2,500</span></th><th class="num">Total <br><span class="muted" style="font-size:10px">HQ+DUHQ+DUBS</span></th>${MS_LOCS.map(l=>`<th class="num">${l[1]} <br><span class="muted" style="font-size:10px">${l[2]}</span></th>`).join('')}${canPickProfile?'<th></th>':''}</tr></thead><tbody>
     ${rows.map(s=>`<tr><td class="mono wk-id" data-label="Article"><b>${esc(s.id)}</b></td><td class="wk-brand" data-label="Brand">${s.brand?`<span class="wk-brandtxt">${esc(s.brand)}</span>`:''}</td><td class="wk-item" data-label="Item">${esc(s.item)}${!isCat(s)&&!APPR.prices[s.id]?' <span class="pill p-amber" title="No website price yet: using the Dynamod RRP. Azrul or Shazwan can set the discount and set price with Edit.">RRP only</span>':''}</td><td class="wk-col" data-label="Colour">${esc(s.color)}${s.sku?`<span class="wk-sku">${esc(s.sku)}</span>`:''}</td>${(()=>{if(isCat(s))return '<td class="muted wk-cat" colspan="3" style="font-size:12px">Catalog item · sales key in name, SKU and prices on the quotation</td>';const q=qtWebPrice(s);return `<td class="num wk-rrp" data-label="Retail">${q.rrp>q.price?`<span class="strike muted">${rm0(q.rrp)}</span>`:rm0(q.rrp)}</td><td class="num wk-disc" data-label="Disc"><b>${rm0(q.price)}</b></td><td class="num wk-set" data-label="Set price">${q.set?`<b style="color:var(--green)">${rm0(q.set)}</b>`:'<span class="muted">–</span>'}</td>`})()}<td class="num wk-tot" data-label="Total">${cell(s.qty)}</td>${MS_LOCS.map(l=>`<td class="num wk-loc" data-label="${l[0]==='PRE-ORDER'?'Pre-order':l[0]}">${cell(s.by[l[0]]||0)}</td>`).join('')}${canPickProfile?`<td class="wk-edit"><button class="btn small" data-edit="${esc(s.id)}">Edit</button></td>`:''}</tr>`).join('')||'<tr><td colspan="13" class="empty">No match.</td></tr>'}
     </tbody></table></div>
   </div>`;
@@ -1100,26 +1100,49 @@ function qtCatModal(o,code,i,j,pre){const l=j>=0?o.lines[j]:null,v=f=>{const s=l
   <div class='field'><label for='ccS'>SKU (supplier article no.)</label><input id='ccS' maxlength='60' value='${v('csku')}'></div>
   <div class='field'><label for='ccR'>RP (retail price)</label><input id='ccR' type='number' min='0' step='0.01' value='${l?l.rrp:''}'></div>
   <div class='field'><label for='ccD'>DP (discount price)</label><input id='ccD' type='number' min='0' step='0.01' value='${l?(l.setOn&&l.dp?l.dp:l.price):''}'></div>
-  <div class='field'><label for='ccP'>Set price (optional, applies from RM2,500)</label><input id='ccP' type='number' min='0' step='0.01' value='${l&&l.setp?l.setp:''}'></div>
+  <div class='field'><label for='ccP'>Set price (optional)</label><input id='ccP' type='number' min='0' step='0.01' value='${l&&l.setp?l.setp:''}'></div>
+  <div class='field'><label for='ccK'>Part of a dining set?</label><select id='ccK'>${[['','No (set price from RM2,500)'],['table','Dining table'],['chair','Dining chair'],['bench','Dining bench'],['set','Full dining set (1 table + 4 chairs)']].map(([k,t])=>`<option value='${k}' ${k===(l?qtDine(l):qtDineName(pre&&pre.cname))?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class='actions'><button class='btn' id='ccX'>Cancel</button><button class='btn primary' id='ccOk'>${l?'Save':'Add to quotation'}</button></div>`,r=>{
     r.querySelector('#ccX').onclick=closeModal;
-    r.querySelector('#ccOk').onclick=()=>{const nm=r.querySelector('#ccN').value.trim().toUpperCase().replace(/\s+/g,' '),sku=r.querySelector('#ccS').value.trim().toUpperCase(),rp=+r.querySelector('#ccR').value||0,dp=+r.querySelector('#ccD').value||0,sp=+r.querySelector('#ccP').value||0;
+    const kSel=r.querySelector('#ccK');let kTouched=!!l;kSel.onchange=()=>{kTouched=true}; // a new item follows the name typed until sales picks it themselves
+    r.querySelector('#ccN').addEventListener('input',e=>{if(!kTouched)kSel.value=qtDineName(e.target.value)});
+    r.querySelector('#ccOk').onclick=()=>{const dine=kSel.value,nm=r.querySelector('#ccN').value.trim().toUpperCase().replace(/\s+/g,' '),sku=r.querySelector('#ccS').value.trim().toUpperCase(),rp=+r.querySelector('#ccR').value||0,dp=+r.querySelector('#ccD').value||0,sp=+r.querySelector('#ccP').value||0;
       if(!nm){toast('Key in the item name');return}if(!sku){toast('Key in the SKU (supplier article no.)');return}
       if(!(rp>0)||!(dp>0)){toast('Key in RP and DP');return}if(dp>rp){toast('DP cannot be higher than RP');return}if(sp&&sp>=dp){toast('Set price must be lower than DP');return}
       const item='CATALOG ITEM - '+nm+' - '+sku;
-      if(l){Object.assign(l,{item,cname:nm,csku:sku,rrp:rp,price:dp,lp:dp,dp:dp,setp:sp,setOn:false})}
-      else o.lines.push({code,item,color:'',qty:1,rrp:rp,price:dp,lp:dp,dp:dp,setp:sp,cat:1,cname:nm,csku:sku});
+      if(l){Object.assign(l,{item,cname:nm,csku:sku,rrp:rp,price:dp,lp:dp,dp:dp,setp:sp,setOn:false,dine})}
+      else o.lines.push({code,item,color:'',qty:1,rrp:rp,price:dp,lp:dp,dp:dp,setp:sp,cat:1,cname:nm,csku:sku,dine});
       closeModal();o.delivCharge='';render();toast((l?'Updated: ':'Added to Quotation '+(i+1)+': ')+item)}})}
-// Set price: lines that have one switch to it once the quotation (at discount prices) reaches RM2,500, and switch back if it drops below.
+// Set price (17 Dec 2026). Dining items: as soon as the quotation holds one dining set, 1 table + 4 chairs or 1 table + 2 chairs + 1 bench (any models), at any total.
+// Every other item: once the quotation (at discount prices) reaches RM2,500. Lines switch back to the discount price when their rule is no longer met.
 const QT_SET_MIN=2500;
+// Dining tables and chairs whose Dynamod name does not say DINING. Outdoor sets (Stelic tables; Arma, Lana, Lucy, Kulden chairs) count too. Lounge and counter items are left out on purpose.
+const DINE_TABLES=/^(FUJI 1\.35M ROUND TABLE|STELIC .*TABLE)/, DINE_CHAIRS=/^(PEDRO CHAIR|ANCIENT ARM ?CHAIR|FYNDE CHAIR|THELMA CHAIR|MISSIE (ARM ?)?CHAIR|COLLEEN ARM ?CHAIR|CHANEL ARM ?CHAIR|(ARMA|LANA|LUCY|KULDEN) (OUTDOOR )?CHAIR)/;
+function qtDineName(v){const n=String(v||'').toUpperCase().replace(/\s+/g,' ').trim();
+  if(/\bDINING SET\b/.test(n))return 'set';
+  if(/\bBENCH\b/.test(n))return 'bench';
+  if(/\bDINING\b/.test(n)&&/CHAIR\b/.test(n)||DINE_CHAIRS.test(n))return 'chair';
+  if(/\bDINING\b/.test(n)&&/\bTABLE\b/.test(n)||DINE_TABLES.test(n))return 'table';
+  return ''}
+function qtDine(l){return l.cat?(l.dine!=null?l.dine:qtDineName(l.cname)):qtDineName(l.item)}
+function qtDineCount(o){const c={table:0,chair:0,bench:0};
+  o.lines.forEach(l=>{const k=qtDine(l),n=+l.qty||0;if(k==='set'){c.table+=n;c.chair+=4*n}else if(k)c[k]+=n});
+  c.ok=c.table>=1&&(c.chair>=4||(c.chair>=2&&c.bench>=1));return c}
 function qtSetTotal(o){return sum(o.lines.map(l=>(+l.qty||0)*(l.setOn&&l.dp?l.dp:(+l.price||0))))}
-function qtSetSync(o){const t=qtSetTotal(o),on=t>=QT_SET_MIN;
-  o.lines.forEach(l=>{if(!l.setp)return;
+function qtSetSync(o){const big=qtSetTotal(o)>=QT_SET_MIN,dineOk=qtDineCount(o).ok;
+  o.lines.forEach(l=>{if(!l.setp)return;const on=qtDine(l)?dineOk:big;
     if(on&&!l.setOn&&Math.abs((+l.price||0)-(l.dp||l.lp||0))<0.005){l.dp=l.dp||+l.price;l.setOn=true;l.price=l.setp;l.lp=l.setp}
     else if(!on&&l.setOn){if(Math.abs((+l.price||0)-l.setp)<0.005){l.price=l.dp;l.lp=l.dp}l.setOn=false}})}
-function qtSetNote(o){if(!o.lines.some(l=>l.setp))return '';const t=qtSetTotal(o);
-  return t>=QT_SET_MIN?`<div class='note green' style='margin:8px 0'>Set price applied: the quotation is ${rm(t)} (RM2,500 or more).</div>`
-    :`<div class='note' style='margin:8px 0'>Set price available on marked items once the quotation reaches RM2,500. ${rm(QT_SET_MIN-t)} more to unlock.</div>`}
+function qtSetNote(o){const w=o.lines.filter(l=>l.setp),note=(ok,t)=>`<div class='note${ok?' green':''}' style='margin:8px 0'>${t}</div>`;let h='';
+  if(w.some(l=>qtDine(l))){const c=qtDineCount(o),pl=(n,x)=>n+' '+x+(n>1?'s':''),need=[];
+    if(!c.ok){if(c.table<1)need.push('1 dining table');
+      if(c.bench>=1)need.push(...(c.chair<2?[pl(2-c.chair,'chair')]:[]));
+      else if(c.chair<2)need.push(pl(4-c.chair,'chair')+' (or '+pl(2-c.chair,'chair')+' + 1 bench)');
+      else if(c.chair<4)need.push(pl(4-c.chair,'chair')+' (or 1 bench)')}
+    h+=c.ok?note(1,'Dining set price applied: 1 table with 4 chairs, or 2 chairs + bench.'):note(0,'Dining set price: add '+need.join(' and ')+' to unlock.')}
+  if(w.some(l=>!qtDine(l))){const t=qtSetTotal(o);
+    h+=t>=QT_SET_MIN?note(1,`Set price applied to other items: the quotation is ${rm(t)} (RM2,500 or more).`):note(0,`Other items get set price once the quotation reaches RM2,500. ${rm(QT_SET_MIN-t)} more to unlock.`)}
+  return h}
 function whTag(l){if(l.cat)return '';const b=whBal(l.code);if(b===null)return '';
   return +l.qty>b?`<br><span class='pill p-red' style='margin-top:3px'>Only ${Math.max(0,b)} at warehouse · pre-order${pinBrand(l.code)?', Azrul / Shazwan must approve':''}</span>`:''}
 // Balance stock badge for the quotation screen: live count (HQ + DUHQ + DUBS) from Dynamod; "–" when the item is not in the warehouse list.
