@@ -949,7 +949,11 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 /* ================= CONFIG ================= */
 const MOCK_STOCK = [{"id":"JY4203","sup":"BESTBETECK","item":"ALSTON QUEEN BEDFRAME","color":"LIGHT GREY","cond":"NOS","qty":1,"rrp":2199,"cp":649},{"id":"JY4203-10","sup":"BESTBETECK","item":"ALSTON QUEEN BEDFRAME","color":"BEIGE","cond":"NOS","qty":1,"rrp":2199,"cp":649},{"id":"JY3009-9","sup":"CHANGSHUN","item":"FLEN BARSTOOL","color":"BLACK/NATURAL","cond":"QC DEFECT","qty":2,"rrp":850,"cp":329},{"id":"JY2442","sup":"EC EICON","item":"JULIE CHESTERFIELD 3 SEATER","color":"CUSTOM","cond":"NOS","qty":1,"rrp":5299,"cp":1899},{"id":"JY3304-10C","sup":"FIRST FLAMES","item":"HERMANN 3 SEATER","color":"BEIGE PL","cond":"EX-DISPLAY","qty":1,"rrp":3200,"cp":1339},{"id":"JY3309-10A9","sup":"FIRST FLAMES","item":"THEA 3 SEATER","color":"BEIGE WR / BLACK","cond":"EX-DISPLAY","qty":1,"rrp":3600,"cp":1499},{"id":"JY3313-10A","sup":"FIRST FLAMES","item":"KARINA L SHAPE SOFA,LEFT","color":"BEIGE WR","cond":"EX-DISPLAY","qty":1,"rrp":3590,"cp":1509},{"id":"JY3315-10C","sup":"FIRST FLAMES","item":"NILS 3 SEATER","color":"BEIGE WR","cond":"EX-DISPLAY","qty":1,"rrp":3320,"cp":1429},{"id":"JY4806-14","sup":"HK","item":"ALYA 1.7M DINING TABLE","color":"WALNUT","cond":"EX-DISPLAY","qty":1,"rrp":1490,"cp":779},{"id":"JY240001","sup":"HLM","item":"LENORE BENCH CHAIR","color":"NATURAL","cond":"NOS","qty":8,"rrp":309,"cp":99},{"id":"JY240064","sup":"HLM","item":"JOSIE 1.2M DINING TABLE","color":"NATURAL","cond":"EX-DISPLAY","qty":1,"rrp":549,"cp":179},{"id":"JY240065","sup":"HLM","item":"JOSIE DINING CHAIR (PET FRIENDLY)","color":"NATURAL/GREY","cond":"EX-DISPLAY","qty":2,"rrp":379,"cp":129},{"id":"JY24338-10A","sup":"HLM","item":"LENORE DINING CHAIR","color":"BROWN","cond":"NOS","qty":12,"rrp":279,"cp":89},{"id":"JY24360-13","sup":"HLM","item":"CHARMANT 1.4M DINING TABLE,WALNUT","color":"WALNUT","cond":"EX-DISPLAY","qty":2,"rrp":729,"cp":279},{"id":"JY24495-0","sup":"HLM","item":"MANDO 1.8M TV CABINET","color":"WHITE","cond":"EX-DISPLAY","qty":1,"rrp":860,"cp":359},{"id":"JY24630-12","sup":"HLM","item":"NANO COFFEE TABLE","color":"NATURAL","cond":"","qty":2,"rrp":880,"cp":299},{"id":"JY24652-5","sup":"HLM","item":"ORMER DINING CHAIR","color":"NAVY","cond":"","qty":1,"rrp":779,"cp":249},{"id":"JY24898-10","sup":"HLM","item":"NAVON DINING CHAIR","color":"BEIGE","cond":"","qty":3,"rrp":658,"cp":219},{"id":"JY24899-12","sup":"HLM","item":"NAZO DINING CHAIR","color":"NATURAL/LIGHT GREY","cond":"","qty":1,"rrp":465,"cp":199},{"id":"JY24900-9","sup":"HLM","item":"OLSEN DINING CHAIR","color":"BLACK/BEIGE","cond":"","qty":3,"rrp":898,"cp":289},
   {"id":"RM12-MOCK","sup":"(placeholder)","item":"DINING CHAIR · RM12 PROMO","color":"PLACEHOLDER","cond":"NOS","qty":48,"rrp":199,"cp":12,"limit":4}];
-const FREE_DELIVERY_MIN = 2500; // clearance + showroom items delivered together · Zone 1 & 2 only, standard delivery
+const FREE_DELIVERY_MIN = 2500; // clearance + showroom items delivered together · Zone 1 only (since 17 Dec 2026), standard delivery
+// Zone 2 free delivery given before the Zone 1 only rule stays on that saved quotation option or receipt. v = its saved delivery result.
+const keepsZone2Free=v=>!!v&&(!!v.z2Keep||(v.zone===2&&!!v.free&&!v.waived));
+const freeZone=(zone,keep)=>zone===1||(zone===2&&!!keep);
+const NOT_FREE_ZONE=z=>'Zone '+z+' is always charged. Free delivery is for Zone 1 only.';
 const ZONES = {
   1:{rate:149,express:449,stock:'DELIVERY 1',desc:'DELIVERY CHARGES TO ZONE 1',lead:'1-2 weeks'},
   2:{rate:249,express:749,stock:'DELIVERY 2',desc:'DELIVERY CHARGES TO ZONE 2',lead:'3-4 weeks'},
@@ -2301,7 +2305,7 @@ function cartSale(){
   const away=lines.filter(l=>!isNowId(l.id));   // today-only items are not delivered
   const clearanceNet=saleSub({lines:away})-(+c.extraDisc||0);
   const zone=c.area?AREAS.find(a=>a[0]===c.area)[1]:0;
-  const eligible=zone===1||zone===2;
+  const eligible=freeZone(zone);
   const autoFree=!!zone&&eligible&&!c.express&&clearanceNet+showroomAmt>=FREE_DELIVERY_MIN;
   const {suggested,breakdown}=delivQuote(away,zone,c.express);
   const normal=delivNormal(c.delivCharge,suggested,c.lowDel);
@@ -2386,7 +2390,7 @@ function renderCounter(){
         if(!d.zone) note='<div class="note blue">Pick the delivery area to get the zone and charge.</div>';
         else if(d.waived) note='';
         else if(d.free) note=`<div class="note green">Free delivery: Zone ${d.zone}, ${what} is ${rm(d.combinedValue)} (RM2,500 or more).</div>`;
-        else if(!d.eligible) note=`<div class="note">Zone 3 is always charged. Free delivery is for Zone 1 &amp; 2 only.</div>`;
+        else if(!d.eligible) note=`<div class="note">${NOT_FREE_ZONE(d.zone)}</div>`;
         else if(c.express) note=`<div class="note">Express delivery is always charged (no free delivery).</div>`;
         else note=`<div class="note">Charged: ${what} is ${rm(d.combinedValue)}. ${rm(FREE_DELIVERY_MIN-d.combinedValue)} more for free delivery${c.mode==='delivery'?'. If they\'re also buying inside, choose <b>Combine with showroom order</b> to count it':''}.</div>`;
         return `<div class="field"><label for="cAddr">Delivery address *</label><textarea id="cAddr">${esc(c.address)}</textarea></div>
@@ -3027,10 +3031,11 @@ function editCollection(s,actor,back){
     area:s.deliv&&s.deliv.area||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
   const away=s.lines.filter(l=>!l.now), allNow=!away.length&&s.lines.length>0;
   const net=saleSub(s)-(+s.extraDisc||0), awayNet=saleSub({lines:away})-(+s.extraDisc||0);
+  const keepZ2=!!s.z2Keep||keepsZone2Free(s.deliv);
   const calc=()=>{
     if(st.mode!=='delivery')return {zone:0,charge:0,free:false,breakdown:''};
     const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
-    const autoFree=!!zone&&zone!==3&&!st.express&&awayNet>=FREE_DELIVERY_MIN;
+    const autoFree=freeZone(zone,keepZ2)&&!st.express&&awayNet>=FREE_DELIVERY_MIN;
     const q=delivQuote(away,zone,st.express);
     const waived=!!zone&&!autoFree&&freeApproved(st.freeDel,q.suggested), free=autoFree||waived;
     return {zone,free,waived:waived?st.freeDel:null,charge:free?0:q.suggested,breakdown:q.breakdown,suggested:q.suggested};
@@ -3050,7 +3055,7 @@ function editCollection(s,actor,back){
 </div>
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="eX" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
       ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.suggested,!!d.waived,'id="eFree"','id="eFreeX"'):''}
-      ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)}</div>`:''}`:''}
+      ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)+(freeZone(d.zone,keepZ2)?'':' · '+NOT_FREE_ZONE(d.zone))}</div>`:''}`:''}
     ${st.mode==='carry'?'<div class="hint">Customer takes the item(s) today.</div>':''}
     </div>
     <div class="field" style="margin-top:10px"><label for="eN">Note (why it changed)</label><input id="eN" type="text" value="${esc(st.note)}" placeholder="optional, e.g. customer called, now needs delivery"></div>
@@ -3082,11 +3087,12 @@ function editCollection(s,actor,back){
         if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
         if(err.length){g('#eErr').hidden=false;g('#eErr').innerHTML=err.join('<br>');return}
         const oldMode=s.mode, oldTotal=s.total;
+        if(keepZ2)s.z2Keep=true;
         s.mode=st.mode;
         s.pickDate=hasPickDate(st.mode)?st.pickDate:'';
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
         s.combineInv=st.mode==='combine'?st.combineInv:'';
-        s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived}
+        s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:freeZone(d.zone,keepZ2),free:d.free,waived:d.waived}
               :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
         s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
         if(st.mode==='delivery'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
@@ -3204,7 +3210,7 @@ function chargeDeliveryLater(s){
   const st={addr:s.cust.address||'',area:'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
   const away=s.lines.filter(l=>!l.now), net=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
-    const autoFree=!!zone&&(zone===1||zone===2)&&!st.express&&net>=FREE_DELIVERY_MIN;
+    const autoFree=freeZone(zone)&&!st.express&&net>=FREE_DELIVERY_MIN;
     const q=delivQuote(away,zone,st.express);
     const normal=delivNormal(st.charge,q.suggested,st.lowDel), waived=!!zone&&!autoFree&&freeApproved(st.freeDel,normal), free=autoFree||waived;
     return {zone,free,normal,waived:waived?st.freeDel:null,...q,charge:free?0:normal}};
@@ -3240,7 +3246,7 @@ function chargeDeliveryLater(s){
         if(d.zone&&!d.free&&!(d.charge>0))err.push('Key in the delivery charge.');
         if(err.length){g('#xErr').hidden=false;g('#xErr').innerHTML=err.join('<br>');return}
         s.mode='delivery';s.combineInv='';
-        s.deliv={date:'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived,convertedFromCombine:true};
+        s.deliv={date:'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:freeZone(d.zone),free:d.free,waived:d.waived,convertedFromCombine:true};
         s.cust.address=st.addr.trim(); upsertCustomer(s.cust,'');
         if(d.waived)(s.approvals=s.approvals||[]).push({type:'freedelivery',...d.waived});
         if(d.charge>0)s.payments.push({method:st.method,amt:d.charge,ref:(st.ref?st.ref+' · ':'')+'delivery added at day close'});
@@ -3515,7 +3521,7 @@ function qtMine(x){const me=(STAFF.find(p=>p.code===MY_SP)||{}).name;return (!!x
 function qtScopeOk(x){if(!canPickProfile)return qtMine(x);const b=ui.ql&&ui.ql.by;return !b||(b==='mine'?qtMine(x):x.by===b)}
 function qtScope(){return S.quotes.filter(x=>!x.cancel&&(!x.sent||qtStage(x)==='received')&&qtScopeOk(x))}
 function qtInit(){S.priceList=S.priceList||MOCK_PRICES.map(x=>({...x}));S.quotes=S.quotes||[];S.qtSeq=S.qtSeq||1;ui.qt=ui.qt||qtNew()}
-// Same delivery formula as Clearance Check out: per-item rate capped at the zone rate; Zone 3 flat; express flat; free at RM2,500+ (Zone 1 & 2, standard)
+// Same delivery formula as Clearance Check out: per-item rate capped at the zone rate; Zone 3 flat; express flat; free at RM2,500+ (Zone 1, standard)
 function qtDelivQuote(lines,zone,express){
   let suggested=0,breakdown='';
   if(zone&&express)suggested=ZONES[zone].express;
@@ -3532,13 +3538,13 @@ function qtCalc(o,d){
   const sub=sum(o.lines.map(l=>(+l.qty||0)*(+l.price||0))),disc=Math.min(sub,+o.disc||0),net=sub-disc;
   const rrp=sum(o.lines.map(l=>(+l.qty||0)*(+(l.rrp||l.price)||0))),save=Math.max(0,rrp-net);
   const a=d.area?AREAS.find(x=>x[0]===d.area):null,zone=o.mode==='delivery'&&a?a[1]:0;
-  const eligible=zone===1||zone===2,autoFree=!!zone&&eligible&&!o.express&&net>=FREE_DELIVERY_MIN;
+  const z2Keep=keepsZone2Free(o.snap),eligible=freeZone(zone,z2Keep),autoFree=eligible&&!o.express&&net>=FREE_DELIVERY_MIN;
   const {suggested,breakdown}=zone?qtDelivQuote(o.lines,zone,o.express):{suggested:0,breakdown:''};
   // The charge can be raised freely; lowering it needs a PIN from Sheikh Azrul or Shazwan (o.lowDel); free delivery has its own approval button
   const normal=delivNormal(o.delivCharge,suggested,o.lowDel);
   const waived=!!zone&&!autoFree&&freeApproved(o.freeDel,normal),free=autoFree||waived;
   const charge=!zone||free?0:normal;
-  return {sub,disc,net,rrp,save,pct:rrp?Math.round(save/rrp*100):0,zone,eligible,free,waived:waived?{...o.freeDel}:null,normal,lowBy:normal<suggested?o.lowDel.by:'',suggested,breakdown,charge,total:net+charge};
+  return {sub,disc,net,rrp,save,pct:rrp?Math.round(save/rrp*100):0,zone,eligible,...(z2Keep?{z2Keep:true}:{}),free,waived:waived?{...o.freeDel}:null,normal,lowBy:normal<suggested?o.lowDel.by:'',suggested,breakdown,charge,total:net+charge};
 }
 function renderQuote(){
   qtInit();const d=ui.qt,pl=qtList(),n=d.opts.length;
@@ -3576,7 +3582,7 @@ function renderQuote(){
       ${!t.zone?`<div class='note blue'>Pick the delivery area to get the zone and charge.</div>`
         :t.waived?''
         :t.free?`<div class='note green'>Free delivery: Zone ${t.zone}, quotation total is ${rm(t.net)} (RM2,500 or more).</div>`
-        :!t.eligible?`<div class='note'>Zone 3 is always charged. Free delivery is for Zone 1 &amp; 2 only.</div>`
+        :!t.eligible?`<div class='note'>${NOT_FREE_ZONE(t.zone)}</div>`
         :o.express?`<div class='note'>Express delivery is always charged (no free delivery).</div>`
         :`<div class='note'>Charged: total is ${rm(t.net)}. ${rm(FREE_DELIVERY_MIN-t.net)} more for free delivery.</div>`}`
       :o.mode==='warehouse'?`<div class='note green'>Customer collects at the warehouse themselves. <b>No delivery</b>, FOC.</div>`
@@ -4273,7 +4279,7 @@ function renderQuotes(){
     view.querySelectorAll('#lBody [data-qpri]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qpri);if(!q)return;q.pri=!q.pri;qtFuStamp(q);render();toast(q.no+(q.pri?' marked as priority':' priority removed'))});
     view.querySelectorAll('#lBody [data-qfu]').forEach(b=>b.onchange=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qfu);if(!q)return;q.fu=b.value||undefined;qtFuStamp(q);render();toast(q.no+': '+(q.fu?FU_LBL[q.fu]:'follow-up status cleared'))});
     view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
-    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);qtOpenTab({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined}))});ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
+    view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);qtOpenTab({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined,snap:undefined}))});ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
   };
   view.querySelector('#lQ').addEventListener('input',e=>{ui.ql.q=e.target.value;const r=qtMatches();view.querySelector('#lBody').innerHTML=qtRowsHTML(r);view.querySelector('#lCount').textContent=`${r.length} of ${all.length} quotations`;wire()});
   view.querySelector('#lS').onchange=e=>{ui.ql.status=e.target.value;render()};
