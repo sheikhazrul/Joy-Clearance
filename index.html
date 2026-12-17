@@ -2401,6 +2401,7 @@ function renderCounter(){
           <div class="hint" style="margin:-4px 0 10px">${c.express?`Express Zone ${d.zone}: RM${d.suggested} flat.`:d.zone===3?'Zone 3: RM349 flat (per-item rates are for Zone 1 &amp; 2 only).':esc(d.breakdown)}${d.normal>d.suggested?` <b>Changed from RM${d.suggested}.</b>`:''}${d.normal<d.suggested?` <b>Lowered from RM${d.suggested}, approved by ${esc(d.lowBy)}.</b>`:''}</div>`:''}
         ${note}
         ${d.zone&&(!d.free||d.waived)?freeDelHTML(c.freeDel,d.normal,!!d.waived,'id="cFree"','id="cFreeX"'):''}
+        ${!d.zone?'<div style="margin:0 0 10px"><button type="button" class="btn" style="min-height:44px;font-weight:700" disabled>🎁 Free delivery · manager PIN</button><div class="hint" style="margin-top:4px">Pick the delivery area first, then this button works.</div></div>':''}
         <div class="hint" style="margin-top:8px">📅 No delivery date here. Send the customer to the <b>delivery counter</b>: Fadhil slots in the date by area and keys it into <b>Items sold</b>.</div>`;})():''}
       ${c.mode==='carry'?'<div class="hint muted">Customer takes the item(s) today. Address not needed.</div>':''}
       ${c.mode==='transport'?`<div class="row"><div class="field" style="max-width:190px"><label for="cPDate">Pick-up date *</label>${transportDateSelect('cPDate',c.pickDate,allNow?DAYS[S.day].d:'')}</div>
@@ -3472,7 +3473,7 @@ function askFreeDelivery(what,charge,onOk){requestApproval(`Free delivery for ${
 function freeDelHTML(appr,charge,waived,addAttr,removeAttr){
   if(waived)return `<div class="note green">Free delivery approved by <b>${esc(appr.by)}</b> (${rm(charge)} not charged). <button type="button" class="linkbtn" ${removeAttr}>Remove</button></div>`;
   return (appr?`<div class="note">${esc(appr.by)} approved free delivery up to ${rm(appr.amt)}. The charge is now ${rm(charge)}, so ask for approval again.</div>`:'')
-    +`<div style="margin:0 0 10px"><button type="button" class="btn small" ${addAttr}>Free delivery (needs approval)</button></div>`;
+    +`<div style="margin:0 0 10px"><button type="button" class="btn" style="min-height:44px;font-weight:700" ${addAttr}>🎁 Free delivery · manager PIN</button><div class="hint" style="margin-top:4px">PIN from Sheikh Azrul or Shazwan. Delivery charge becomes RM0.</div></div>`;
 }
 const LOW_DELIVERY_MSG=min=>`Delivery charge cannot be lower than ${rm(min)}`;
 // A charge below the normal rate stands only if Sheikh Azrul or Shazwan approved that exact amount by PIN (appr={by,amt,min,at}); otherwise it stays at the normal rate.
