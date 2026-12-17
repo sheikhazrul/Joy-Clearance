@@ -4733,7 +4733,7 @@ function exportRows(unsentOnly){
   const inv=[];
   sales.forEach(s=>{
     const dd=DAYS[s.day].d.split('-').reverse().join('/');
-    cdLines(s).forEach(x=>inv.push(['',dd,s.cust.name,dmCode(s.sp)||'N/A',DYNAMOD.term,DYNAMOD.location,s.no,'',x.code,x.name,x.qty,x.price,x.disc,+(x.price*x.qty-x.disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,x.delivery?deliveryInfo(s):deliveryInfo(effSale(s,x.line)),cdRef(s),cdSent(s)?s.dm.no:'']));
+    cdLines(s).forEach(x=>inv.push(['',dd,s.cust.name,dmCode(s.sp)||'N/A',DYNAMOD.term,DYNAMOD.location,s.no,'',x.code,cdDesc(x),cdDesc(x),x.qty,x.price,x.disc,+(x.price*x.qty-x.disc).toFixed(2),DYNAMOD.account,DYNAMOD.taxCode,DYNAMOD.taxType,x.delivery?deliveryInfo(s):deliveryInfo(effSale(s,x.line)),cdRef(s),cdSent(s)?s.dm.no:'']));
   });
   const pay=[];
   sales.forEach(s=>s.payments.forEach(p=>pay.push([s.no,DAYS[s.day].d.split('-').reverse().join('/'),s.cust.name,p.method,p.amt,p.ref,s.counter,s.approvals.map(a=>(a.type==='deposit'?'Deposit':a.type==='freedelivery'?'Free delivery':'Discount')+': '+a.by).join('; ')])));
@@ -4744,7 +4744,7 @@ function exportRows(unsentOnly){
 const CHG_H=['When','Remark (Receipt)','Customer','Type','What changed','Amount (+ collected / − refunded)','Method','By / approved by','Reason'];
 function deliveryInfo(s){const fr=s.deliv&&s.deliv.zone?` (Zone ${s.deliv.zone}${s.deliv.express?' express':''}${s.deliv.free?', free delivery':''})`:'';return s.mode==='delivery'?`Deliver ${s.deliv.date||'(date TBC)'}: ${s.cust.address}${fr}`:s.mode==='combine'?`Deliver with showroom order ${s.combineInv||'(invoice not linked yet)'} · delivery charged inside`:s.mode==='transport'?`Own transport, pick-up ${s.pickDate}${s.transporter?' · '+s.transporter:''}`:s.mode==='later'?`Self pick-up ${s.pickDate}, keep at Bangsar showroom`:s.mode==='whpick'?`Self pick-up ${s.pickDate} at warehouse`:'Cash & Carry'}
 const CUST_H=['Customer ID','Name','Phone','Email','Address','Price Code','Group','User Define Group','Currency','Salesman','Parent Company','Term','E-Receipt WhatsApp'];
-const INV_H=['Document Number','Document Date','Customer','Salesman','Terms','Location','Remark','Deposit Transaction','Stock ID','Remark 1','Quantity','Unit Price','Discount','Total Price','Account Number','Tax Code','Item Tax Type','Delivery Info','Payment Method','Sent to Dynamod'];
+const INV_H=['Document Number','Document Date','Customer','Salesman','Terms','Location','Remark','Deposit Transaction','Stock ID','Stock Description 1','Remark 1','Quantity','Unit Price','Discount','Total Price','Account Number','Tax Code','Item Tax Type','Delivery Info','Payment Method','Sent to Dynamod'];
 const PAY_H=['Remark (Receipt)','Date','Customer','Payment Method','Amount','Reference','Counter','Approvals'];
 function tableHTML(h,rows,numCols){return `<div class="tscroll"><table class="exp"><thead><tr>${h.map((x,i)=>`<th class="${numCols.includes(i)?'num':''}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${numCols.includes(i)?'num':''} ${i===0&&c===''?'muted':''}">${c===''&&i===0&&h[0]==='Document Number'?'<i>auto</i>':esc(typeof c==='number'?c.toFixed(numCols.includes(i)&&h[i]!=='Quantity'?2:0):c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" class="empty">No sales for this day</td></tr>`}</tbody></table></div>`}
 function tsv(h,rows){return [h,...rows].map(r=>r.map(c=>String(c).replace(/\t|\n/g,' ')).join('\t')).join('\n')}
@@ -4763,6 +4763,8 @@ function cdRef(s){const short=m=>m.startsWith('Credit card')?'Credit card':m,p=s
   if(p.length<2)return p.length?short(p[0].method):'';
   const full=p.map(x=>short(x.method)+' RM'+(+x.amt).toLocaleString('en-MY')).join(' + ');
   return (full.length<=50?full:p.map(x=>short(x.method)).join('+')).slice(0,50)}
+// Item name with the serial no. of the unit sold (TOBA 1.6M SIDEBOARD #260). Send adds the same serial in the dynamod-push function
+const cdDesc=x=>x.name+(x.serial?' '+x.serial:'');
 // One list of lines for both Send and Excel, so the two always match
 function cdLines(s){
   const out=[],sub=saleSub(s);let discLeft=+s.extraDisc||0;
@@ -4770,7 +4772,7 @@ function cdLines(s){
     let extra=0;if(s.extraDisc){extra=i===s.lines.length-1?discLeft:Math.round(lineCP(l)/sub*s.extraDisc*100)/100;discLeft=+(discLeft-extra).toFixed(2)}
     if(!l.qty)return;
     const rrp=l.rrp!=null?l.rrp:st.rrp,net=+(lineCP(l)-extra).toFixed(2),price=rrp*l.qty>=net?rrp:+(net/l.qty).toFixed(2);
-    out.push({code:st.jy||l.id,name:st.item,color:st.color||'',qty:l.qty,price,disc:+(price*l.qty-net).toFixed(2),line:l})});
+    out.push({code:st.jy||l.id,name:st.item,color:st.color||'',qty:l.qty,price,disc:+(price*l.qty-net).toFixed(2),line:l,serial:lineSerial(l,st)})});
   if(s.mode!=='carry'&&s.deliv&&s.deliv.zone){const d=s.deliv,z=ZONES[d.zone];
     const [code,name]=d.free?[DELIV_STOCK.free,'FREE DELIVERY']:d.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[z.stock,z.desc];
     out.push({code,name,color:'delivery',qty:1,price:+d.charge||0,disc:0,delivery:true})}
