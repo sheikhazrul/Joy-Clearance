@@ -1723,7 +1723,7 @@ function isOverdue(s,l){s=effSale(s,l);if(isDone(s,l))return false;const now=klD
 // One number per phone (family) per day. Staff announce numbers in batches of 1–10, 3 minutes per batch.
 const BATCH_SECONDS=180, BATCH_MS=BATCH_SECONDS*1000;   // shopping time per block: 3 min
 const CALL_GAP_MS=6*60000;                              // next block is called 6 min after the previous one (allows 1–2 min for people to come out)
-const QR_OPEN_MIN=9*60, SHOP_OPEN_MIN=10*60;          // QR released 9:00 AM, clearance opens 10:00 AM (each day)
+const QR_OPEN_MIN=8*60+30, SHOP_OPEN_MIN=10*60;          // QR released 8:30 AM, clearance opens 10:00 AM (each day)
 // Clock: live version uses the real Malaysia time. The mockup runs a demo clock you can jump (8:30 / 9:30 / 10:02).
 // The queue runs on the real Malaysia clock (today's opening hours, whatever day is selected for testing)
 function klDate(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'})}
@@ -1784,13 +1784,13 @@ function renderQueue(){
       <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
       <div style="font-weight:800;margin-top:6px">Scan to get your queue number</div>
-      <div class="hint">Opens the registration page (joyclearance.netlify.app/q, same as the printed QR). Registration is open 17–20 Dec from 9:00 AM.</div>
+      <div class="hint">Opens the registration page (joyclearance.netlify.app/q, same as the printed QR). Registration is open 17–20 Dec from 8:30 AM.</div>
     </div>
   </div>
   <div class="grid" style="align-content:start">
     <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px">
       <div><span class="muted" style="font-size:12px;font-weight:700">TIME NOW · ${esc(dayLbl)}</span><div style="font-size:22px;font-weight:800" id="simClock">${fmtClock(simNow())}</div>
-        <div class="muted" style="font-size:12px">QR opens 9:00 AM · Clearance opens 10:00 AM · ${simNow()<atMin(QR_OPEN_MIN)?'<b style="color:var(--red)">Registration closed</b>':simNow()<atMin(SHOP_OPEN_MIN)?'<b style="color:var(--amber-d)">Registration open · tent not open yet</b>':'<b style="color:var(--green)">Open</b>'}</div></div>
+        <div class="muted" style="font-size:12px">QR opens 8:30 AM · Clearance opens 10:00 AM · ${simNow()<atMin(QR_OPEN_MIN)?'<b style="color:var(--red)">Registration closed</b>':simNow()<atMin(SHOP_OPEN_MIN)?'<b style="color:var(--amber-d)">Registration open · tent not open yet</b>':'<b style="color:var(--green)">Open</b>'}</div></div>
       
     </div>
     <div class="grid g4" style="grid-template-columns:repeat(4,1fr)">
@@ -1862,10 +1862,10 @@ function customerScreen(f,dayLbl,batch){
   const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Bangsar Clearance</div><div class="muted" style="font-size:12px">17–20 Dec 2026 · ${esc(dayLbl)}</div></div>`;
   if(f.step!=='done'&&simNow()<atMin(QR_OPEN_MIN)){
     return head+`<div style="background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 14px;text-align:center">
-      <div style="font-size:30px">⏳</div><div style="font-weight:800;font-size:16px;margin-top:4px">QR registration opens at 9:00 AM</div>
-      <div class="muted" style="font-size:12px;margin-top:2px">Queue numbers are given from 9:00 AM, first come first served.</div>
+      <div style="font-size:30px">⏳</div><div style="font-weight:800;font-size:16px;margin-top:4px">QR registration opens at 8:30 AM</div>
+      <div class="muted" style="font-size:12px;margin-top:2px">Queue numbers are given from 8:30 AM, first come first served.</div>
       <div style="font-size:44px;font-weight:800;margin:14px 0 4px;font-variant-numeric:tabular-nums"><span class="cd" data-to="${atMin(QR_OPEN_MIN)}" data-rerender="1" data-end="Opening…"></span></div>
-      <div class="muted" style="font-size:12px">This page will show the form automatically at 9:00 AM. Keep it open.</div>
+      <div class="muted" style="font-size:12px">This page will show the form automatically at 8:30 AM. Keep it open.</div>
       <div class="note" style="margin-top:14px;font-size:12.5px">Clearance tent opens at <b>10:00 AM</b>.</div></div>`;
   }
   if(f.step==='done'){const q=regByNo(f.no);if(!q){f.step='form';return customerScreen(f,dayLbl,batch)}
@@ -1919,7 +1919,7 @@ function bindCustomerScreen(){
       g('#cfName').value=f.name;g('#cfEmail').value=f.email;g('#cfAddr').value=f.address;g('#cfArea').value=f.area;
       g('#cfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
   g('#cfGo').onclick=async()=>{
-    if(simNow()<atMin(QR_OPEN_MIN)){toast('Registration opens at 9:00 AM');render();return}
+    if(simNow()<atMin(QR_OPEN_MIN)){toast('Registration opens at 8:30 AM');render();return}
     const ph=cleanPhone(f.phone),err=[];
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
