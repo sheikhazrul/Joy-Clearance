@@ -197,6 +197,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 /* phone frame */
 .phone{max-width:390px;margin:0 auto;background:#1d1a14;border-radius:36px;padding:12px}
 .phone .screen{background:var(--bg);border-radius:26px;padding:16px 14px 20px;min-height:640px}
+.qrf{background:#fff;border:1px solid #e8e2d2;border-radius:18px;padding:16px}
+.phone .screen.qrs{background:#fff7e3}
+.qrf .field label{font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink)}
+.qrf .opt::placeholder{font-size:12.5px}
+.qrf .adr{display:grid;gap:6px;grid-template-columns:1fr 1fr!important}.qrf .adr.ad1{grid-template-columns:2fr 3fr!important}
+.qrf .adr input{min-width:0;width:100%;padding-left:8px;padding-right:2px}.qrf .adr input::placeholder{font-size:10.5px}
+.qrf .field :is(input,select){border:1px solid #d8d2c2!important;box-shadow:none!important;background-color:#fff}
+.qrf .field :is(input,select):focus{border-color:var(--amber)!important}
+.qrf .check{border:0;box-shadow:none;background:none;padding:4px 0}
+@media(min-width:901px){.qrf{padding:12px}}
+@media(max-width:900px){.phone .screen.qrs{background:none}}
 .phone .ph-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .itemcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .itemcard .nm{font-weight:800;font-size:15px}
@@ -1309,8 +1320,8 @@ function freshUI(){
     counter:{queue:'',sp:'',q:'',phone:'',name:'',email:'',address:'',mode:'carry',delivDate:'',delivCharge:'',combineInv:'',showroomAmt:'',area:'',express:false,freeDel:null,pickDate:'',transporter:'',
       payments:[{method:'DuitNow QR',amt:'',ref:''}],extraDisc:0,approvals:[],photo:false,terms:false,err:'',browse:true,bq:''},
     stockQ:'', stockCond:'', exportDay:'all', rq:'', rStatus:'', opsMode:'', opsStatus:'open', opsQ:'', ql:{q:'',status:''}, ol:{q:'',status:''}, cQ:'', cMode:'', cStatus:'',
-    qf:{step:'form',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
-    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''});
+    qf:{step:'form',phone:'',name:'',email:'',address:'',a1:'',a2:'',a4:'',a5:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
+    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',a1:'',a2:'',a4:'',a5:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''});
 }
 
 /* ================= HELPERS ================= */
@@ -1847,7 +1858,7 @@ function renderQueue(){
   view.innerHTML=`
   <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
-    <div class="phone"><div class="screen" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
+    <div class="phone"><div class="screen qrs" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
       <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
@@ -1925,9 +1936,36 @@ function renderQueue(){
   tickTimers();tickCountdowns();
 }
 
-/* ----- what the customer sees on their phone after scanning ----- */
+/* ----- what the customer sees on their phone after scanning (keep the same as q.html and s.html) ----- */
+// Address in short boxes, joined into one line in f.address, same as the QR pages.
+const ADR_K=['a1','a2','a4','a5'];
+function adrBoxes(k,f){
+  const b=(x,ph,o='')=>`<input id="${k}${x.toUpperCase()}" type="text" value="${esc(f[x]||'')}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" ${o}>`;
+  return `<div class="field"><label for="${k}A1">Delivery address</label>
+      <div class="adr ad1">${b('a1','Unit / house no.')}${b('a2','Jalan / road / taman')}</div>
+      <div class="adr" style="margin-top:6px">${b('a4','Postcode (optional)','class="opt" inputmode="numeric" maxlength="5"')}${b('a5','City (optional)','class="opt"')}</div></div>`;
+}
+// A saved one-line address goes back into the boxes. f.address itself only changes when someone edits a box.
+function adrFill(f){
+  let t=String(f.address||'').replace(/\s*\n\s*/g,', ').trim();f.a1=f.a2=f.a4=f.a5='';f.adrEdited=false;
+  const z=t.match(/^(.*?)[,\s]+(\d{5})(?:[,\s]+([^,\d]+))?$/);if(z){t=z[1];f.a4=z[2];f.a5=(z[3]||'').trim()}
+  const c=t.indexOf(','),h=c>0&&c<=20&&/\d/.test(t.slice(0,c))?[0,t.slice(0,c),t.slice(c+1)]:t.match(/^((?:no\.?\s*)?\S*\d\S*)\s+(.+)$/i);
+  if(h){f.a1=h[1].trim();f.a2=h[2].trim()}else f.a2=t;
+}
+// A returning customer's untouched saved address is accepted even if it does not split neatly.
+const adrOk=f=>!!(f.a1.trim()&&f.a2.trim())||(f.known&&!f.adrEdited&&addrOk(f.address));
+function bindAdr(k,f,g){
+  ADR_K.forEach(x=>g('#'+k+x.toUpperCase()).addEventListener('input',e=>{
+    if(x==='a4')e.target.value=e.target.value.replace(/\D/g,'');
+    f[x]=e.target.value;f.adrEdited=true;
+    const v=ADR_K.map(y=>f[y].trim());f.address=[v[0],v[1],(v[2]+' '+v[3]).trim()].filter(Boolean).join(', ');
+    // Postcode picks the area only when it is clearly Zone 1 and the area is still empty
+    if(x!=='a4'||f.a4.length!==5||f.area)return;const n=+f.a4;
+    const a=n>=50000&&n<=60999?'Kuala Lumpur':n>=62000&&n<=62999?'Putrajaya':(n>=40000&&n<=43999)||(n>=46000&&n<=47999)||(n>=63000&&n<=68199)?'Selangor (except areas below)':'';
+    if(a){f.area=a;g('#'+k+'Area').value=a}}));
+}
 function customerScreen(f,dayLbl,batch){
-  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Bangsar Clearance</div><div class="muted" style="font-size:12px">17–20 Dec 2026 · ${esc(dayLbl)}</div></div>`;
+  const head=`<div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" width="46" height="46" alt="JOY" style="display:inline-block;border-radius:10px"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Bangsar Clearance</div><div class="muted" style="font-size:12px">17–20 Dec 2026 · registration from 8:30 AM · tent opens 10:00 AM</div></div>`;
   if(f.step!=='done'&&simNow()<atMin(QR_OPEN_MIN)){
     return head+`<div style="background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 14px;text-align:center">
       <div style="font-size:30px">⏳</div><div style="font-weight:800;font-size:16px;margin-top:4px">QR registration opens at 8:30 AM</div>
@@ -1947,17 +1985,18 @@ function customerScreen(f,dayLbl,batch){
       <div style="margin-top:12px;font-size:13px">${st==='called'?'<b style="color:var(--blue)">Your number has been called! Please come to the tent entrance.</b>':st==='served'?'<b style="color:var(--green)">Thank you for shopping with us!</b>':waitBox(q,batch,ahead)}</div>
       <div class="hint" style="margin-top:10px">Stay nearby. We'll announce your number at the clearance tent. Your details are saved, so checkout will be faster.</div>
     </div>
-    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="cfReset">↺ Demo: register another family</button></div>`;
+    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="cfReset">Register another person</button></div>`;
   }
   const err=f.err?`<div class="note red" style="margin-bottom:10px;font-size:12.5px">${f.err}</div>`:'';
-  return head+`<div style="font-weight:800;margin-bottom:2px">Get your queue number</div><div class="muted" style="font-size:12px;margin-bottom:10px">One number per family. All fields are required.</div>${err}
-    <div class="field"><label for="cfPhone">Phone no.</label><input id="cfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="cfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
+  return head+`<div class="qrf">${err}
+    <div class="field"><label for="cfPhone">Phone no.</label><input id="cfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="cfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':''}</span></div>
     <div class="field"><label for="cfName">Full name</label><input id="cfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="cfEmail">Email (optional)</label><input id="cfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="cfAddr">Delivery address</label><textarea id="cfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
+    <div class="field"><label for="cfEmail">Email</label><input id="cfEmail" class="opt" type="email" placeholder="Email (optional)" value="${esc(f.email)}" autocomplete="email"></div>
+    ${adrBoxes('cf',f)}
     <div class="field"><label for="cfArea">Area / state</label><select id="cfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
-    <label class="check" style="font-size:12px"><input type="checkbox" id="cfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts, in line with the PDPA.</span></label>
-    <button class="btn primary big" id="cfGo">Get my queue number</button>`;
+    <label class="check" style="font-size:12px"><input type="checkbox" id="cfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts (including by WhatsApp), in line with the PDPA.</span></label>
+    <button class="btn primary big" id="cfGo">Get my queue number</button>
+    <div class="muted" style="text-align:center;font-size:12.5px;margin-top:8px">One number per family.</div></div>`;
 }
 function waitBox(q,batch,ahead){
   const est=estimateCall(q), [a,b]=blockOf(q.no), before=simNow()<atMin(SHOP_OPEN_MIN);
@@ -1978,13 +2017,13 @@ function bindCustomerScreen(){
   if(g('#cfReset'))g('#cfReset').onclick=()=>{ui.qf=freshUI().qf;render()};
   if(!g('#cfGo'))return;
   const keepF=(sel,k,tf)=>g(sel).addEventListener('input',e=>{f[k]=tf?tf(e.target.value):e.target.value});
-  keepF('#cfName','name');keepF('#cfEmail','email');keepF('#cfAddr','address');
+  keepF('#cfName','name');keepF('#cfEmail','email');bindAdr('cf',f,g);
   g('#cfArea').onchange=e=>f.area=e.target.value;
   g('#cfOk').onchange=e=>f.consent=e.target.checked;
   g('#cfPhone').addEventListener('input',e=>{f.phone=e.target.value;const ph=cleanPhone(f.phone);
     const known=S.customers[ph]||S.queue.slice().reverse().find(q=>q.phone===ph);
     if(known&&!f.known){f.known=true;f.name=niceName(known.name);f.email=known.email||f.email;f.address=known.address||f.address;f.area=known.area||f.area;
-      g('#cfName').value=f.name;g('#cfEmail').value=f.email;g('#cfAddr').value=f.address;g('#cfArea').value=f.area;
+      g('#cfName').value=f.name;g('#cfEmail').value=f.email;adrFill(f);ADR_K.forEach(x=>g('#cf'+x.toUpperCase()).value=f[x]);g('#cfArea').value=f.area;
       g('#cfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
   g('#cfGo').onclick=async()=>{
     if(simNow()<atMin(QR_OPEN_MIN)){toast('Registration opens at 8:30 AM');render();return}
@@ -1992,7 +2031,7 @@ function bindCustomerScreen(){
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
-    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
+    if(!adrOk(f))err.push('Please key in your unit / house no. and jalan / road / taman.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
@@ -2094,7 +2133,7 @@ function renderCustomers(){
   view.innerHTML=ddBar()+`
   <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
-    <div class="phone"><div class="screen" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
+    <div class="phone"><div class="screen qrs" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
       <div class="rc-t" style="margin-bottom:6px">QR AT THE SHOWROOM COUNTER</div>
       <div id="srQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
@@ -2152,7 +2191,7 @@ function dynamodCard(c){
     r.querySelector('#dcAll').onclick=()=>cp([c.name,c.phone,c.email||'',c.address||'',c.area||''].join('\t'));});
 }
 function showroomScreen(f){
-  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Design Studio</div><div class="muted" style="font-size:12px">Customer details</div></div>`;
+  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Design Studio</div><div class="muted" style="font-size:12px">Register for your quotation</div></div>`;
   if(f.step==='done'){const c=S.customers[f.phoneSaved]||{};
     return head+`<div style="background:#fff;border:2px solid var(--amber);border-radius:18px;padding:20px 14px;text-align:center">
       <div style="font-size:34px">✅</div>
@@ -2162,17 +2201,18 @@ function showroomScreen(f){
       <div style="font-size:28px;font-weight:800;letter-spacing:.02em">${esc(fmtPhone(c.phone))}</div>
       <div class="muted" style="font-size:12px;margin-top:2px">${esc(c.showroom||'')} showroom</div>
       <div class="hint" style="margin-top:14px">Our staff will find your details with your phone number, so you don't need to fill in anything else at the counter.</div></div>
-    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="sfReset">↺ Demo: another customer</button></div>`;}
+    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="sfReset">Register another person</button></div>`;}
   const err=f.err?`<div class="note red" style="margin-bottom:10px;font-size:12.5px">${f.err}</div>`:'';
-  return head+`<div style="font-weight:800;margin-bottom:2px">Fill in your details</div><div class="muted" style="font-size:12px;margin-bottom:10px">Saves time at the counter and for delivery. All fields are required.</div>${err}
+  return head+`<div class="qrf">${err}
     <div class="field"><label for="sfShow">Which showroom are you at?</label><select id="sfShow"><option value="">— select —</option>${SHOWROOMS.map(s=>`<option ${s===f.showroom?'selected':''}>${s}</option>`).join('')}</select></div>
-    <div class="field"><label for="sfPhone">Phone no.</label><input id="sfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="sfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
+    <div class="field"><label for="sfPhone">Phone no.</label><input id="sfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="sfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':''}</span></div>
     <div class="field"><label for="sfName">Full name</label><input id="sfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="sfEmail">Email (optional)</label><input id="sfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="sfAddr">Delivery address</label><textarea id="sfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
+    <div class="field"><label for="sfEmail">Email</label><input id="sfEmail" class="opt" type="email" placeholder="Email (optional)" value="${esc(f.email)}" autocomplete="email"></div>
+    ${adrBoxes('sf',f)}
     <div class="field"><label for="sfArea">Area / state</label><select id="sfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
-    <label class="check" style="font-size:12px"><input type="checkbox" id="sfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for my purchase, delivery and receipts, in line with the PDPA.</span></label>
-    <button class="btn primary big" id="sfGo">Save my details</button>`;
+    <label class="check" style="font-size:12px"><input type="checkbox" id="sfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for my quotation, invoice, receipt and delivery (including by WhatsApp), in line with the PDPA.</span></label>
+    <button class="btn primary big" id="sfGo">Register</button>
+    <div class="muted" style="text-align:center;font-size:12.5px;margin-top:8px">Your details are kept private.</div></div>`;
 }
 function fmtPhone(p){p=String(p||'');return p.length>=10?p.slice(0,3)+'-'+p.slice(3,p.length-4)+' '+p.slice(-4):p}
 function bindShowroomScreen(){
@@ -2180,13 +2220,13 @@ function bindShowroomScreen(){
   if(g('#sfReset'))g('#sfReset').onclick=()=>{ui.sf=freshUI().sf;render()};
   if(!g('#sfGo'))return;
   const keepF=(sel,k)=>g(sel).addEventListener('input',e=>{f[k]=e.target.value});
-  keepF('#sfName','name');keepF('#sfEmail','email');keepF('#sfAddr','address');
+  keepF('#sfName','name');keepF('#sfEmail','email');bindAdr('sf',f,g);
   g('#sfShow').onchange=e=>f.showroom=e.target.value;
   g('#sfArea').onchange=e=>f.area=e.target.value;
   g('#sfOk').onchange=e=>f.consent=e.target.checked;
   g('#sfPhone').addEventListener('input',e=>{f.phone=e.target.value;const known=S.customers[cleanPhone(f.phone)];
     if(known&&!f.known){f.known=true;f.name=niceName(known.name||'');f.email=known.email||f.email;f.address=known.address||f.address;f.area=known.area||f.area;
-      g('#sfName').value=f.name;g('#sfEmail').value=f.email;g('#sfAddr').value=f.address;g('#sfArea').value=f.area;
+      g('#sfName').value=f.name;g('#sfEmail').value=f.email;adrFill(f);ADR_K.forEach(x=>g('#sf'+x.toUpperCase()).value=f[x]);g('#sfArea').value=f.area;
       g('#sfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
   g('#sfGo').onclick=()=>{
     const ph=cleanPhone(f.phone),err=[];
@@ -2194,7 +2234,7 @@ function bindShowroomScreen(){
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
-    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
+    if(!adrOk(f))err.push('Please key in your unit / house no. and jalan / road / taman.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
