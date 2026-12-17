@@ -749,6 +749,31 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 .evcard small{color:var(--muted);font-weight:500}
 .evcard b{color:var(--ink)}
 .evcard span{color:#7a4a05}
+/* Laptop: a wide table must scroll inside its own card, never push the page off the right edge */
+.grid{grid-template-columns:minmax(0,1fr)}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.grid>*,.modal>*{min-width:0}
+@media (min-width:901px){
+  body{overflow-x:auto}   /* safety net: if anything is still too wide, it can be scrolled to */
+  .modal{overflow-wrap:break-word}
+  /* long tables scroll inside the screen, so the sideways scrollbar and the headings are always in reach */
+  #view .tscroll{max-height:calc(100vh - 110px);overflow:auto}
+  #view .tscroll thead th{position:sticky;top:0;z-index:3;background:#fffdf8}
+  #view .stocktbl thead th:nth-child(-n+2){z-index:4}
+  #view .tscroll::-webkit-scrollbar{width:10px;height:12px}
+  #view .tscroll::-webkit-scrollbar-thumb{background:#cdbf9f;border-radius:99px}
+  #view .tscroll::-webkit-scrollbar-track{background:#f3ebda;border-radius:99px}
+  details.manage>div{justify-content:flex-end;max-width:100%}
+  details.manage .btn{max-width:100%}
+}
+@media (min-width:901px) and (max-width:1439px){
+  .custsplit{grid-template-columns:minmax(0,320px) minmax(0,1fr)!important}
+  .custsplit .g4{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important}
+  .main .wrap,.topbar{padding-left:16px;padding-right:16px}
+  #view .tscroll td .btn.small{white-space:normal;line-height:1.2;padding:4px 10px}
+  #view .tscroll td,#view .tscroll th{padding-left:6px;padding-right:6px}
+}
 @media (min-width:901px){
   .side{width:244px;margin:16px 0 16px 16px;height:calc(100vh - 32px);border-radius:28px}
   .topbar h2{font-size:30px;line-height:1.1;letter-spacing:-.02em}
@@ -1316,6 +1341,16 @@ function counterUnitRows(){const out=[];S.stock.forEach(s=>{const u=unitSerials(
 function soldQty(id){return sum(S.sales.flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
 function heldQty(id,exceptQueue){return sum(S.holds.filter(h=>h.id===id&&h.queue!==exceptQueue).map(h=>h.qty))}
 function avail(id){const s=stockById(id);return s? s.qty-soldQty(s.id)-heldQty(s.id):0}
+// Why nothing is left: waiting in a counter bill (comes back if unpaid) or really sold, with the queue or receipt no.
+function goneTag(s,serial,short){
+  const k=serial?serialKey(serial):'',hit=l=>l.id===s.id&&(!k||(l.serials||[]).some(z=>serialKey(z)===k));
+  const pick=a=>{const m=a.filter(hit);return m.length?m:a.filter(l=>l.id===s.id)};
+  const held=pick(S.holds);
+  if(held.length&&!(k&&S.sales.some(x=>x.lines.some(hit))))return held.map(h=>{const g=regByNo(h.queue);
+    if(short)return `<span class="pill p-amber">ON HOLD</span><div style="font-size:11px;line-height:1.35;font-weight:600" title="${esc(g?g.name:'')}">Queue ${esc(h.queue)}<br><span class="timer" data-exp="${h.expires}"></span></div>`;
+    return `<span style="display:inline-block"><span class="pill p-amber">ON HOLD</span> <span style="font-size:11.5px">Queue ${esc(h.queue)}${g?' · '+esc(g.name):''} · <span class="timer" data-exp="${h.expires}"></span></span></span>`}).join(' ');
+  let no=S.sales.filter(x=>x.lines.some(hit)).map(x=>x.no);if(!no.length)no=S.sales.filter(x=>x.lines.some(l=>l.id===s.id)).map(x=>x.no);
+  return `<span class="pill p-red">SOLD OUT</span>${no.length?` <span style="font-size:11px${short?';display:block;line-height:1.35':''}">${esc(no.slice(0,3).join(', '))}${no.length>3?' +'+(no.length-3):''}</span>`:''}`}
 function staffName(c){const s=STAFF.find(x=>x.code===c);return s?s.name:c}
 // Price is frozen on the receipt at sale time (l.cp / l.rrp), so later stock-list edits never change old receipts
 function unitPrice(l){if(l.price!=null)return l.price;if(l.cp!=null)return l.cp;const s=stockById(l.id);return s?s.cp:0}
@@ -1800,7 +1835,7 @@ function renderQueue(){
   const list=tq.filter(q=>(!ui.qFilter||qStatus(q)===ui.qFilter)&&(!ui.qSearch||(q.no+' '+q.name+' '+q.phone).toLowerCase().includes(ui.qSearch.toLowerCase()))).sort((a,b)=>a.no-b.no);
   const dayLbl=DAYS[S.day].l.split(' · ')[1];
   view.innerHTML=`
-  <div class="grid" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
+  <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
     <div class="phone"><div class="screen" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
@@ -2047,7 +2082,7 @@ function renderCustomers(){
   const all=Object.values(S.customers), rows=custRows();
   const cnt=src=>all.filter(c=>(c.sources||[]).includes(src)).length;
   view.innerHTML=`
-  <div class="grid" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
+  <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
     <div class="phone"><div class="screen" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
@@ -2306,7 +2341,7 @@ function renderCounter(){
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
         <div style="max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px">
         ${counterRows(c.bq).map(({s,serial})=>{const a=serial?(serialTaken(s.id,serial)?0:Math.min(1,avail(s.id))):avail(s.id);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)">
-          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px">${serial?`<b class="mono" style="color:var(--ink,#222)">${esc(serial)}</b> · `:''}<span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?(serial?'available':a+' available'):'<b style="color:var(--red)">sold out / held</b>'}</div></div>
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">${esc(s.item)} ${limitPill(s)}</div><div class="muted" style="font-size:11.5px">${serial?`<b class="mono" style="color:var(--ink,#222)">${esc(serial)}</b> · `:''}<span class="mono">${esc(s.id)}</span> · ${esc(s.color)} · ${a>0?(serial?'available':a+' available'):goneTag(s,serial)}</div></div>
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
           <button class="btn small ${a>0?'primary':''}" style="flex:none" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
@@ -4181,7 +4216,7 @@ function renderStock(){
       <div class="field" style="max-width:200px"><label for="sC">Condition</label><select id="sC"><option value="">All</option>${conds.map(c=>`<option ${c===cf?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     </div>
     <div class="tscroll"><table class="stocktbl"><thead><tr><th></th><th>Serial no.</th><th>Article no. (Stock ID)</th><th>Item</th><th>Colour</th><th>Condition</th><th>Supplier</th><th class="num">Qty</th><th class="num">Sold</th><th class="num">On hold</th><th class="num">Available</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Delivery / item</th><th class="xc">Category</th><th class="xc">SKU</th>${canPickProfile?'<th class="xc">Allocation day (qty)</th><th class="xc num">Cost</th><th class="xc num">Margin</th>':''}</tr></thead><tbody>
-    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.serial||'')}</b></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':'<span class="pill p-red">SOLD OUT</span>'}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td><td class="xc">${esc(s.cat||'')}</td><td class="xc mono">${esc(s.sku||'')}</td>${canPickProfile?`<td class="xc">${esc(s.alloc||'')}</td><td class="xc num">${s.cost!=null?s.cost:''}</td><td class="xc num">${s.margin!=null?Math.round(s.margin*100)+'%':''}</td>`:''}</tr>`}).join('')||'<tr><td colspan="20" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
+    ${rows.map(s=>{const so=soldQty(s.id),h=heldQty(s.id),a=s.qty-so-h;return `<tr><td><button class="btn small primary" data-edit="${esc(s.id)}">✎ Edit</button></td><td class="mono"><b>${esc(s.serial||'')}</b></td><td class="mono"><b>${esc(s.id)}</b>${s.manual?' <span class="pill p-blue" title="Added by hand">manual</span>':''}${soldQty(s.id)?' <span title="Price locked: already sold">🔒</span>':''}</td><td>${esc(s.item)} ${limitPill(s)}</td><td>${esc(s.color)}</td><td>${condPill(s.cond)}</td><td class="muted">${esc(s.sup)}</td><td class="num">${s.qty}</td><td class="num">${so||''}</td><td class="num">${h?'<span class="pill p-amber">'+h+'</span>':''}</td><td class="num">${a>0?'<b>'+a+'</b>':goneTag(s,'',true)}</td><td class="num strike">${rm0(s.rrp)}</td><td class="num"><b>${rm0(s.cp)}</b></td><td class="num">${delivRate(s)?'RM'+delivRate(s):'<span class="pill p-red">not set</span>'}</td><td class="xc">${esc(s.cat||'')}</td><td class="xc mono">${esc(s.sku||'')}</td>${canPickProfile?`<td class="xc">${esc(s.alloc||'')}</td><td class="xc num">${s.cost!=null?s.cost:''}</td><td class="xc num">${s.margin!=null?Math.round(s.margin*100)+'%':''}</td>`:''}</tr>`}).join('')||'<tr><td colspan="20" class="empty">'+(S.stock.length?'No match':'Stock list is empty. Import the final list.')+'</td></tr>'}
     </tbody></table></div>
     <p class="muted" style="font-size:12px;margin:10px 0 0">All Excel columns are imported (supplier, category, SKU, serial no., allocation day, cost, margin). Allocation day, cost and margin show only to Sheikh Azrul and Shazwan. <b>Add / Edit / Delete</b> need Sheikh Azrul's or Shazwan's PIN.</p>
   </div>
@@ -4788,7 +4823,13 @@ function blocker(msg){let el=document.getElementById('blocker');
 function setSyncFlag(t){let f=document.getElementById('syncFlag');
   if(!f){const host=document.querySelector('.topbar .ttl');if(!host)return;f=document.createElement('span');f.id='syncFlag';f.className='mockflag';f.style.background='#ffe0e5';f.style.color='#ad1f39';host.appendChild(f)}
   f.textContent=t;f.style.display=t?'':'none'}
-const _render=render;
+const _draw=render;let drawnView='';
+// Redrawing a page keeps every table where the person had scrolled it
+const _render=function(){
+  const pos=drawnView===ui.view?[...view.querySelectorAll('.tscroll')].map(e=>[e.scrollLeft,e.scrollTop]):[];
+  _draw();drawnView=ui.view;
+  if(pos.some(p=>p[0]||p[1]))view.querySelectorAll('.tscroll').forEach((e,i)=>{if(pos[i]){e.scrollLeft=pos[i][0];e.scrollTop=pos[i][1]}});
+};
 const VIEW_KEY='clearanceView';
 render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}try{syncDayLbl()}catch(e){}scheduleSave()};
 /* ---- Refresh button and pull down to refresh: fetch the latest, stay on this page ---- */
@@ -4802,7 +4843,7 @@ async function refreshNow(){
   refreshing=false;ptrShow('');
   if(!ok){toast('Could not refresh. Check the internet.');return}
   MAIN_STOCK.next=0;LSTK.next=0;msEnsure();
-  showRemote();
+  SYNC.remote=true;typedAt=0;showRemote();   // always redraw, even when nothing new came in
   toast('Up to date');
 }
 document.getElementById('refreshBtn').onclick=refreshNow;
@@ -4852,8 +4893,24 @@ function pullSoon(){
 // Redraw with other people's changes, but never while someone is typing or a window is open
 let pressing=false; // never redraw between finger down and click
 window.addEventListener('pointerdown',()=>pressing=true,true);['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,()=>setTimeout(()=>pressing=false,50),true));
-function showRemote(){if(SYNC.remote&&!pressing&&!busy()){SYNC.remote=false;_render()}}
+// A search box left open must not keep old stock on screen: once typing pauses, redraw and put the cursor back
+const LIVE_SEARCH=['sQ','cCode'];let typedAt=0,composing=false;
+document.addEventListener('input',()=>{typedAt=Date.now()},true);
+document.addEventListener('compositionstart',()=>{composing=true},true);document.addEventListener('compositionend',()=>{composing=false},true);
+function showRemote(){
+  if(!SYNC.remote||pressing)return;
+  const a=document.activeElement,id=a&&LIVE_SEARCH.includes(a.id)&&!document.getElementById('modalRoot').innerHTML&&!composing&&Date.now()-typedAt>2000?a.id:'';
+  if(!id&&busy())return;
+  let pos=null;if(id)pos=[a.selectionStart,a.selectionEnd];
+  SYNC.remote=false;_render();
+  if(id){const el=document.getElementById(id);if(el){el.focus({preventScroll:true});try{el.setSelectionRange(pos[0],pos[1])}catch(e){}}}
+}
 setInterval(showRemote,1500);
+// Safety net: the live signal can drop without warning, so check the tiny version row once a minute
+setInterval(async()=>{
+  if(!SYNC.ready||document.hidden||SYNC.running)return;
+  try{const {data}=await SB.from('clearance_signal').select('version').eq('id',SYNC.id).maybeSingle();if(data&&data.version>SYNC.version)pullRemote()}catch(e){}
+},60000);
 // Catch up after the phone was locked or the signal dropped
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
 window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
@@ -4967,7 +5024,7 @@ document.getElementById('resetBtn').onclick=()=>confirmBox('Reset test data for 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 setInterval(()=>{
   if(expireHolds()){ const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-    if(!document.getElementById('modalRoot').innerHTML && !typing) render(); toast('A hold expired. Item is available again'); }
+    if(!document.getElementById('modalRoot').innerHTML && !typing) render(); else SYNC.remote=true; toast('A hold expired. Item is available again'); }
   tickTimers();
   tickCountdowns();
   const sc=document.getElementById('simClock');if(sc)sc.textContent=fmtClock(simNow());
