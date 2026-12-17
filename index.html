@@ -1885,7 +1885,7 @@ function renderQueue(){
       <div class="tscroll"><table><thead><tr><th class="num">No.</th><th>Customer</th><th>Delivery address</th><th>Registered</th><th>Status</th><th></th></tr></thead><tbody id="qBody">
       ${list.map(q=>{const st=qStatus(q),rc=S.sales.find(s=>s.day===q.day&&String(s.queue)===String(q.no));return `<tr>
         <td class="num" style="font-size:18px;font-weight:800">${q.no}</td>
-        <td><b>${esc(q.name)}</b><br><span class="muted">${esc(q.phone)} · ${esc(q.email)}</span></td>
+        <td><b>${esc(q.name)}</b><br><span class="muted">${esc(q.phone)}${q.email?' · '+esc(q.email):''}</span></td>
         <td style="font-size:12px">${esc(q.address)}<br><span class="muted">${esc(q.area)}</span></td>
         <td class="muted" style="font-size:12px">${esc(q.at)}${q.calledAt?'<br>called '+esc(q.calledAt):''}</td>
         <td>${qPill(st)}${rc?`<div class="mono" style="font-size:11px;margin-top:2px">${rc.no}</div>`:''}</td>
@@ -1949,8 +1949,8 @@ function customerScreen(f,dayLbl,batch){
   return head+`<div style="font-weight:800;margin-bottom:2px">Get your queue number</div><div class="muted" style="font-size:12px;margin-bottom:10px">One number per family. All fields are required.</div>${err}
     <div class="field"><label for="cfPhone">Phone no.</label><input id="cfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="cfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
     <div class="field"><label for="cfName">Full name</label><input id="cfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="cfEmail">Email</label><input id="cfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="cfAddr">Delivery address</label><textarea id="cfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">Full address please: house / unit no., jalan, taman, postcode and city.</span></div>
+    <div class="field"><label for="cfEmail">Email (optional)</label><input id="cfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
+    <div class="field"><label for="cfAddr">Delivery address</label><textarea id="cfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
     <div class="field"><label for="cfArea">Area / state</label><select id="cfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
     <label class="check" style="font-size:12px"><input type="checkbox" id="cfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts, in line with the PDPA.</span></label>
     <button class="btn primary big" id="cfGo">Get my queue number</button>`;
@@ -1987,8 +1987,8 @@ function bindCustomerScreen(){
     const ph=cleanPhone(f.phone),err=[];
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email.');
-    if(!addrOk(f.address))err.push('Please key in the full delivery address: house / unit no., jalan, taman, postcode and city (e.g. 12, Jalan Maarof, Taman Bangsar, 59000 Kuala Lumpur).');
+    if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
+    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
@@ -2034,7 +2034,7 @@ function editCust(ph0,after,orderNo){
     <p class="muted" style="margin:0 0 10px">${addrNote}</p>
     <div class="field"><label for="ecN">Name</label><input id="ecN" type="text" value="${esc(c.name||'')}"></div>
     <div class="field"><label for="ecP">Phone</label><input id="ecP" type="tel" value="${esc(c.phone||key)}"></div>
-    <div class="field"><label for="ecE">Email</label><input id="ecE" type="text" value="${esc(c.email||'')}"></div>
+    <div class="field"><label for="ecE">Email (optional)</label><input id="ecE" type="text" value="${esc(c.email||'')}"></div>
     <div class="field"><label for="ecAd">Delivery address</label><input id="ecAd" type="text" value="${esc(c.address||'')}"></div>
     <div class="field"><label for="ecAr">Area</label><select id="ecAr"><option value="">—</option>${areas.map(a=>`<option ${a===c.area?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
     ${showSr?`<div class="field"><label for="ecS">Showroom</label><select id="ecS"><option value="">—</option>${SHOWROOMS.map(s=>`<option ${s===c.showroom?'selected':''}>${s}</option>`).join('')}</select></div>`:''}
@@ -2164,8 +2164,8 @@ function showroomScreen(f){
     <div class="field"><label for="sfShow">Which showroom are you at?</label><select id="sfShow"><option value="">— select —</option>${SHOWROOMS.map(s=>`<option ${s===f.showroom?'selected':''}>${s}</option>`).join('')}</select></div>
     <div class="field"><label for="sfPhone">Phone no.</label><input id="sfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="sfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
     <div class="field"><label for="sfName">Full name</label><input id="sfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="sfEmail">Email</label><input id="sfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="sfAddr">Delivery address</label><textarea id="sfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">Full address please: house / unit no., jalan, taman, postcode and city.</span></div>
+    <div class="field"><label for="sfEmail">Email (optional)</label><input id="sfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
+    <div class="field"><label for="sfAddr">Delivery address</label><textarea id="sfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
     <div class="field"><label for="sfArea">Area / state</label><select id="sfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
     <label class="check" style="font-size:12px"><input type="checkbox" id="sfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for my purchase, delivery and receipts, in line with the PDPA.</span></label>
     <button class="btn primary big" id="sfGo">Save my details</button>`;
@@ -2189,8 +2189,8 @@ function bindShowroomScreen(){
     if(!f.showroom)err.push('Pick the showroom you are at.');
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email.');
-    if(!addrOk(f.address))err.push('Please key in the full delivery address: house / unit no., jalan, taman, postcode and city (e.g. 12, Jalan Maarof, Taman Bangsar, 59000 Kuala Lumpur).');
+    if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
+    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
@@ -2339,7 +2339,7 @@ function renderCounter(){
         <div class="field"><label for="cSp">Assisted by (optional)</label><select id="cSp"><option value="">— none —</option>${STAFF.map(p=>`<option value="${p.code}" ${p.code===c.sp?'selected':''}>${p.name} (${p.code})</option>`).join('')}</select></div>
       </div>
       <div id="cRes"></div>
-      ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)} · ${esc(reg.email)}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
+      ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)}${reg.email?' · '+esc(reg.email):''}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
       <div class="field"><label for="cCode">Search item to add</label>
         <input id="cCode" type="text" enterkeyhint="done" value="${esc(c.bq||'')}" placeholder="Item, colour, article no. or serial no. (e.g. #001)" autocomplete="off">
         <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no., so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
