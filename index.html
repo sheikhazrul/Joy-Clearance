@@ -2594,7 +2594,7 @@ function opsFiltered(done){
       if(ST==='schedule'&&!needsSchedule(r.s))return false;
     }else if(ST&&lineStatus(r.s,r.l)!==ST)return false;
     if(!q)return true;
-    const hay=[r.s.no,r.s.cust.name,r.l.id,r.st?r.st.item+' '+r.st.color:'',r.s.combineInv].join(' ').toLowerCase();
+    const hay=[r.s.no,r.s.cust.name,r.l.id,r.st?r.st.item+' '+r.st.color:'',lineSerial(r.l,r.st),r.s.combineInv].join(' ').toLowerCase();
     return hay.includes(q)||(digits&&qd&&cleanPhone(r.s.cust.phone).includes(qd));
   }).sort(done
     ?(a,b)=>String(b.l.statusAt||'').localeCompare(String(a.l.statusAt||''))||b.s.no.localeCompare(a.s.no)
@@ -2650,7 +2650,9 @@ function setDeliveryDate(no,val,silent){
 function opsGroups(rows){const m=new Map();rows.forEach(r=>{const k=r.s.no+'|'+r.s.mode;if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return [...m.values()]}
 const opsReceiptCells=r=>`<td class="mono"><b>${r.s.no}</b><br><span class="muted">${esc(DAYS[r.s.day].l.split(' · ')[1])}</span></td>
       <td>${esc(r.s.cust.name)}<br><span class="muted">${esc(r.s.cust.phone)}</span></td>`;
-const opsItemHTML=r=>`<div><b>${r.l.qty} ×</b> <span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span></div>`;
+// Serial of the unit sold. A single-piece item with no serial saved on the receipt shows the one on its stock row.
+const lineSerial=(l,st)=>l.serials&&l.serials.length?l.serials.join(', '):st&&st.qty===1&&st.serial?String(st.serial):'';
+const opsItemHTML=r=>`<div><b>${r.l.qty} ×</b> <span class="mono">${esc(r.l.id)}</span><br>${esc(r.st?r.st.item:'')}<br><span class="muted" style="font-size:12px">${esc(r.st?r.st.color:'')}</span>${lineSerial(r.l,r.st)?`<br><b class="mono" style="font-size:13px">Serial ${esc(lineSerial(r.l,r.st))}</b>`:''}</div>`;
 function opsRowsHTML(rows){
   return opsGroups(rows).map(g=>{const r=g[0],od=g.some(x=>isOverdue(x.s,x.l)),bal=balanceOf(r.s);
     const items=g.map(x=>{const f=FLOW[x.s.mode],cur=lineStatus(x.s,x.l),k=x.s.no+'|'+x.i;
@@ -2706,7 +2708,7 @@ function renderOps(){
   <div class="card" id="opsTodo" style="margin-top:14px;scroll-margin-top:76px">
     <h2>To do${ui.opsMode?` <span class="pill p-amber" style="vertical-align:middle">${MODE_NAME[ui.opsMode]}</span>`:''}${ui.opsStatus&&ui.opsStatus!=='open'?` <span class="pill ${ui.opsStatus==='overdue'?'p-red':'p-amber'}" style="vertical-align:middle">${({schedule:'Delivery to schedule',overdue:'Overdue only',bangsar:'Pick up later (Bangsar)',balance:'Balance to collect'})[ui.opsStatus]||ui.opsStatus}</span>`:''}</h2>
     <div class="row" style="margin-bottom:4px">
-      <div class="field" style="flex:2"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.opsQ)}" placeholder="Receipt no., customer, phone, article no., item name" autocomplete="off"></div>
+      <div class="field" style="flex:2"><label for="oQ">Search</label><input id="oQ" type="text" value="${esc(ui.opsQ)}" placeholder="Receipt no., customer, phone, article no., serial no., item name" autocomplete="off"></div>
       <div class="field" style="max-width:250px"><label for="oM">Collection</label><select id="oM">${modeOpts(ui.opsMode)}</select></div>
       <div class="field" style="max-width:230px"><label for="oS">Status</label><select id="oS">
         ${[['open','All open'],['schedule','Delivery to schedule'],['overdue','Overdue only'],['bangsar','Pick up later (Bangsar)'],['balance','Balance to collect']].map(([v,t])=>`<option value="${v}" ${ui.opsStatus===v?'selected':''}>${t}</option>`).join('')}</select></div>
@@ -2718,7 +2720,7 @@ function renderOps(){
   <div class="card" style="margin-top:14px">
     <h2>Completed <span class="pill p-green">${drows.length}</span></h2>
     <div class="row" style="margin-bottom:4px">
-      <div class="field" style="flex:2"><label for="dQ">Search completed</label><input id="dQ" type="text" value="${esc(ui.cQ)}" placeholder="Receipt no., customer, phone, article no., item name" autocomplete="off"></div>
+      <div class="field" style="flex:2"><label for="dQ">Search completed</label><input id="dQ" type="text" value="${esc(ui.cQ)}" placeholder="Receipt no., customer, phone, article no., serial no., item name" autocomplete="off"></div>
       <div class="field" style="max-width:250px"><label for="dM">Collection</label><select id="dM">${modeOpts(ui.cMode)}</select></div>
       <div class="field" style="max-width:200px"><label for="dS">Status</label><select id="dS">
         ${[['','All completed'],['Collected','Collected'],['Delivered','Delivered']].map(([v,t])=>`<option value="${v}" ${ui.cStatus===v?'selected':''}>${t}</option>`).join('')}</select></div>
@@ -2779,7 +2781,7 @@ function setLineStatus(key,val){
   if(val===last&&lineStatus(s,l)!==last){
     const needPhoto=val==='Collected';
     const others=s.lines.map((x,n)=>n).filter(n=>n!==+i&&effSale(s,s.lines[n]).mode===mode&&!isDone(s,s.lines[n]));
-    openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty} · ${esc(s.cust.name)}</p>
+    openModal(`<h2>Mark as ${esc(val)}?</h2><p class="muted" style="margin:0 0 10px"><b>${esc(no)}</b> · ${esc(l.id)} × ${l.qty}${lineSerial(l,stockById(l.id))?' · Serial '+esc(lineSerial(l,stockById(l.id))):''} · ${esc(s.cust.name)}</p>
       ${needPhoto?`<div style="margin-bottom:10px"><label class="btn" for="cPh" style="display:flex;justify-content:center">📷 Take photo *</label><input id="cPh" type="file" accept="image/*" capture="environment" class="sr">
         <img id="cPrev" alt="Photo preview" hidden style="max-width:100%;max-height:220px;border-radius:12px;margin-top:8px;object-fit:contain"></div>`:''}
       ${others.length?`<label class="check" style="margin-bottom:10px"><input type="checkbox" id="cAll"><span>Also mark the other ${others.length} item(s) on this receipt: ${others.map(n=>esc(s.lines[n].id)+' × '+s.lines[n].qty).join(', ')}</span></label>`:''}
@@ -4697,14 +4699,17 @@ function merge3(base,mine,theirs,field){
   if(Array.isArray(mine)&&Array.isArray(theirs)){
     const ba=Array.isArray(base)?base:[],key=MERGE_KEY[field];
     if(key){
-      const map=a=>new Map(a.map(x=>[key(x),x])),bm=map(ba),mm=map(mine),tm=map(theirs),out=[];
-      theirs.forEach(x=>{const k=key(x);
+      // Receipt lines can repeat an article (4 x RM12 chair): tell them apart by serial, then by position,
+      // otherwise every line becomes a copy of the last one when two people save at the same time
+      const keys=a=>{if(field!=='lines')return a.map(key);const n={};return a.map(x=>{const k=key(x)+'|'+(x.serials||[]).join();n[k]=(n[k]||0)+1;return k+'|'+n[k]})};
+      const map=a=>{const ks=keys(a);return new Map(a.map((x,i)=>[ks[i],x]))},tk=keys(theirs),mk=keys(mine),bm=map(ba),mm=map(mine),tm=map(theirs),out=[];
+      theirs.forEach((x,i)=>{const k=tk[i];
         if(!mm.has(k)){if(!bm.has(k))out.push(x);return}
         const mx=mm.get(k),bx=bm.get(k);
         // The counter has moved this order on: its items stay as the counter has them
         if(field==='quotes'&&bx&&x.stage!==bx.stage&&canon(mx.opts)!==canon(bx.opts)){mx.opts=x.opts;SYNC.warn=mx.no+' is already at the counter. Your change to its items was not applied.'}
         out.push(merge3(bx,mx,x))});
-      mine.forEach(x=>{const k=key(x);if(!tm.has(k)&&!bm.has(k))out.push(x)});
+      mine.forEach((x,i)=>{const k=mk[i];if(!tm.has(k)&&!bm.has(k))out.push(x)});
       return out}
     if(MERGE_LIST.includes(field)){
       const count=a=>a.reduce((o,x)=>{const c=canon(x);o.set(c,(o.get(c)||0)+1);return o},new Map());
