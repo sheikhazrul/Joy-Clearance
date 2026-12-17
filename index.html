@@ -749,6 +749,31 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
 .evcard small{color:var(--muted);font-weight:500}
 .evcard b{color:var(--ink)}
 .evcard span{color:#7a4a05}
+/* Laptop: a wide table must scroll inside its own card, never push the page off the right edge */
+.grid{grid-template-columns:minmax(0,1fr)}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.grid>*,.modal>*{min-width:0}
+@media (min-width:901px){
+  body{overflow-x:auto}   /* safety net: if anything is still too wide, it can be scrolled to */
+  .modal{overflow-wrap:break-word}
+  /* long tables scroll inside the screen, so the sideways scrollbar and the headings are always in reach */
+  #view .tscroll{max-height:calc(100vh - 110px);overflow:auto}
+  #view .tscroll thead th{position:sticky;top:0;z-index:3;background:#fffdf8}
+  #view .stocktbl thead th:nth-child(-n+2){z-index:4}
+  #view .tscroll::-webkit-scrollbar{width:10px;height:12px}
+  #view .tscroll::-webkit-scrollbar-thumb{background:#cdbf9f;border-radius:99px}
+  #view .tscroll::-webkit-scrollbar-track{background:#f3ebda;border-radius:99px}
+  details.manage>div{justify-content:flex-end;max-width:100%}
+  details.manage .btn{max-width:100%}
+}
+@media (min-width:901px) and (max-width:1439px){
+  .custsplit{grid-template-columns:minmax(0,320px) minmax(0,1fr)!important}
+  .custsplit .g4{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))!important}
+  .main .wrap,.topbar{padding-left:16px;padding-right:16px}
+  #view .tscroll td .btn.small{white-space:normal;line-height:1.2;padding:4px 10px}
+  #view .tscroll td,#view .tscroll th{padding-left:6px;padding-right:6px}
+}
 @media (min-width:901px){
   .side{width:244px;margin:16px 0 16px 16px;height:calc(100vh - 32px);border-radius:28px}
   .topbar h2{font-size:30px;line-height:1.1;letter-spacing:-.02em}
@@ -1810,7 +1835,7 @@ function renderQueue(){
   const list=tq.filter(q=>(!ui.qFilter||qStatus(q)===ui.qFilter)&&(!ui.qSearch||(q.no+' '+q.name+' '+q.phone).toLowerCase().includes(ui.qSearch.toLowerCase()))).sort((a,b)=>a.no-b.no);
   const dayLbl=DAYS[S.day].l.split(' · ')[1];
   view.innerHTML=`
-  <div class="grid" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
+  <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
     <div class="phone"><div class="screen" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
@@ -2057,7 +2082,7 @@ function renderCustomers(){
   const all=Object.values(S.customers), rows=custRows();
   const cnt=src=>all.filter(c=>(c.sources||[]).includes(src)).length;
   view.innerHTML=`
-  <div class="grid" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
+  <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
     <div class="phone"><div class="screen" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
@@ -4798,7 +4823,13 @@ function blocker(msg){let el=document.getElementById('blocker');
 function setSyncFlag(t){let f=document.getElementById('syncFlag');
   if(!f){const host=document.querySelector('.topbar .ttl');if(!host)return;f=document.createElement('span');f.id='syncFlag';f.className='mockflag';f.style.background='#ffe0e5';f.style.color='#ad1f39';host.appendChild(f)}
   f.textContent=t;f.style.display=t?'':'none'}
-const _render=render;
+const _draw=render;let drawnView='';
+// Redrawing a page keeps every table where the person had scrolled it
+const _render=function(){
+  const pos=drawnView===ui.view?[...view.querySelectorAll('.tscroll')].map(e=>[e.scrollLeft,e.scrollTop]):[];
+  _draw();drawnView=ui.view;
+  if(pos.some(p=>p[0]||p[1]))view.querySelectorAll('.tscroll').forEach((e,i)=>{if(pos[i]){e.scrollLeft=pos[i][0];e.scrollTop=pos[i][1]}});
+};
 const VIEW_KEY='clearanceView';
 render=function(){_render();try{sessionStorage.setItem(VIEW_KEY,ui.view)}catch(e){}try{syncDayLbl()}catch(e){}scheduleSave()};
 /* ---- Refresh button and pull down to refresh: fetch the latest, stay on this page ---- */
