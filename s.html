@@ -11,6 +11,7 @@ input,select,textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16
 button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:#f7b916;font:inherit;font-weight:800;color:#1f1f1f}
 button:disabled{opacity:.5}.err{background:#ffe0e5;color:#8d1432;border-radius:10px;padding:10px;font-size:13px;margin-bottom:6px}
 .center{text-align:center}.muted{color:#6c675c;font-size:12.5px}
+.opt::placeholder{font-size:12.5px}
 </style></head><body><main>
 <header><img src="assets/joy-logo.png" alt="JOY" style="border-radius:0"><h1>JOY Design Studio</h1><div class="muted">Register for your quotation</div></header>
 <div class="card" id="box">
@@ -19,11 +20,11 @@ button:disabled{opacity:.5}.err{background:#ffe0e5;color:#8d1432;border-radius:1
 <label for="sr">Which showroom are you at?</label><select id="sr"><option value="">— select —</option><option>Bangsar</option><option>Damansara Utama</option></select>
 <label for="ph">Phone no.</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="012-345 6789">
 <label for="nm">Full name</label><input id="nm" autocomplete="name">
-<label for="em">Email</label><input id="em" type="email" autocomplete="email">
+<label for="em">Email</label><input id="em" class="opt" placeholder="Email (optional)" type="email" autocomplete="email">
 <label for="a1">Delivery address</label>
 <div style="display:grid;grid-template-columns:1fr 2fr;gap:6px"><input id="a1" placeholder="Unit / house no." autocomplete="address-line1"><input id="a2" placeholder="Jalan / road / taman" autocomplete="address-line2"></div>
 <input type="hidden" id="a3">
-<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;margin:6px 0 8px"><input id="a4" inputmode="numeric" maxlength="5" placeholder="Postcode" autocomplete="postal-code"><input id="a5" placeholder="City (optional)" autocomplete="address-level2"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px"><input id="a4" inputmode="numeric" maxlength="5" class="opt" placeholder="Postcode (optional)" aria-label="Postcode (optional)" autocomplete="postal-code"><input id="a5" class="opt" placeholder="City (optional)" aria-label="City (optional)" autocomplete="address-level2"></div>
 <input type="hidden" id="ad">
 <label for="ar">Area / state</label><select id="ar"><option value="">— select —</option></select>
 <label class="check"><input type="checkbox" id="ok"><span>I agree that JOY Design Studio may use my details for my quotation, invoice, receipt and delivery (including by WhatsApp), in line with the PDPA.</span></label>
