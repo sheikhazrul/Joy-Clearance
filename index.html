@@ -3340,7 +3340,7 @@ function jdPages(o){
   return pages.map((p,k)=>`<div class="jd-page ${k?'jd-cont':''}"><div class="jd-sun"></div>
     <div class="jd-title"><div class="jd-h1">${o.title}</div><div class="jd-ref">${esc(o.ref)}${k?' · continued':''}</div>${o.flag?`<div class="jd-flag">${esc(o.flag)}</div>`:''}</div>
     <div class="jd-brand"><img src="${JOY_LOGO}" alt="JOY"><div><b>Joy Design Studio</b><span class="jd-dim">Sdn Bhd · 1079316-K</span></div></div>
-    ${k?'':'<div class="jd-addr">152 Jalan Maarof, Bukit Bandaraya, Bangsar, 59000 Kuala Lumpur<br>+603 2201 1504 · hello@joyd.my · www.joyd.my</div>'}
+    ${k?'':'<div class="jd-addr">No. 124 Jalan Maarof, Bukit Bandaraya Bangsar, 59000 Kuala Lumpur<br>Tel: +603 2201 1504 · hello@joyd.my · www.joyd.my</div>'}
     <div class="jd-body">${k?'':o.head}${p.rows.length?jdSec(2,'Items',k?'continued':o.count,jdTable(p.rows)):''}${p.last?o.tail:''}</div>
     ${p.last?o.help:''}
     <div class="jd-ft">Computer-generated document. No signature required.${pages.length>1?` · Page ${k+1} of ${pages.length}`:''}</div></div>`).join('');
@@ -3891,7 +3891,7 @@ function qtPreviewOld(q,sel){sel=(sel===undefined||sel===null)?'all':sel;
     </div>`};
   openModal(`<div class='seg' role='group' aria-label='Quotation option' style='max-width:600px;margin-bottom:12px'><button type='button' data-qps='all' aria-pressed='${sel==='all'}'>All options</button>${q.opts.map((o,i)=>`<button type='button' data-qps='${i}' aria-pressed='${sel===i}'>Quotation ${i+1}</button>`).join('')}</div><div id='qtPrint' style='color:#222'>
     <div style='display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:10px'>
-      <div style='font-size:12px;line-height:1.4'><div style='font-size:15px;font-weight:800'>JOY DESIGN STUDIO SDN BHD (1079316-K)</div>No 124, Jalan Maarof, Bukit Bandaraya,<br>59100 Bangsar, Kuala Lumpur.<br>T : +603 2201 1504 · E : hello@joyd.my · W : www.joyd.my</div>
+      <div style='font-size:12px;line-height:1.4'><div style='font-size:15px;font-weight:800'>JOY DESIGN STUDIO SDN BHD (1079316-K)</div>No. 124 Jalan Maarof,<br>Bukit Bandaraya Bangsar,<br>59000, Kuala Lumpur.<br>Tel: +603 2201 1504 · E : hello@joyd.my · W : www.joyd.my</div>
       <div style='text-align:right;font-size:12px'><div style='font-size:18px;font-weight:800'>QUOTATION</div>NO : <b>${q.no}</b><br>DATE : ${qtFmt(q.created)}<br><b>VALID UNTIL : ${QT_UNTIL_TXT}</b>${q.by?`<br>SALESMAN : ${esc(q.by)}`:''}<br>CURRENCY : MYR${exp?`<br><span style='color:#b00020;font-weight:800'>EXPIRED</span>`:''}</div></div>
     <div style='font-size:12.5px;margin-bottom:12px;line-height:1.5'>NAME : <b>${esc(q.cust.name)}</b><br>PHONE : ${esc(q.cust.phone)}${q.cust.email?'<br>EMAIL : '+esc(q.cust.email):''}${q.cust.address&&q.opts.some(o=>o.mode==='delivery')?'<br>ADDRESS : '+esc(q.cust.address):''}</div>
     ${q.opts.map((o,i)=>(sel==='all'||sel===i)?sec(o,i):'').join('')}
