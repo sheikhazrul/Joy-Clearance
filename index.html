@@ -1116,8 +1116,8 @@ function qtCatModal(o,code,i,j,pre){const l=j>=0?o.lines[j]:null,v=f=>{const s=l
 // Set price (17 Dec 2026). Dining items: as soon as the quotation holds one dining set, 1 table + 4 chairs or 1 table + 2 chairs + 1 bench (any models), at any total.
 // Every other item: once the quotation (at discount prices) reaches RM2,500. Lines switch back to the discount price when their rule is no longer met.
 const QT_SET_MIN=2500;
-// Dining tables and chairs whose Dynamod name does not say DINING. Outdoor, lounge and counter items are left out on purpose.
-const DINE_TABLES=/^FUJI 1\.35M ROUND TABLE/, DINE_CHAIRS=/^(PEDRO CHAIR|ANCIENT ARM ?CHAIR|FYNDE CHAIR|THELMA CHAIR|MISSIE (ARM ?)?CHAIR|COLLEEN ARM ?CHAIR|CHANEL ARM ?CHAIR)/;
+// Dining tables and chairs whose Dynamod name does not say DINING. Outdoor sets (Stelic tables; Arma, Lana, Lucy, Kulden chairs) count too. Lounge and counter items are left out on purpose.
+const DINE_TABLES=/^(FUJI 1\.35M ROUND TABLE|STELIC .*TABLE)/, DINE_CHAIRS=/^(PEDRO CHAIR|ANCIENT ARM ?CHAIR|FYNDE CHAIR|THELMA CHAIR|MISSIE (ARM ?)?CHAIR|COLLEEN ARM ?CHAIR|CHANEL ARM ?CHAIR|(ARMA|LANA|LUCY|KULDEN) (OUTDOOR )?CHAIR)/;
 function qtDineName(v){const n=String(v||'').toUpperCase().replace(/\s+/g,' ').trim();
   if(/\bDINING SET\b/.test(n))return 'set';
   if(/\bBENCH\b/.test(n))return 'bench';
