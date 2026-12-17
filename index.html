@@ -1730,7 +1730,7 @@ function linkInvoice(no){
     <div class="field"><label for="lkInv">Showroom invoice no.</label><input id="lkInv" type="text" value="${esc(s.combineInv||'')}" placeholder="INVBS…" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"></div>
     <div id="lkErr" class="note red" hidden>Key in the full invoice no., e.g. INVBS3216401.</div>
     <div class="actions"><button class="btn" id="lkNo">Cancel</button><button class="btn primary" id="lkGo">${s.combineInv?'Save':'Link'}</button></div>`,
-  r=>{r.querySelector('#lkNo').onclick=closeModal;r.querySelector('#lkGo').onclick=()=>{const v=r.querySelector('#lkInv').value.trim().toUpperCase();
+  r=>{r.querySelector('#lkNo').onclick=closeModal;r.querySelector('#lkGo').onclick=()=>{const v=cleanInv(r.querySelector('#lkInv').value);
     if(!/^INV[A-Z]{2}\d{4,}$/.test(v)){r.querySelector('#lkErr').hidden=false;return}
     const s=S.sales.find(x=>x.no===no);if(!s)return closeModal(); // shared data may have refreshed while typing
     s.combineInv=v;if(s.deliv)s.deliv.showroomInv=v;closeModal();render();toast(s.no+' linked to '+v)}});
@@ -2287,6 +2287,9 @@ function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUni
   if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
   return rows}
 function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
+// Showroom invoice no. is optional: spaces are ignored, and "INVBS" without a number counts as blank (link it later)
+const cleanInv=v=>{v=String(v||'').toUpperCase().replace(/[\s.…-]+/g,'');return /\d/.test(v)?v:''};
+const invOk=v=>!v||/^INV[A-Z]{2}\d{4,}$/.test(v);
 const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
 // A bill with only today-only items cannot be delivered or kept, and own transport must collect today
 function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
@@ -2295,7 +2298,7 @@ function cartSale(){
   const lines=cartHolds().map(h=>({id:h.id,qty:h.qty,...(h.serials&&h.serials.length?{serials:h.serials}:{})}));
   const base={lines,extraDisc:c.extraDisc,mode:c.mode,deliv:null};
   if(c.mode==='carry'||hasPickDate(c.mode))return base;
-  if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:c.combineInv&&c.combineInv!=='INVBS'?c.combineInv:'',date:''};return base;}
+  if(c.mode==='combine'){base.deliv={combine:true,charge:0,zone:0,free:false,showroomInv:cleanInv(c.combineInv),date:''};return base;}
   const showroomInv=c.mode==='combine'?c.combineInv:'';
   const showroomAmt=c.mode==='combine'?(+c.showroomAmt||0):0;
   const away=lines.filter(l=>!isNowId(l.id));   // today-only items are not delivered
@@ -2379,7 +2382,7 @@ function renderCounter(){
       ${allNow?'<div class="note" style="margin-top:8px"><b>RM12 item only:</b> no delivery and no later pick-up. Cash &amp; Carry or own transport, <b>today</b>.</div>':anyNow?'<div class="note" style="margin-top:8px"><b>The RM12 item is taken today</b> (Cash &amp; Carry or own transport). Delivery or later pick-up is for the other items only.</div>':''}
       <div style="margin-top:10px">
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
-        <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
+        <div class="field"><label for="cInv">Showroom invoice no. (optional)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="Leave blank if no invoice yet" style="text-transform:uppercase">
         <span class="hint">Usually they pay here first and shop inside after. Leave it blank and link the invoice later from <b>Dashboard → Receipts</b>.</span></div>`:''}
       ${c.mode==='delivery'?(()=>{const d=sale.deliv, what=c.mode==='combine'?'clearance + showroom order':'clearance total';
         let note='';
@@ -2544,7 +2547,7 @@ function saleErrors(){
   if(!c.name.trim())errs.push('Customer name is required.');
   if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
   const pdErr=pickDateError(c.mode,c.pickDate);if(pdErr)errs.push(pdErr);
-  if(c.mode==='combine'&&c.combineInv.trim()&&!/^INV[A-Z]{2}\d{4,}$/.test(c.combineInv.trim()))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
+  if(c.mode==='combine'&&!invOk(cleanInv(c.combineInv)))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
   if(c.mode==='delivery'&&!sale.deliv.zone)errs.push('Pick the delivery area (zone).');
   else if(c.mode==='delivery'&&!sale.deliv.free&&!(sale.deliv.charge>0))errs.push('Key in the delivery charge.');
   const ph=cleanPhone(c.phone);
@@ -3044,7 +3047,7 @@ function editCollection(s,actor,back){
       <div class="field"><label for="eT">Lorry / driver</label><input id="eT" type="text" value="${esc(st.transporter)}"></div></div>`:''}
     ${st.mode==='later'?`<div class="field" style="max-width:190px"><label for="eP">Pick-up date *</label>${laterDateSelect('eP',st.pickDate)}</div><div class="hint">Kept at Bangsar showroom until pick-up. Last day is Sunday 20 Dec.</div>`:''}
     ${st.mode==='whpick'?`<div class="field" style="max-width:200px"><label>Pick-up date *</label>${dateFieldHTML('ewh',st.pickDate,WH_MIN)}</div><div class="hint">Customer collects at the JOY warehouse, ${WH_ADDR}, ${WH_HOURS}. Customer must call JOY Delivery Coordinator first: ${whPhone()}. No delivery charge.</div>`:''}
-    ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional now)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
+    ${st.mode==='combine'?`<div class="field"><label for="eI">Showroom invoice no. (optional)</label><input id="eI" type="text" value="${esc(st.combineInv)}" placeholder="Leave blank if no invoice yet" style="text-transform:uppercase"></div><div class="hint">Delivery charged on the showroom invoice.</div>`:''}
     ${st.mode==='delivery'?`<div class="field"><label for="eA">Delivery address *</label><textarea id="eA">${esc(st.addr)}</textarea></div>
       <div class="row"><div class="field"><label for="eZ">Delivery area *</label><select id="eZ"><option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===st.area?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}</select></div>
 </div>
@@ -3079,13 +3082,13 @@ function editCollection(s,actor,back){
       g('#eGo').onclick=()=>{const d=calc(),err=[];
         const pdErr=pickDateError(st.mode,st.pickDate);if(pdErr)err.push(pdErr);
         if(st.mode==='delivery'){if(!st.addr.trim())err.push('Address is required.');if(!d.zone)err.push('Pick the delivery area.');}
-        if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
+        if(st.mode==='combine'&&!invOk(cleanInv(st.combineInv)))err.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
         if(err.length){g('#eErr').hidden=false;g('#eErr').innerHTML=err.join('<br>');return}
         const oldMode=s.mode, oldTotal=s.total;
         s.mode=st.mode;
         s.pickDate=hasPickDate(st.mode)?st.pickDate:'';
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
-        s.combineInv=st.mode==='combine'?st.combineInv:'';
+        s.combineInv=st.mode==='combine'?cleanInv(st.combineInv):'';
         s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:d.zone!==3,free:d.free,waived:d.waived}
               :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
         s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
