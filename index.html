@@ -3739,11 +3739,11 @@ function renderQuote(){
     const now=Date.now(),by=(STAFF.find(p=>p.code===d.by)||{}).name||'';
     const prev=d.savedNo&&S.quotes.find(x=>x.no===d.savedNo);
     if(prev&&prev.cancel)return toast(prev.no+' is cancelled and cannot be saved. Use Copy to new');
-    if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. Sales team must go to the counter to revise it');
+    if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. To change it, ask the counter in Counter Orders');
     let no=prev&&prev.no;
     if(!no){if(SYNC.busy)return;SYNC.busy=true;
       try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-    const q={no,pri:prev?prev.pri:undefined,fu:prev?prev.fu:undefined,fuAt:prev?prev.fuAt:undefined,fuBy:prev?prev.fuBy:undefined,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,ticket:prev?prev.ticket:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,
+    const q={no,pri:prev?prev.pri:undefined,fu:prev?prev.fu:undefined,fuAt:prev?prev.fuAt:undefined,fuBy:prev?prev.fuBy:undefined,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,ticket:prev?prev.ticket:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,undoLog:prev?prev.undoLog:undefined,backLog:prev?prev.backLog:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
     if(q.sent&&q.sent.opt>=q.opts.length)q.sent={...q.sent,opt:q.opts.length-1};
@@ -3982,7 +3982,7 @@ function qtMatches(orders){
 // Edit a draft quotation, or a confirmed order that is still waiting in the queue. Once processing starts, only the counter can revise it.
 function qtEdit(no){const q=S.quotes.find(x=>x.no===no);if(!q)return;
   if(q.cancel){toast(q.no+' is cancelled. Use Copy to new if the customer still wants it');return}
-  if(q.sent&&qtStage(q)!=='received'){toast(q.no+' is '+qtStage(q)+' at the counter. Sales team must go to the counter to revise it');return}
+  if(q.sent&&qtStage(q)!=='received'){toast(q.no+' is '+qtStage(q)+' at the counter. To change it, ask the counter in Counter Orders');return}
   qtOpenTab(qtMark({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:q.remark||'',notes:q.notes||'',opts:JSON.parse(JSON.stringify(q.opts)),savedNo:q.no}));
   ui.view='quote';render();window.scrollTo(0,0);toast('Editing '+q.no);
 }
@@ -3998,7 +3998,7 @@ function ordRowsHTML(rows,empty){
       <td style="font-size:12px"><b>Q${x.sent.opt+1}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.item)).join(', ')} <span class="muted">· ${o.mode==='delivery'?'Delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Warehouse (FOC)':esc(qtPickTxt(o))}</span></td>
       <td class="num"><b>${rm0(o.snap.total)}</b>${giftMini(x,x.sent.opt)}</td>
       ${qtStatusTd(x)}${qtDelivTd(x)}
-      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${x.cancel?'':st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:`<span class="muted" style="font-size:11.5px">Revise at the counter</span>`}${x.cancel||st==='paid'?'':`<br><button class="linkbtn" data-qx="${x.no}">✕ Cancel quotation</button>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
+      <td style="white-space:nowrap"><button class="btn small" data-qv="${x.no}">View / print</button><br><button class="linkbtn" data-qs="${x.no}">Counter sheet</button><br><button class="linkbtn" data-qg="${x.no}">🎁 Free appliances</button><br>${dmCell(x)}${x.cancel?'':st==='received'?`<button class="linkbtn" data-qe="${x.no}">✎ Edit before processing</button>`:qtBackOk(x)?`<button class="linkbtn" data-qback="${x.no}">↩ Back to Waiting to edit</button>`:st==='processing'?`<span class="muted" style="font-size:11.5px">To change items: cancel, then copy</span>`:''}${x.cancel||st==='processing'?`${x.cancel?'':'<br>'}<button class="linkbtn" data-qcopy="${x.no}">Copy to new</button>`:''}${x.cancel||st==='paid'?'':`<br><button class="linkbtn" data-qx="${x.no}">✕ Cancel quotation</button>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">${empty||'No order in the counter queue'}</td></tr>`;
 }
 /* ===== Dynamod invoice and receipt numbers (17 Dec 2026): read-only copy kept by the dynamod-docs function ===== */
 const DD={map:{},sig:'',at:'',busy:false,url:'https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-docs'};
@@ -4094,6 +4094,8 @@ async function dmPush(q){
 }
 function qtWireRows(root){
   root.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>qtCancel(S.quotes.find(q=>q.no===b.dataset.qx)));
+  root.querySelectorAll('[data-qback]').forEach(b=>b.onclick=()=>qtBack(S.quotes.find(q=>q.no===b.dataset.qback)));
+  root.querySelectorAll('[data-qcopy]').forEach(b=>b.onclick=()=>qtCopyOrder(S.quotes.find(q=>q.no===b.dataset.qcopy)));
   root.querySelectorAll('[data-qdone]').forEach(b=>b.onclick=()=>qtDmDone(S.quotes.find(q=>q.no===b.dataset.qdone)));
   root.querySelectorAll('[data-qpay]').forEach(b=>b.onclick=()=>dmPayCheck(S.quotes.find(q=>q.no===b.dataset.qpay)));
   root.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>dmPush(S.quotes.find(q=>q.no===b.dataset.qp)));
@@ -4127,7 +4129,7 @@ function renderOrders(){
       <div class="field" style="max-width:260px"><label for="oS">Show</label><select id="oS"><option value="">All orders</option>${opt('waiting','Waiting in queue')}${opt('processing','Processing')}${opt('paid','Paid')}${opt('delpending','Delivery date needed')}${opt('delarranged','Delivery arranged')}${opt('cancelled','Cancelled')}</select></div>
       <div class="field" style="max-width:220px"><label for="oSort">Sort by</label><select id="oSort"><option value="">Status, then queue no.</option><option value="queue" ${ui.ol.sort==='queue'?'selected':''}>Queue number only</option></select></div>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing. Paid orders are in the card below.'} A waiting order can be edited; once processing starts, the sales team has to revise it at the counter.</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px" id="oCount">${rows.length} of ${all.length} orders. ${ui.ol.sort==='queue'?'In queue number order.':'Waiting first, then processing. Paid orders are in the card below.'} A waiting order can be edited; once processing starts, the counter can send it back to Waiting with a manager PIN, unless it is already in Dynamod (then cancel it and use Copy to new).</div>
     <div class="tscroll"${ui.ol.status==='paid'?' hidden':''}><table><thead><tr><th>Queue</th><th>Order</th><th>Customer</th><th>Chosen quotation</th><th class="num">Total</th><th>Counter &amp; payment</th><th>Delivery</th><th></th></tr></thead><tbody id="oBody2">${ordRowsHTML(openRows(rows),OPEN_NONE)}</tbody></table></div>
   </div>
   <div class="card" id="oPaidCard" style="margin-top:14px"${paidRows(rows).length?'':' hidden'}>
@@ -4198,6 +4200,34 @@ function qtCancel(q){
       if(needPin(q))requestApproval('Cancel quotation '+q.no+' ('+q.cust.name+')'+(isPushed(q)?', already in Dynamod as '+q.dm.no:'')+'. Reason: '+rm0,who=>doCancel(rm0,who),()=>closeModal(),REFUND_APPROVERS);
       else doCancel(rm0,'')}});
 }
+// Processing order that Dynamod has never received: the counter can send it back to Waiting so the items can be edited.
+// Not after a failed push: Dynamod keeps the first details sent under that number, so a retry would send the old items.
+function qtBackOk(q){return !!q&&!q.cancel&&qtStage(q)==='processing'&&!(q.dm&&q.dm.status)}
+function qtBack(q){
+  if(!qtBackOk(q))return;
+  openModal(`<h2>Back to Waiting · ${esc(q.no)}</h2><p class="muted" style="margin:0 0 10px"><b>${esc(q.cust.name)}</b> keeps queue ticket #${q.ticket||'—'}. The sales team can then change the items with <b>Edit before processing</b>. A manager PIN is needed. If someone already keyed this order into Dynamod by hand, correct it there too.</p>
+    <div class="field"><label for="bkRm">Why? *</label><textarea id="bkRm" placeholder="e.g. customer wants to change the sofa colour"></textarea></div>
+    <div id="bkErr" class="note red" hidden>Write a short reason.</div>
+    <div class="actions"><button class="btn" id="bkNo">Keep processing</button><button class="btn primary" id="bkGo">Back to Waiting</button></div>`,
+  r=>{r.querySelector('#bkNo').onclick=closeModal;
+    r.querySelector('#bkGo').onclick=()=>{const rm0=r.querySelector('#bkRm').value.trim();if(!rm0){r.querySelector('#bkErr').hidden=false;return}
+      requestApproval('Send '+q.no+' ('+q.cust.name+') back to Waiting. Reason: '+rm0,async who=>{
+        if(!await syncNow())return toast(NO_NET);
+        const cur=S.quotes.find(x=>x.no===q.no);
+        if(!qtBackOk(cur)){render();return toast(q.no+' has moved on at the counter. Check its status')}
+        cur.stage='received';cur.stageAt=stamp();
+        (cur.backLog=cur.backLog||[]).push({at:stamp(),by:(myProfile&&myProfile.name)||'',approvedBy:who,remark:rm0});
+        render();toast(cur.no+' is back to Waiting. Tap Edit before processing to change it')},closeModal,REFUND_APPROVERS)}});
+}
+// Copy an order into a new draft from Counter Orders. The sale stays with the original salesperson; PIN approvals are asked again.
+function qtCopyOrder(q){
+  if(!q)return;const c=JSON.parse(JSON.stringify(q));
+  const go=()=>{qtOpenTab({...qtNew(),...c.cust,by:(STAFF.find(p=>p.name===q.by)||{}).code||'',remark:c.remark||'',notes:c.notes||'',cur:q.sent?q.sent.opt:0,
+      opts:c.opts.map(x=>({...x,apprDisc:undefined,freeDel:undefined,lowDel:undefined,snap:undefined}))});
+    ui.view='quote';render();window.scrollTo(0,0);toast('Copied '+q.no+' into a new draft')};
+  if(q.cancel)return go();
+  confirmBox('Copy '+q.no+' to a new quotation?','<p><b>'+esc(q.no)+'</b> is still active. Cancel it as well, or the customer will have two orders.</p>','Copy to new',go);
+}
 // Tick off a cancelled quotation once it has been deleted in Dynamod
 function qtDmDone(q){
   if(!q||!q.dmFix||q.dmFix.done)return;
@@ -4209,7 +4239,7 @@ function qtStatusTd(x){
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
   const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
   const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
-  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
+  return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${(x.backLog||[]).length?`<div class="muted" style="font-size:11px;max-width:200px;white-space:normal">Sent back to Waiting ${x.backLog.length}× · ${esc(x.backLog[x.backLog.length-1].approvedBy)} · ${esc(x.backLog[x.backLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
 function qtDelivTd(x){
   if(x.cancel)return '<td><span class="muted">—</span></td>';
@@ -4821,7 +4851,7 @@ function canon(v){return JSON.stringify(v,(k,x)=>isObj(x)?Object.keys(x).sort().
 function snapOf(st){const o={};for(const k in st)if(!LOCAL_KEYS.includes(k))o[k]=st[k];return canon(o)}
 const MERGE_KEY={sales:x=>x.no,voided:x=>x.no,quotes:x=>x.no,holds:x=>x.hid,queue:x=>x.day+'|'+x.no,batches:x=>x.day+'|'+x.no,
   stock:x=>x.id,warehouse:x=>x.id,priceList:x=>x.code,lines:x=>x.id||x.code,items:x=>x.id};
-const MERGE_LIST=['changes','stockLog','whLog','history','payments','approvals','undoLog','sources']; // add-only lists
+const MERGE_LIST=['changes','stockLog','whLog','history','payments','approvals','undoLog','backLog','sources']; // add-only lists
 const MERGE_MAX=['seq','qtSeq','qtTicket'];
 // base = last data both sides agreed on, mine = this device (patched in place), theirs = database
 function merge3(base,mine,theirs,field){
