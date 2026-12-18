@@ -4211,6 +4211,7 @@ function qtWireRows(root){
   root.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qs);qtCounter(q,q.sent.opt)});
   root.querySelectorAll('[data-qe]').forEach(b=>b.onclick=()=>qtEdit(b.dataset.qe));
   root.querySelectorAll('[data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
+  root.querySelectorAll('[data-qpm]').forEach(b=>b.onclick=()=>qtAddPay(S.quotes.find(q=>q.no===b.dataset.qpm)));
   root.querySelectorAll('[data-qg]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qg);if(q)giftModal(q,q.sent.opt)});
   root.querySelectorAll('[data-qst]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qst),to=b.dataset.to;
     qtStageChange(q,to)});
@@ -4261,13 +4262,39 @@ async function qtStageChange(q,to){
   if(to==='paid'&&!q.redeem){const so=giftSoldOut(q);if(so.length){giftSoldOutModal(q,so);return}}
   if(to==='paid'&&MAIN_STOCK.on){toast('Checking latest stock…');
     if(!await msCheck(q.opts[q.sent.opt].lines.map(l=>l.code)))toast('Could not check the latest stock. Using the last count.')}
-  const go=async()=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid'){qtPreMark(q);whDeduct(q)}render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
+  const go=async pay=>{if(!await syncNow())return toast(NO_NET);if(qtStage(q)===to){render();return toast(q.no+' is already '+to)}q.stage=to;q.stageAt=stamp();if(to==='paid'){q.pay=pay||null;q.paidDay=S.day;q.paidBy=(myProfile&&myProfile.name)||'';qtPreMark(q);whDeduct(q)}render();toast(q.no+(to==='paid'?' marked as paid':' is now processing'))};
   if(to!=='paid'){go();return}
-  const o=q.opts[q.sent.opt],pay=()=>confirmBox('Mark '+q.no+' as paid?','<p>Confirm that payment of <b>'+rm(o.snap.total)+'</b> for Quotation '+(q.sent.opt+1)+' has been received at the counter.</p>'+(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':'')+(qtOver(o).some(l=>!pinBrand(l.code))?'<div class="note" style="margin-top:8px">Pre-order, no approval needed: '+qtOver(o).filter(l=>!pinBrand(l.code)).map(l=>esc(l.qty+'× '+l.item)+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Tell the customer.</div>':''),'Mark as paid',go);
+  const o=q.opts[q.sent.opt],pay=()=>qtPayBox(q,o,(q.preorder?'<div class="note" style="margin-top:8px">Pre-order approved by <b>'+esc(q.preorder.by)+'</b>.</div>':'')+(qtOver(o).some(l=>!pinBrand(l.code))?'<div class="note" style="margin-top:8px">Pre-order, no approval needed: '+qtOver(o).filter(l=>!pinBrand(l.code)).map(l=>esc(l.qty+'× '+l.item)+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Tell the customer.</div>':''),go);
   if(qtOverPin(o).length&&!(q.preorder&&q.preorder.opt===q.sent.opt&&q.preorder.sig===qtOverSig(o)))
     requestApproval('PRE-ORDER at payment: '+qtOverPin(o).map(l=>l.qty+'× '+l.item+' (only '+Math.max(0,whBal(l.code))+' in stock)').join('; ')+'. Stock is not enough now.',who=>{q.preorder={opt:q.sent.opt,by:who,at:stamp(),sig:qtOverSig(o)};pay()});
   else pay();
 }
+// Mark as paid asks how the customer paid (method, amount, reference), like the clearance counter. Split payments allowed.
+function qtPayBox(q,o,note,onOk){
+  const total=+(+o.snap.total).toFixed(2),rows=[{method:PAY_METHODS[0],amt:total,ref:''}];
+  const draw=r=>{r.querySelector('#qpRows').innerHTML=rows.map((p,i)=>`<div class="row" style="align-items:flex-end;margin-bottom:6px">
+      <div class="field" style="flex:2;margin:0"><label for="qpM${i}">Method</label><select id="qpM${i}" data-i="${i}" data-k="method">${PAY_METHODS.map(m=>`<option ${m===p.method?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field" style="flex:1;margin:0"><label for="qpA${i}">Amount (RM)</label><input id="qpA${i}" data-i="${i}" data-k="amt" type="number" inputmode="decimal" step="0.01" value="${p.amt}"></div>
+      <div class="field" style="flex:1.4;margin:0"><label for="qpR${i}">Reference</label><input id="qpR${i}" data-i="${i}" data-k="ref" type="text" placeholder="optional" value="${esc(p.ref)}"></div>
+      ${rows.length>1?`<button class="btn small" data-del="${i}" aria-label="Remove this payment">✕</button>`:''}</div>`).join('');
+    r.querySelectorAll('#qpRows [data-k]').forEach(el=>el.oninput=el.onchange=()=>{const p=rows[+el.dataset.i];p[el.dataset.k]=el.dataset.k==='amt'?el.value:el.value;left(r)});
+    r.querySelectorAll('#qpRows [data-del]').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.del,1);draw(r)});left(r)};
+  const bal=()=>+(total-sum(rows.map(p=>+p.amt||0))).toFixed(2);
+  const left=r=>{const b=bal();r.querySelector('#qpErr').hidden=true;r.querySelector('#qpLeft').innerHTML=Math.abs(b)<0.01?'<span style="color:var(--green)">Fully paid</span>':b>0?`Still to pay <b>${rm(b)}</b>`:`<span style="color:var(--red)">Over by ${rm(-b)}</span>`};
+  openModal(`<h2>Mark ${esc(q.no)} as paid?</h2><p>Payment of <b>${rm(total)}</b> for Quotation ${q.sent.opt+1} · ${esc(q.cust.name)}. How did the customer pay?</p>
+    <div id="qpRows"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px"><button class="linkbtn" id="qpAdd">+ Split: add another method</button><span class="muted" id="qpLeft"></span></div>
+    ${note||''}<div id="qpErr" class="note red" hidden></div>
+    <div class="actions"><button class="btn" id="qpNo">Cancel</button><button class="btn primary" id="qpYes">Mark as paid</button></div>`,
+  r=>{draw(r);r.querySelector('#qpNo').onclick=closeModal;
+    r.querySelector('#qpAdd').onclick=()=>{rows.push({method:PAY_METHODS[0],amt:Math.max(0,bal()),ref:''});draw(r)};
+    r.querySelector('#qpYes').onclick=()=>{const e=r.querySelector('#qpErr'),list=rows.filter(p=>+p.amt);
+      if(list.some(p=>+p.amt<0)){e.textContent='An amount cannot be negative.';e.hidden=false;return}
+      if(Math.abs(bal())>=0.01){e.textContent='The payments must add up to '+rm(total)+'.';e.hidden=false;return}
+      closeModal();onOk(list.map(p=>({method:p.method,amt:+(+p.amt).toFixed(2),ref:String(p.ref||'').trim()})))}});
+}
+function qtPayText(q){return (q.pay||[]).map(p=>(p.method.startsWith('Credit card')?'Credit card':p.method)+' '+rm(p.amt)).join(' + ')}
+// Which event day a quotation was paid on (older ones only have the "Thu 17 Dec 11:12" stamp)
+function qtPaidDay(q){if(qtStage(q)!=='paid')return -1;if(q.paidDay!=null)return q.paidDay;return DAYS.findIndex(d=>String(q.stageAt||'').startsWith(d.l.split(' · ')[1]))}
 // Undo a wrong Paid: back to Processing, stock and free-appliance points returned, who/why logged
 function qtUndoPaid(q){
   const pre=q.redeem&&q.redeem.items.some(it=>it.pre&&it.status!=='Pre-ordered');
@@ -4280,7 +4307,7 @@ function qtUndoPaid(q){
     requestApproval('Undo Paid on '+q.no+' ('+q.cust.name+'). Reason: '+rm0,who=>doUndo(rm0,who),()=>{closeModal()},REFUND_APPROVERS)};
   const doUndo=(rm0,who)=>{
     if(q.whApplied){const o=q.opts[q.sent.opt];o.lines.forEach(l=>{const w=whById(l.code);if(!w)return;S.whUsed[w.id]=Math.max(0,(S.whUsed[w.id]||0)-(+l.qty||0))});S.whLog=(S.whLog||[]).filter(e=>e.no!==q.no);q.whApplied=false}
-    q.redeem=null;q.stage='processing';q.stageAt=stamp();
+    q.redeem=null;q.stage='processing';q.stageAt=stamp();q.pay=null;q.paidDay=null;
     (q.undoLog=q.undoLog||[]).push({at:stamp(),by:(SYNC.me&&SYNC.me.email)||'',approvedBy:who,remark:rm0});
     closeModal();render();toast(q.no+' is back to Processing. Paid undone, approved by '+who)};
   });
@@ -4341,11 +4368,18 @@ function qtDmDone(q){
   if(!q||!q.dmFix||q.dmFix.done)return;
   confirmBox('Deleted in Dynamod?','<p>Confirm that <b>'+esc(q.dmFix.no)+'</b> ('+esc(q.cust.name)+') has been deleted in Dynamod.</p>','Yes, deleted',()=>{q.dmFix.done={at:stamp(),by:(myProfile&&myProfile.name)||''};render();toast(q.dmFix.no+' marked as deleted in Dynamod')});
 }
+function q2pay(x){return x.pay&&x.pay.length?`<div style="font-size:11.5px">${esc(qtPayText(x))}</div>`:`<div class="muted" style="font-size:11px">Payment method not recorded</div><button class="linkbtn" data-qpm="${x.no}" style="font-size:11.5px">+ Add payment method</button>`}
+// Quotations marked Paid before the payment box existed: the counter or accounts can add how it was paid. Stage, stock and gifts are not touched.
+function qtAddPay(q){if(!q||qtStage(q)!=='paid'||(q.pay&&q.pay.length))return;const o=q.opts[q.sent.opt];
+  qtPayBox(q,o,'<div class="note" style="margin-top:8px">Already paid at '+esc(q.stageAt||'')+'. This only records how it was paid, for the account report.</div>',async pay=>{
+    if(!await syncNow())return toast(NO_NET);const cur=S.quotes.find(x=>x.no===q.no);if(!cur||qtStage(cur)!=='paid')return render();
+    if(cur.pay&&cur.pay.length){render();return toast(cur.no+' already has a payment method')}
+    cur.pay=pay;cur.payAddedBy=(myProfile&&myProfile.name)||'';cur.payAddedAt=stamp();render();toast('Payment method saved for '+cur.no)})}
 function qtStatusTd(x){
   if(x.cancel)return `<td style="white-space:nowrap"><span class="pill p-red">CANCELLED</span><div class="muted" style="font-size:11px">${esc(x.cancel.by)}${x.cancel.approvedBy?' · approved by '+esc(x.cancel.approvedBy):''}<br>${esc(x.cancel.at)}</div><div class="muted" style="font-size:11px;max-width:200px;white-space:normal">${esc(x.cancel.reason)}</div></td>`;
   if(!x.sent)return '<td><span class="muted">Not at counter</span></td>';
   const st=qtStage(x),qn='Q'+(x.sent.opt+1);
-  const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
+  const pill=st==='paid'?`<span class="pill p-green">✓ PAID</span>${q2pay(x)}`:st==='processing'?`<span class="pill p-amber">PROCESSING</span>`:`<span class="pill p-blue">WAITING · #${x.ticket||'—'}</span>`;
   const btn=st==='received'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="processing" style="margin-top:4px">Start processing</button>`:st==='processing'?`<br><button class="btn small primary" data-qst="${x.no}" data-to="paid" style="margin-top:4px">Mark as paid</button>`:st==='paid'?`<br><button class="linkbtn" data-qundo="${x.no}" style="margin-top:4px">Undo Paid</button>`:'';
   return `<td style="white-space:nowrap">${pill}${x.stageAt?`<div class="muted" style="font-size:11px">${esc(x.stageAt)}</div>`:''}${x.preorder?`<div><span class="pill p-amber">PRE-ORDER · ${esc(x.preorder.by)}</span></div>`:x.preLines?`<div><span class="pill p-amber">PRE-ORDER</span></div>`:''}${x.opts[x.sent.opt]&&x.opts[x.sent.opt].mode==='delivery'&&x.opts[x.sent.opt].snap.waived?`<div class="muted" style="font-size:11px">Free delivery by ${esc(x.opts[x.sent.opt].snap.waived.by)}</div>`:''}${(x.undoLog||[]).length?`<div class="muted" style="font-size:11px">Paid undone ${x.undoLog.length}× · ${esc(x.undoLog[x.undoLog.length-1].remark)}</div>`:''}${(x.backLog||[]).length?`<div class="muted" style="font-size:11px;max-width:200px;white-space:normal">Sent back to Waiting ${x.backLog.length}× · ${esc(x.backLog[x.backLog.length-1].approvedBy)} · ${esc(x.backLog[x.backLog.length-1].remark)}</div>`:''}${st==='received'?`<div class="muted" style="font-size:11px">${S.quotes.filter(y=>y!==x&&qtStage(y)==='received'&&(y.ticket||0)<(x.ticket||0)).length} ahead in queue</div>`:''}${btn}</td>`;
 }
@@ -4417,6 +4451,7 @@ function renderQuotes(){
     view.querySelectorAll('#lBody [data-qpri]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qpri);if(!q)return;q.pri=!q.pri;qtFuStamp(q);render();toast(q.no+(q.pri?' marked as priority':' priority removed'))});
     view.querySelectorAll('#lBody [data-qfu]').forEach(b=>b.onchange=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qfu);if(!q)return;q.fu=b.value||undefined;qtFuStamp(q);render();toast(q.no+': '+(q.fu?FU_LBL[q.fu]:'follow-up status cleared'))});
     view.querySelectorAll('#lBody [data-qundo]').forEach(b=>b.onclick=()=>qtUndoPaid(S.quotes.find(q=>q.no===b.dataset.qundo)));
+    view.querySelectorAll('#lBody [data-qpm]').forEach(b=>b.onclick=()=>qtAddPay(S.quotes.find(q=>q.no===b.dataset.qpm)));
     view.querySelectorAll('#lBody [data-qc]').forEach(b=>b.onclick=()=>{const q=S.quotes.find(x=>x.no===b.dataset.qc);qtOpenTab({...qtNew(),...JSON.parse(JSON.stringify(q.cust)),opts:JSON.parse(JSON.stringify(q.opts)).map(x=>({...x,apprDisc:undefined,freeDel:undefined,snap:undefined}))});ui.view='quote';render();window.scrollTo(0,0);toast('Copied into a new draft')});
   };
   view.querySelector('#lQ').addEventListener('input',e=>{ui.ql.q=e.target.value;const r=qtMatches();view.querySelector('#lBody').innerHTML=qtRowsHTML(r);view.querySelector('#lCount').textContent=`${r.length} of ${all.length} quotations`;wire()});
@@ -4916,6 +4951,57 @@ function cdDownload(unsentOnly){
   XLSX.writeFile(wb,`clearance-dynamod-${unsentOnly?'unsent':'all'}-${klDate()}.xlsx`);
   toast('Excel downloaded');
 }
+/* ===== Full account report (18 Dec 2026): clearance receipts + paid showroom quotations for the chosen day, by payment method ===== */
+async function acctReport(){
+  if(typeof XLSX==='undefined')return toast('Excel tool did not load. Check the internet connection');
+  toast('Preparing the account report…');try{await ddLoad()}catch(e){}
+  const dsel=ui.exportDay,inDay=d=>dsel==='all'||d===+dsel,dayTxt=i=>i>=0?DAYS[i].l:'',short=m=>m.startsWith('Credit card')?'Credit card':m;
+  const live=S.sales.filter(s=>inDay(s.day)).sort((a,b)=>a.no.localeCompare(b.no));
+  const voided=S.voided.filter(s=>inDay(s.day)).sort((a,b)=>a.no.localeCompare(b.no));
+  const paidQ=S.quotes.filter(q=>!q.cancel&&q.sent&&inDay(qtPaidDay(q))).sort((a,b)=>a.no.localeCompare(b.no));
+  const changes=S.changes.filter(c=>inDay(c.day));
+  const itemTxt=s=>{const g={};s.lines.filter(l=>l.qty).forEach(l=>{const k=l.id+'|'+unitPrice(l);(g[k]=g[k]||{l,qty:0,ser:[]}).qty+=l.qty;g[k].ser.push(...(l.serials||[]))});
+    return Object.values(g).map(x=>{const ser=[...new Set(x.ser)];return x.qty+'× '+(x.l.item||(stockById(x.l.id)||{}).item||x.l.id)+(ser.length?' ['+ser.join(', ')+']':'')}).join('; ')};
+  const dmNos=x=>{const d=ddFor(x);return [x.dm&&x.dm.status==='pushed'?x.dm.no:'',d?d.invoices.filter(i=>!i.voided).map(i=>i.no).join(', '):'']};
+  // Receipts sheet: one row per receipt
+  const RH=['Receipt','Day','Time','Customer','Phone','Items','Delivery charge','Total','Paid','Balance','Payment method','Reference','Counter','Assisted by','Collection','Dynamod quotation','Dynamod invoice'];
+  const rRows=live.map(s=>[s.no,dayTxt(s.day),s.time||'',s.cust.name,s.cust.phone,itemTxt(s),s.deliv&&!s.deliv.free?(+s.deliv.charge||0):0,+s.total,+s.paid,balanceOf(s),
+    s.payments.filter(p=>+p.amt).map(p=>short(p.method)+(s.payments.length>1?' '+(+p.amt).toFixed(2):'')).join(' + '),s.payments.map(p=>p.ref).filter(Boolean).join('; '),s.counter||'',s.sp?staffName(s.sp):'',MODE_NAME[s.mode]||s.mode,...dmNos(s)]);
+  // Items sheet: one row per unit line
+  const IH=['Receipt','Day','Customer','Article no.','Item','Serial','Qty','Unit price','Amount'];
+  const iRows=[];live.forEach(s=>s.lines.filter(l=>l.qty).forEach(l=>iRows.push([s.no,dayTxt(s.day),s.cust.name,l.id,l.item||(stockById(l.id)||{}).item||'',(l.serials||[]).join(', '),l.qty,unitPrice(l),lineCP(l)])));
+  // Quotations sheet
+  const QH=['Quotation','Paid day','Paid at','Customer','Phone','Items (chosen quotation)','Delivery charge','Total','Payment method','Reference','Assisted by','Marked paid by','Dynamod quotation','Dynamod invoice'];
+  const qRows=paidQ.map(q=>{const o=q.opts[q.sent.opt],sn=o.snap||{};
+    return [q.no,dayTxt(qtPaidDay(q)),q.stageAt||'',q.cust.name,q.cust.phone,'Q'+(q.sent.opt+1)+': '+o.lines.map(l=>l.qty+'× '+(l.cname||l.item)+(l.color&&l.color!=='N/A'?' ('+l.color+')':'')).join('; '),
+      o.mode==='delivery'&&!sn.free?(+sn.charge||0):0,+sn.total||0,q.pay&&q.pay.length?q.pay.map(p=>short(p.method)+(q.pay.length>1?' '+p.amt.toFixed(2):'')).join(' + '):'NOT RECORDED: check Dynamod',
+      (q.pay||[]).map(p=>p.ref).filter(Boolean).join('; '),q.by||staffName(q.owner)||'',q.paidBy||'',...dmNos(q)]});
+  // Payments sheet: one row per payment, both sources, so totals by method are a simple filter
+  const PH=['Source','Receipt / quotation','Day','Customer','Payment method','Amount','Reference','Counter'];
+  const pRows=[];
+  live.forEach(s=>s.payments.filter(p=>+p.amt).forEach(p=>pRows.push(['Clearance receipt',s.no,dayTxt(s.day),s.cust.name,p.method,+p.amt,p.ref||'',s.counter||''])));
+  paidQ.forEach(q=>{const t=+(q.opts[q.sent.opt].snap||{}).total||0;(q.pay&&q.pay.length?q.pay:[{method:'NOT RECORDED',amt:t,ref:''}]).forEach(p=>pRows.push(['Showroom quotation',q.no,dayTxt(qtPaidDay(q)),q.cust.name,p.method,+p.amt,p.ref||'',q.paidBy||'']))});
+  // Cancelled receipts and every refund / extra collection
+  const CH=['When','Receipt','Customer','Type','What changed','Amount (+ collected / − refunded)','Method','By / approved by','Reason'];
+  const cRows=changes.map(c=>{const s=allReceipts().find(x=>x.no===c.no);return [c.when,c.no,s?s.cust.name:'',c.type,c.detail,+c.amount||0,c.method||'',c.by||'',c.reason||'']});
+  voided.forEach(s=>{if(!changes.some(c=>c.no===s.no&&c.type==='Cancel'))cRows.push([s.void.when||'',s.no,s.cust.name,'Cancel','Whole receipt cancelled ('+rm(s.total)+')',-(+s.void.refund||0),s.void.method||'',s.void.by||'',s.void.reason||''])});
+  // Summary
+  const methods=[...new Set([...PAY_METHODS,...pRows.map(r=>r[4])])];
+  const by=(src,m)=>+sum(pRows.filter(r=>r[0]===src&&r[4]===m).map(r=>r[5])).toFixed(2);
+  const SH=['Payment method','Clearance receipts (RM)','Showroom quotations (RM)','Total (RM)'];
+  const sRows=methods.map(m=>[m,by('Clearance receipt',m),by('Showroom quotation',m)]).filter(r=>r[1]||r[2]).map(r=>[...r,+(r[1]+r[2]).toFixed(2)]);
+  const tot=i=>+sum(sRows.map(r=>r[i])).toFixed(2);
+  const summary=[['JOY Clearance · Bangsar · account report'],['Day',dsel==='all'?'All days':DAYS[+dsel].l],['Downloaded',klDate()+' '+nowTime()],[],SH,...sRows,['TOTAL',tot(1),tot(2),tot(3)],[],
+    ['Clearance receipts',live.length,'Value '+rm(sum(live.map(s=>s.total))),'Collected '+rm(sum(live.map(s=>s.paid)))],
+    ['Balance still to collect',live.filter(s=>balanceOf(s)>0.009).length,rm(sum(live.filter(s=>balanceOf(s)>0.009).map(balanceOf)))],
+    ['Cancelled receipts (not in totals)',voided.length,rm(sum(voided.map(s=>s.total)))],
+    ['Paid showroom quotations',paidQ.length,rm(sum(paidQ.map(q=>(q.opts[q.sent.opt].snap||{}).total)))],
+    ['Quotations without payment method',paidQ.filter(q=>!(q.pay&&q.pay.length)).length,'Add it in Counter Orders (+ Add payment method) or check Dynamod']];
+  const wb=XLSX.utils.book_new(),add=(name,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);const w=Math.max(...rows.map(r=>r.length));
+    ws['!cols']=Array.from({length:w},(_,c)=>({wch:Math.min(50,Math.max(8,...rows.map(r=>String(r[c]??'').length))+2)}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add('Summary',summary);add('Payments',[PH,...pRows]);add('Clearance receipts',[RH,...rRows]);add('Clearance items',[IH,...iRows]);add('Paid quotations',[QH,...qRows]);add('Cancelled & refunds',[CH,...cRows]);
+  XLSX.writeFile(wb,`clearance-account-${dsel==='all'?'all-days':DAYS[+dsel].d}.xlsx`);toast('Account report downloaded');
+}
 function renderExport(){
   const day=s=>ui.exportDay==='all'||s.day===+ui.exportDay;
   const rank={failed:0,cancelled:1,changed:2,unsent:3,sent:4};
@@ -4936,9 +5022,9 @@ function renderExport(){
   <div class="card">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
       <div class="field" style="margin:0;min-width:220px"><label for="eDay">Day</label><select id="eDay"><option value="all">All 4 days</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(i)===String(ui.exportDay)?'selected':''}>${d.l}</option>`).join('')}</select></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cdUn">Download unsent (Excel)</button><button class="btn" id="cdAll">Download all (Excel)</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cdUn">Download unsent (Excel)</button><button class="btn" id="cdAll">Download all (Excel)</button><button class="btn" id="acRep">Full account report (Excel)</button></div>
     </div>
-    <div class="note blue" style="margin:12px 0">Clearance receipts only. <b>Send</b> creates a quotation in Dynamod (CASH, location WAR). The counter then makes the invoice, and records the receipt using the method shown in <b>Reference</b>.${TRIAL_NO_DYNAMOD?' <b>Sending is off here until testing is done; Excel works.</b>':''}</div>
+    <div class="note blue" style="margin:12px 0"><b>Full account report</b>: every clearance receipt and paid showroom quotation for the day chosen, with totals by payment method, for accounts. The list below is clearance receipts only. <b>Send</b> creates a quotation in Dynamod (CASH, location WAR). The counter then makes the invoice, and records the receipt using the method shown in <b>Reference</b>.${TRIAL_NO_DYNAMOD?' <b>Sending is off here until testing is done; Excel works.</b>':''}</div>
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Salesman</th><th>Items</th><th>Payment</th><th class="num">Total</th><th>Dynamod</th><th></th></tr></thead><tbody>
     ${list.map(s=>`<tr><td class="mono"><b>${s.no}</b><br><span class="muted">${esc(DAYS[s.day].l.split(' · ')[1])} ${esc(s.time||'')}</span></td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td style="font-size:12.5px">${esc(s.sp?staffName(s.sp):'N/A')}</td><td style="font-size:12.5px">${s.lines.filter(l=>l.qty).map(l=>`${l.qty} × <span class="mono">${esc(l.id)}</span>`).join('<br>')}</td><td style="font-size:12.5px">${esc(cdRef(s))}</td><td class="num">${rm(s.total)}</td><td>${status(s)}</td><td style="white-space:nowrap">${action(s)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No receipts yet</td></tr>'}
     </tbody></table></div>
@@ -4946,6 +5032,7 @@ function renderExport(){
   view.querySelector('#eDay').onchange=e=>{ui.exportDay=e.target.value;render()};
   view.querySelector('#cdUn').onclick=()=>cdDownload(true);
   view.querySelector('#cdAll').onclick=()=>cdDownload(false);
+  view.querySelector('#acRep').onclick=()=>acctReport();
   view.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>cdSend(b.dataset.cd));
   view.querySelectorAll('[data-cdok]').forEach(b=>b.onclick=()=>{const s=cdFind(b.dataset.cdok);confirmBox('Mark '+s.no+' as corrected?','<p>Confirm you have already corrected <b>'+esc(s.dm.no)+'</b> (and its invoice) in Dynamod.</p>','Yes, corrected',()=>{const x=cdFind(s.no);x.dm.sig=cdSig(x);render()})});
 }
