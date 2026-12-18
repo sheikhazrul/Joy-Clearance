@@ -67,7 +67,10 @@ h1,h2,h3{margin:0}
 .qtab.on{border-color:var(--amber);background:var(--amber-soft)}
 .qtab button{background:none;border:0;padding:9px 6px 9px 14px;font-weight:700;cursor:pointer;color:var(--ink);white-space:nowrap}
 .qtab button.x{padding:9px 12px 9px 4px;color:var(--muted);font-size:16px;line-height:1}
+.qtabs>.btn{flex:none;white-space:nowrap}
 .qtab .dot{color:#d98a00}
+.qtab .timer{font-size:12px;margin-left:4px;color:var(--muted)}
+.qtab .timer.low,.qtab .off{font-size:12px;margin-left:4px;color:var(--red)}
 #qtNewTab{flex:none;white-space:nowrap}
 .stocktbl{table-layout:auto}
 .stocktbl td,.stocktbl th{font-size:13px;padding:8px 6px;white-space:normal;overflow-wrap:normal;word-break:normal}
@@ -197,6 +200,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
 /* phone frame */
 .phone{max-width:390px;margin:0 auto;background:#1d1a14;border-radius:36px;padding:12px}
 .phone .screen{background:var(--bg);border-radius:26px;padding:16px 14px 20px;min-height:640px}
+.qrf{background:#fff;border:1px solid #e8e2d2;border-radius:18px;padding:16px}
+.phone .screen.qrs{background:#fff7e3}
+.qrf .field label{font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink)}
+.qrf .opt::placeholder{font-size:12.5px}
+.qrf .adr{display:grid;gap:6px;grid-template-columns:1fr 1fr!important}.qrf .adr.ad1{grid-template-columns:2fr 3fr!important}
+.qrf .adr input{min-width:0;width:100%;padding-left:8px;padding-right:2px}.qrf .adr input::placeholder{font-size:10.5px}
+.qrf .field :is(input,select){border:1px solid #d8d2c2!important;box-shadow:none!important;background-color:#fff}
+.qrf .field :is(input,select):focus{border-color:var(--amber)!important}
+.qrf .check{border:0;box-shadow:none;background:none;padding:4px 0}
+@media(min-width:901px){.qrf{padding:12px}}
+@media(max-width:900px){.phone .screen.qrs{background:none}}
 .phone .ph-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .itemcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .itemcard .nm{font-weight:800;font-size:15px}
@@ -1220,7 +1234,9 @@ const APPROVERS = ['Sheikh Azrul','Shazwan'];                                   
 const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
 // Approver PINs (mockup only: in the live Workboard these are checked on the server, never stored in the page)
 // Manager PINs are checked on the server (edge function verify-pin). None are stored in this page.
-const HOLD_MINUTES = 20;
+const HOLD_MINUTES = 3;
+// Time left on a hold, or "kept" once the sales team confirmed the customer and stopped the timer
+const holdLeft=h=>h.stop?`<span class="timer" title="Timer stopped by ${esc(h.stop.by||'')} at ${esc(h.stop.at||'')}">kept</span>`:`<span class="timer" data-exp="${h.expires}" data-low="60000"></span>`;
 const DYNAMOD = {priceCode:'1',group:'NA',udGroup:'NA',currency:'MYR',term:'CASH',location:'WAR',account:'50030',taxCode:'SV0',taxType:'06',};
 
 /* ================= STATE ================= */
@@ -1305,12 +1321,12 @@ function freshState(){
   return st;
 }
 function freshUI(){
-  return qtTabsInit({view:ui?ui.view:'dash', floor:{sp:'CL',queue:'',q:'',found:null,qty:1},
+  return ctTabsInit(qtTabsInit({view:ui?ui.view:'dash', floor:{sp:'CL',queue:'',q:'',found:null,qty:1},
     counter:{queue:'',sp:'',q:'',phone:'',name:'',email:'',address:'',mode:'carry',delivDate:'',delivCharge:'',combineInv:'',showroomAmt:'',area:'',express:false,freeDel:null,pickDate:'',transporter:'',
       payments:[{method:'DuitNow QR',amt:'',ref:''}],extraDisc:0,approvals:[],photo:false,terms:false,err:'',browse:true,bq:''},
     stockQ:'', stockCond:'', exportDay:'all', rq:'', rStatus:'', opsMode:'', opsStatus:'open', opsQ:'', ql:{q:'',status:''}, ol:{q:'',status:''}, cQ:'', cMode:'', cStatus:'',
-    qf:{step:'form',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
-    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''});
+    qf:{step:'form',phone:'',name:'',email:'',address:'',a1:'',a2:'',a4:'',a5:'',area:'',consent:false,known:false,err:'',no:null,existing:false}, qFilter:'', qSearch:'', batchSize:10,
+    sf:{step:'form',showroom:'',phone:'',name:'',email:'',address:'',a1:'',a2:'',a4:'',a5:'',area:'',consent:false,known:false,err:'',phoneSaved:''}, cuQ:'', cuSrc:'', cuShow:''}));
 }
 
 /* ================= HELPERS ================= */
@@ -1357,8 +1373,8 @@ function goneTag(s,serial,short){
   const pick=a=>{const m=a.filter(hit);return m.length?m:a.filter(l=>l.id===s.id)};
   const held=pick(S.holds);
   if(held.length&&!(k&&S.sales.some(x=>x.lines.some(hit))))return held.map(h=>{const g=regByNo(h.queue);
-    if(short)return `<span class="pill p-amber">ON HOLD</span><div style="font-size:11px;line-height:1.35;font-weight:600" title="${esc(g?g.name:'')}">Queue ${esc(h.queue)}<br><span class="timer" data-exp="${h.expires}"></span></div>`;
-    return `<span style="display:inline-block"><span class="pill p-amber">ON HOLD</span> <span style="font-size:11.5px">Queue ${esc(h.queue)}${g?' · '+esc(g.name):''} · <span class="timer" data-exp="${h.expires}"></span></span></span>`}).join(' ');
+    if(short)return `<span class="pill p-amber">ON HOLD</span><div style="font-size:11px;line-height:1.35;font-weight:600" title="${esc(g?g.name:'')}">Queue ${esc(h.queue)}<br>${holdLeft(h)}</div>`;
+    return `<span style="display:inline-block"><span class="pill p-amber">ON HOLD</span> <span style="font-size:11.5px">Queue ${esc(h.queue)}${g?' · '+esc(g.name):''} · ${holdLeft(h)}</span></span>`}).join(' ');
   let no=S.sales.filter(x=>x.lines.some(hit)).map(x=>x.no);if(!no.length)no=S.sales.filter(x=>x.lines.some(l=>l.id===s.id)).map(x=>x.no);
   return `<span class="pill p-red">SOLD OUT</span>${no.length?` <span style="font-size:11px${short?';display:block;line-height:1.35':''}">${esc(no.slice(0,3).join(', '))}${no.length>3?' +'+(no.length-3):''}</span>`:''}`}
 function staffName(c){const s=STAFF.find(x=>x.code===c);return s?s.name:c}
@@ -1394,7 +1410,7 @@ function condPill(c){if(!c)return '<span class="pill p-grey">—</span>';const c
 
 function expireHolds(){
   const now=Date.now(), before=S.holds.length;
-  S.holds=S.holds.filter(h=>h.expires>now);
+  S.holds=S.holds.filter(h=>h.stop||h.expires>now);
   return before!==S.holds.length;
 }
 
@@ -1847,7 +1863,7 @@ function renderQueue(){
   view.innerHTML=`
   <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
-    <div class="phone"><div class="screen" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
+    <div class="phone"><div class="screen qrs" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
       <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
@@ -1925,9 +1941,36 @@ function renderQueue(){
   tickTimers();tickCountdowns();
 }
 
-/* ----- what the customer sees on their phone after scanning ----- */
+/* ----- what the customer sees on their phone after scanning (keep the same as q.html and s.html) ----- */
+// Address in short boxes, joined into one line in f.address, same as the QR pages.
+const ADR_K=['a1','a2','a4','a5'];
+function adrBoxes(k,f){
+  const b=(x,ph,o='')=>`<input id="${k}${x.toUpperCase()}" type="text" value="${esc(f[x]||'')}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" ${o}>`;
+  return `<div class="field"><label for="${k}A1">Delivery address</label>
+      <div class="adr ad1">${b('a1','Unit / house no.')}${b('a2','Jalan / road / taman')}</div>
+      <div class="adr" style="margin-top:6px">${b('a4','Postcode (optional)','class="opt" inputmode="numeric" maxlength="5"')}${b('a5','City (optional)','class="opt"')}</div></div>`;
+}
+// A saved one-line address goes back into the boxes. f.address itself only changes when someone edits a box.
+function adrFill(f){
+  let t=String(f.address||'').replace(/\s*\n\s*/g,', ').trim();f.a1=f.a2=f.a4=f.a5='';f.adrEdited=false;
+  const z=t.match(/^(.*?)[,\s]+(\d{5})(?:[,\s]+([^,\d]+))?$/);if(z){t=z[1];f.a4=z[2];f.a5=(z[3]||'').trim()}
+  const c=t.indexOf(','),h=c>0&&c<=20&&/\d/.test(t.slice(0,c))?[0,t.slice(0,c),t.slice(c+1)]:t.match(/^((?:no\.?\s*)?\S*\d\S*)\s+(.+)$/i);
+  if(h){f.a1=h[1].trim();f.a2=h[2].trim()}else f.a2=t;
+}
+// A returning customer's untouched saved address is accepted even if it does not split neatly.
+const adrOk=f=>!!(f.a1.trim()&&f.a2.trim())||(f.known&&!f.adrEdited&&addrOk(f.address));
+function bindAdr(k,f,g){
+  ADR_K.forEach(x=>g('#'+k+x.toUpperCase()).addEventListener('input',e=>{
+    if(x==='a4')e.target.value=e.target.value.replace(/\D/g,'');
+    f[x]=e.target.value;f.adrEdited=true;
+    const v=ADR_K.map(y=>f[y].trim());f.address=[v[0],v[1],(v[2]+' '+v[3]).trim()].filter(Boolean).join(', ');
+    // Postcode picks the area only when it is clearly Zone 1 and the area is still empty
+    if(x!=='a4'||f.a4.length!==5||f.area)return;const n=+f.a4;
+    const a=n>=50000&&n<=60999?'Kuala Lumpur':n>=62000&&n<=62999?'Putrajaya':(n>=40000&&n<=43999)||(n>=46000&&n<=47999)||(n>=63000&&n<=68199)?'Selangor (except areas below)':'';
+    if(a){f.area=a;g('#'+k+'Area').value=a}}));
+}
 function customerScreen(f,dayLbl,batch){
-  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Bangsar Clearance</div><div class="muted" style="font-size:12px">17–20 Dec 2026 · ${esc(dayLbl)}</div></div>`;
+  const head=`<div style="text-align:center;margin-bottom:12px"><img src="icons/icon-192.png" width="46" height="46" alt="JOY" style="display:inline-block;border-radius:10px"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Bangsar Clearance</div><div class="muted" style="font-size:12px">17–20 Dec 2026 · registration from 8:30 AM · tent opens 10:00 AM</div></div>`;
   if(f.step!=='done'&&simNow()<atMin(QR_OPEN_MIN)){
     return head+`<div style="background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 14px;text-align:center">
       <div style="font-size:30px">⏳</div><div style="font-weight:800;font-size:16px;margin-top:4px">QR registration opens at 8:30 AM</div>
@@ -1947,17 +1990,18 @@ function customerScreen(f,dayLbl,batch){
       <div style="margin-top:12px;font-size:13px">${st==='called'?'<b style="color:var(--blue)">Your number has been called! Please come to the tent entrance.</b>':st==='served'?'<b style="color:var(--green)">Thank you for shopping with us!</b>':waitBox(q,batch,ahead)}</div>
       <div class="hint" style="margin-top:10px">Stay nearby. We'll announce your number at the clearance tent. Your details are saved, so checkout will be faster.</div>
     </div>
-    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="cfReset">↺ Demo: register another family</button></div>`;
+    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="cfReset">Register another person</button></div>`;
   }
   const err=f.err?`<div class="note red" style="margin-bottom:10px;font-size:12.5px">${f.err}</div>`:'';
-  return head+`<div style="font-weight:800;margin-bottom:2px">Get your queue number</div><div class="muted" style="font-size:12px;margin-bottom:10px">One number per family. All fields are required.</div>${err}
-    <div class="field"><label for="cfPhone">Phone no.</label><input id="cfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="cfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
+  return head+`<div class="qrf">${err}
+    <div class="field"><label for="cfPhone">Phone no.</label><input id="cfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="cfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':''}</span></div>
     <div class="field"><label for="cfName">Full name</label><input id="cfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="cfEmail">Email (optional)</label><input id="cfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="cfAddr">Delivery address</label><textarea id="cfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
+    <div class="field"><label for="cfEmail">Email</label><input id="cfEmail" class="opt" type="email" placeholder="Email (optional)" value="${esc(f.email)}" autocomplete="email"></div>
+    ${adrBoxes('cf',f)}
     <div class="field"><label for="cfArea">Area / state</label><select id="cfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
-    <label class="check" style="font-size:12px"><input type="checkbox" id="cfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts, in line with the PDPA.</span></label>
-    <button class="btn primary big" id="cfGo">Get my queue number</button>`;
+    <label class="check" style="font-size:12px"><input type="checkbox" id="cfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for this purchase, delivery and receipts (including by WhatsApp), in line with the PDPA.</span></label>
+    <button class="btn primary big" id="cfGo">Get my queue number</button>
+    <div class="muted" style="text-align:center;font-size:12.5px;margin-top:8px">One number per family.</div></div>`;
 }
 function waitBox(q,batch,ahead){
   const est=estimateCall(q), [a,b]=blockOf(q.no), before=simNow()<atMin(SHOP_OPEN_MIN);
@@ -1978,13 +2022,13 @@ function bindCustomerScreen(){
   if(g('#cfReset'))g('#cfReset').onclick=()=>{ui.qf=freshUI().qf;render()};
   if(!g('#cfGo'))return;
   const keepF=(sel,k,tf)=>g(sel).addEventListener('input',e=>{f[k]=tf?tf(e.target.value):e.target.value});
-  keepF('#cfName','name');keepF('#cfEmail','email');keepF('#cfAddr','address');
+  keepF('#cfName','name');keepF('#cfEmail','email');bindAdr('cf',f,g);
   g('#cfArea').onchange=e=>f.area=e.target.value;
   g('#cfOk').onchange=e=>f.consent=e.target.checked;
   g('#cfPhone').addEventListener('input',e=>{f.phone=e.target.value;const ph=cleanPhone(f.phone);
     const known=S.customers[ph]||S.queue.slice().reverse().find(q=>q.phone===ph);
     if(known&&!f.known){f.known=true;f.name=niceName(known.name);f.email=known.email||f.email;f.address=known.address||f.address;f.area=known.area||f.area;
-      g('#cfName').value=f.name;g('#cfEmail').value=f.email;g('#cfAddr').value=f.address;g('#cfArea').value=f.area;
+      g('#cfName').value=f.name;g('#cfEmail').value=f.email;adrFill(f);ADR_K.forEach(x=>g('#cf'+x.toUpperCase()).value=f[x]);g('#cfArea').value=f.area;
       g('#cfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
   g('#cfGo').onclick=async()=>{
     if(simNow()<atMin(QR_OPEN_MIN)){toast('Registration opens at 8:30 AM');render();return}
@@ -1992,7 +2036,7 @@ function bindCustomerScreen(){
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
-    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
+    if(!adrOk(f))err.push('Please key in your unit / house no. and jalan / road / taman.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
@@ -2094,7 +2138,7 @@ function renderCustomers(){
   view.innerHTML=ddBar()+`
   <div class="grid custsplit" style="grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start">
   <div>
-    <div class="phone"><div class="screen" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
+    <div class="phone"><div class="screen qrs" style="min-height:690px">${showroomScreen(ui.sf)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
       <div class="rc-t" style="margin-bottom:6px">QR AT THE SHOWROOM COUNTER</div>
       <div id="srQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
@@ -2152,7 +2196,7 @@ function dynamodCard(c){
     r.querySelector('#dcAll').onclick=()=>cp([c.name,c.phone,c.email||'',c.address||'',c.area||''].join('\t'));});
 }
 function showroomScreen(f){
-  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Design Studio</div><div class="muted" style="font-size:12px">Customer details</div></div>`;
+  const head=`<div style="text-align:center;margin-bottom:12px"><img src="${JOY_LOGO}" width="46" height="46" alt="JOY" style="display:inline-block"><div style="font-weight:800;font-size:16px;margin-top:4px">JOY Design Studio</div><div class="muted" style="font-size:12px">Register for your quotation</div></div>`;
   if(f.step==='done'){const c=S.customers[f.phoneSaved]||{};
     return head+`<div style="background:#fff;border:2px solid var(--amber);border-radius:18px;padding:20px 14px;text-align:center">
       <div style="font-size:34px">✅</div>
@@ -2162,17 +2206,18 @@ function showroomScreen(f){
       <div style="font-size:28px;font-weight:800;letter-spacing:.02em">${esc(fmtPhone(c.phone))}</div>
       <div class="muted" style="font-size:12px;margin-top:2px">${esc(c.showroom||'')} showroom</div>
       <div class="hint" style="margin-top:14px">Our staff will find your details with your phone number, so you don't need to fill in anything else at the counter.</div></div>
-    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="sfReset">↺ Demo: another customer</button></div>`;}
+    <div style="text-align:center;margin-top:14px"><button class="linkbtn" id="sfReset">Register another person</button></div>`;}
   const err=f.err?`<div class="note red" style="margin-bottom:10px;font-size:12.5px">${f.err}</div>`:'';
-  return head+`<div style="font-weight:800;margin-bottom:2px">Fill in your details</div><div class="muted" style="font-size:12px;margin-bottom:10px">Saves time at the counter and for delivery. All fields are required.</div>${err}
+  return head+`<div class="qrf">${err}
     <div class="field"><label for="sfShow">Which showroom are you at?</label><select id="sfShow"><option value="">— select —</option>${SHOWROOMS.map(s=>`<option ${s===f.showroom?'selected':''}>${s}</option>`).join('')}</select></div>
-    <div class="field"><label for="sfPhone">Phone no.</label><input id="sfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="sfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':'Bought from JOY before? Your details fill in automatically.'}</span></div>
+    <div class="field"><label for="sfPhone">Phone no.</label><input id="sfPhone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="012-345 6789"><span class="hint" id="sfHint">${f.known?'<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.':''}</span></div>
     <div class="field"><label for="sfName">Full name</label><input id="sfName" type="text" value="${esc(f.name)}" autocomplete="name"></div>
-    <div class="field"><label for="sfEmail">Email (optional)</label><input id="sfEmail" type="email" value="${esc(f.email)}" autocomplete="email"></div>
-    <div class="field"><label for="sfAddr">Delivery address</label><textarea id="sfAddr" rows="3" autocomplete="street-address" placeholder="e.g. 12, Jalan Maarof,&#10;Taman Bangsar,&#10;59000 Kuala Lumpur">${esc(f.address)}</textarea><span class="hint">House / unit no., jalan and taman. Postcode is optional.</span></div>
+    <div class="field"><label for="sfEmail">Email</label><input id="sfEmail" class="opt" type="email" placeholder="Email (optional)" value="${esc(f.email)}" autocomplete="email"></div>
+    ${adrBoxes('sf',f)}
     <div class="field"><label for="sfArea">Area / state</label><select id="sfArea"><option value="">— select —</option>${AREAS.map(a=>`<option ${a[0]===f.area?'selected':''}>${esc(a[0])}</option>`).join('')}</select></div>
-    <label class="check" style="font-size:12px"><input type="checkbox" id="sfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for my purchase, delivery and receipts, in line with the PDPA.</span></label>
-    <button class="btn primary big" id="sfGo">Save my details</button>`;
+    <label class="check" style="font-size:12px"><input type="checkbox" id="sfOk" ${f.consent?'checked':''}><span>I agree that JOY Design Studio may use my details for my quotation, invoice, receipt and delivery (including by WhatsApp), in line with the PDPA.</span></label>
+    <button class="btn primary big" id="sfGo">Register</button>
+    <div class="muted" style="text-align:center;font-size:12.5px;margin-top:8px">Your details are kept private.</div></div>`;
 }
 function fmtPhone(p){p=String(p||'');return p.length>=10?p.slice(0,3)+'-'+p.slice(3,p.length-4)+' '+p.slice(-4):p}
 function bindShowroomScreen(){
@@ -2180,13 +2225,13 @@ function bindShowroomScreen(){
   if(g('#sfReset'))g('#sfReset').onclick=()=>{ui.sf=freshUI().sf;render()};
   if(!g('#sfGo'))return;
   const keepF=(sel,k)=>g(sel).addEventListener('input',e=>{f[k]=e.target.value});
-  keepF('#sfName','name');keepF('#sfEmail','email');keepF('#sfAddr','address');
+  keepF('#sfName','name');keepF('#sfEmail','email');bindAdr('sf',f,g);
   g('#sfShow').onchange=e=>f.showroom=e.target.value;
   g('#sfArea').onchange=e=>f.area=e.target.value;
   g('#sfOk').onchange=e=>f.consent=e.target.checked;
   g('#sfPhone').addEventListener('input',e=>{f.phone=e.target.value;const known=S.customers[cleanPhone(f.phone)];
     if(known&&!f.known){f.known=true;f.name=niceName(known.name||'');f.email=known.email||f.email;f.address=known.address||f.address;f.area=known.area||f.area;
-      g('#sfName').value=f.name;g('#sfEmail').value=f.email;g('#sfAddr').value=f.address;g('#sfArea').value=f.area;
+      g('#sfName').value=f.name;g('#sfEmail').value=f.email;adrFill(f);ADR_K.forEach(x=>g('#sf'+x.toUpperCase()).value=f[x]);g('#sfArea').value=f.area;
       g('#sfHint').innerHTML='<span class="pill p-green">Welcome back!</span> We filled in your details. Please check them.'}});
   g('#sfGo').onclick=()=>{
     const ph=cleanPhone(f.phone),err=[];
@@ -2194,7 +2239,7 @@ function bindShowroomScreen(){
     if(!validMy(ph))err.push('Key in a valid Malaysian mobile number (e.g. 012-345 6789).');
     if(f.name.trim().length<2)err.push('Full name is required.');
     if(f.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()))err.push('Key in a valid email, or leave it blank.');
-    if(!addrOk(f.address))err.push('Please key in the delivery address: house / unit no., jalan and taman (e.g. 12, Jalan Maarof, Taman Bangsar). Postcode is optional.');
+    if(!adrOk(f))err.push('Please key in your unit / house no. and jalan / road / taman.');
     if(!f.area)err.push('Pick your area / state.');
     if(!f.consent)err.push('Please tick the consent box.');
     if(err.length){f.err=err.join('<br>');render();return}
@@ -2238,7 +2283,7 @@ function renderFloor(){
     </div>`:''}
     <h3>Active holds (${holds.length})</h3>
     ${holds.length?holds.map(h=>{const s=stockById(h.id);return `<div class="holditem"><div><div><b>Q${esc(h.queue)}</b> · ${esc(s?s.item:h.id)} ×${h.qty}</div><div class="muted" style="font-size:12px">${esc(h.id)} · ${staffName(h.sp)}</div></div>
-      <div style="text-align:right"><div class="timer" data-exp="${h.expires}"></div><button class="linkbtn" data-rel="${h.hid}" style="font-size:12px">Release</button></div></div>`}).join(''):'<div class="empty">No items on hold</div>'}
+      <div style="text-align:right"><div>${holdLeft(h)}</div><button class="linkbtn" data-rel="${h.hid}" style="font-size:12px">Release</button></div></div>`}).join(''):'<div class="empty">No items on hold</div>'}
   </div></div>
   <div class="card">
     <h2>How the floor hold works</h2>
@@ -2287,6 +2332,8 @@ function tickTimers(){
 }
 
 /* ================= COUNTER ================= */
+// Delivery area list without prices, for 3b (the charge is on the showroom invoice)
+const areaOptions=cur=>`<option value="">— select —</option>${[1,2,3].map(z=>`<optgroup label="Zone ${z}">${AREAS.filter(a=>a[1]===z).map(a=>`<option ${a[0]===cur?'selected':''}>${esc(a[0])}</option>`).join('')}</optgroup>`).join('')}`;
 // Counter item list: one row per unit. A serial typed as 1, 001 or #001 puts that exact unit on top.
 function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUnitRows();if(!q)return rows;
   const num=/^#?\d+$/.test(q)?String(+q.replace('#','')):'';
@@ -2294,7 +2341,41 @@ function counterRows(q){q=String(q||'').trim().toLowerCase();let rows=counterUni
   rows=rows.filter(hit);
   if(num)rows.sort((a,b)=>(serialKey(b.serial)===num)-(serialKey(a.serial)===num));
   return rows}
-function cartHolds(){return ui.counter.queue?S.holds.filter(h=>h.queue===ui.counter.queue):[]}
+/* ---- customer tabs: each customer at this counter keeps their own bill; ui.counter always points at the open one ---- */
+function ctTabsInit(u){u.ctTabs=[u.counter];u.ctAct=0;Object.defineProperty(u,'counter',{configurable:true,enumerable:false,get(){return this.ctTabs[this.ctAct]},set(v){this.ctTabs[this.ctAct]=v}});return u}
+const ctNew=()=>freshUI().counter;
+const ctHolds=c=>c.queue?S.holds.filter(h=>h.queue===c.queue):[];
+const ctPaid=c=>c.payments.some(p=>+p.amt>0);
+const ctBlank=c=>!c.queue&&!c.phone&&!c.name&&!ctPaid(c);
+const ctName=c=>[c.queue,c.name||c.phone].filter(Boolean).join(' · ')||'New customer';
+// Opens an empty tab: uses the one already there, otherwise adds one
+function ctOpenNew(){const t=ui.ctTabs;let k=t.findIndex(ctBlank);if(k<0){t.push(ctNew());k=t.length-1}ui.ctAct=k;return t[k]}
+function ctDrop(c){const t=ui.ctTabs,k=t.indexOf(c);if(k<0)return;t.splice(k,1);if(!t.length)t.push(ctNew());ui.ctAct=Math.min(ui.ctAct>k?ui.ctAct-1:ui.ctAct,t.length-1)}
+// Remembers what each tab had on hold, so items whose hold has ended are named instead of quietly leaving the bill
+function ctLost(c){
+  if(c.seenQ!==c.queue){c.seenQ=c.queue;c.seen={}}
+  const hs=ctHolds(c);hs.forEach(h=>{c.seen[h.hid]={id:h.id,qty:h.qty,serials:h.serials||[]}});
+  const back=x=>hs.some(h=>h.id===x.id&&(x.serials.length?x.serials.every(z=>(h.serials||[]).includes(z)):true));
+  Object.keys(c.seen).forEach(k=>{if(!hs.some(h=>h.hid===k)&&(back(c.seen[k])||!stockById(c.seen[k].id)))delete c.seen[k]});
+  return Object.keys(c.seen).filter(k=>!hs.some(h=>h.hid===k)).map(k=>c.seen[k])}
+function ctTabsHTML(){return `<div class="qtabs" role="tablist" aria-label="Customers at this counter">${ui.ctTabs.map((t,k)=>{const lost=ctLost(t).length,hs=ctHolds(t),on=k===ui.ctAct;
+  return `<div class="qtab ${on?'on':''}"><button type="button" role="tab" aria-selected="${on}" data-ctab="${k}">${esc(ctName(t))}${hs.length?' '+holdLeft(hs.find(h=>!h.stop)?{expires:Math.min(...hs.filter(h=>!h.stop).map(h=>h.expires))}:hs[0]):''}${lost?' <span class="off">hold ended</span>':''}</button><button type="button" class="x" data-ctx="${k}" aria-label="Close ${esc(ctName(t))}">×</button></div>`}).join('')}<button type="button" class="btn small" id="ctNewTab">+ New customer</button></div>`}
+function ctBind(){
+  const go=()=>{render();window.scrollTo(0,0)};
+  view.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ui.ctAct=+b.dataset.ctab;go()});
+  view.querySelector('#ctNewTab').onclick=()=>{ctOpenNew();go()};
+  view.querySelectorAll('[data-ctx]').forEach(b=>b.onclick=()=>{const c=ui.ctTabs[+b.dataset.ctx],n=sum(ctHolds(c).map(h=>h.qty)),shut=()=>{ctDrop(c);go()};
+    if(!n&&!ctPaid(c))return shut();
+    openModal(`<h2>Close this customer?</h2><p style="margin:6px 0 12px"><b>${esc(ctName(c))}</b> ${n?`has ${n} item${n>1?'s':''} on hold`:'has a payment keyed in'}. The sale is <b>not completed</b>, and what was keyed in here will be cleared.</p>
+      <div class="actions" style="flex-wrap:wrap"><button class="btn" id="ctKeep">Keep open</button>${n?'<button class="btn danger" id="ctRel">Close and release items</button>':''}<button class="btn primary" id="ctShut">${n?'Close, items stay on hold':'Close'}</button></div>`,r=>{
+      r.querySelector('#ctKeep').onclick=closeModal;
+      r.querySelector('#ctShut').onclick=()=>{closeModal();shut()};
+      if(n)r.querySelector('#ctRel').onclick=()=>{closeModal();S.holds=S.holds.filter(h=>h.queue!==c.queue);shut();toast('Items released')}})});
+  tickTimers();   // show the time left at once
+  const bar=view.querySelector('.qtabs'),on=bar.querySelector('.qtab.on');   // keep the open tab in sight on phones
+  if(on&&on.offsetLeft-bar.offsetLeft+on.offsetWidth>bar.clientWidth)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-12;
+}
+function cartHolds(){return ctHolds(ui.counter)}
 const cartAllNow=()=>{const h=cartHolds();return h.length>0&&h.every(x=>isNowId(x.id))};
 // A bill with only today-only items cannot be delivered or kept, and own transport must collect today
 function fixCartMode(){const c=ui.counter;if(!cartAllNow())return;if(AWAY_MODES.includes(c.mode))c.mode='carry';if(c.mode==='transport')c.pickDate=DAYS[S.day].d}
@@ -2332,7 +2413,8 @@ function renderCounter(){
   if(!c.sp && !c.spSet && spFromHolds.length) c.sp=spFromHolds[0];
   const rrpTotal=sum(sale.lines.map(l=>{const s=stockById(l.id);return s?s.rrp*l.qty:0}));
 
-  view.innerHTML=`
+  const tabs=ctTabsHTML(), lost=ctLost(c);
+  view.innerHTML=`${tabs}
   <div class="counter-grid">
   <div class="grid" style="align-content:start">
     <div class="card">
@@ -2346,7 +2428,7 @@ function renderCounter(){
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)}${reg.email?' · '+esc(reg.email):''}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
       <div class="field"><label for="cCode">Search item to add</label>
         <input id="cCode" type="text" enterkeyhint="done" value="${esc(c.bq||'')}" placeholder="Item, colour, article no. or serial no. (e.g. #001)" autocomplete="off">
-        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no., so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
+        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no. for '+HOLD_MINUTES+' minutes, so other counters can\'t sell them. When the customer confirms, tap <b>Stop timer</b> to keep them.':'Key in the queue no. first.'}</span></div>
       <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Show item list'}</button></div>
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
         <div style="max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px">
@@ -2355,9 +2437,13 @@ function renderCounter(){
           <div style="text-align:right;white-space:nowrap"><b>${rm0(s.cp)}</b><br><span class="strike" style="font-size:11px">${rm0(s.rrp)}</span></div>
           <button class="btn small ${a>0?'primary':''}" style="flex:none" data-pick="${esc(s.id)}" ${serial?`data-serial="${esc(serial)}"`:''} ${a>0?'':'disabled'}>+ Add</button></div>`}).join('')||'<div class="empty">No match</div>'}
         </div></div>`:''}
+      ${lost.length?`<div class="note red" style="margin-bottom:10px"><b>No longer on hold for this customer:</b>${lost.map(x=>{const s=stockById(x.id),free=avail(x.id)>0&&!x.serials.some(z=>serialTaken(x.id,z));return `<div style="margin-top:4px">${esc(s.item)} ${esc(x.serials.join(', '))}${x.qty>1?' ×'+x.qty:''} · ${free?'still available':goneTag(s,x.serials[0]||'')}</div>`}).join('')}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" id="ctAgain">Hold again</button><button class="btn small" id="ctForget">Remove from bill</button></div></div>`:''}
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
+      ${holds.length?(holds.some(h=>!h.stop)?`<div class="note" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>On hold for this customer · ${holdLeft({expires:Math.min(...holds.filter(h=>!h.stop).map(h=>h.expires))})}</span><button class="btn small primary" id="ctStop">Customer confirmed · stop timer</button></div>`
+        :`<div class="note green" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>Kept on hold</b> · timer stopped by ${esc(holds[0].stop.by||'—')} at ${esc(holds[0].stop.at||'')}. Stays until sold or released (✕).</span><button class="linkbtn" id="ctRestart">Start timer again</button></div>`):''}
       <div class="totals" style="margin-top:10px">
         <div><span class="muted">Normal price (RRP)</span><span class="strike">${rm(rrpTotal)}</span></div>
         <div><span>Clearance subtotal</span><span>${rm(sub)}</span></div>
@@ -2389,6 +2475,8 @@ function renderCounter(){
       ${c.mode==='combine'?`<div class="note blue" style="margin-bottom:10px"><b>No delivery charge on this receipt.</b> The customer is also buying inside the showroom, so delivery is charged on the showroom invoice, and the clearance items go on the same delivery.</div>
         <div class="field"><label for="cInv">Showroom invoice no. (optional now)</label><input id="cInv" type="text" value="${esc(c.combineInv)}" placeholder="INVBS…" style="text-transform:uppercase">
         <span class="hint">Usually they pay here first and shop inside after. Leave it blank and link the invoice later from <b>Dashboard → Receipts</b>.</span></div>`:''}
+      ${c.mode==='combine'?`<div class="field"><label for="cAddr">Delivery address *</label><textarea id="cAddr">${esc(c.address||'')}</textarea><span class="hint">Check it with the customer and correct it here if wrong.</span></div>
+        <div class="field"><label for="cArea">Delivery area *</label><select id="cArea">${areaOptions(c.area)}</select></div>`:''}
       ${c.mode==='delivery'?(()=>{const d=sale.deliv, what=c.mode==='combine'?'clearance + showroom order':'clearance total';
         let note='';
         if(!d.zone) note='<div class="note blue">Pick the delivery area to get the zone and charge.</div>';
@@ -2455,18 +2543,22 @@ function renderCounter(){
   const keep=(sel,key,tf)=>{const el=$(sel);if(el)el.addEventListener('input',e=>{c[key]=tf?tf(e.target.value):e.target.value})};
   const loadQ=()=>{let v=$('#cQ').value.trim();
     if(/[a-z]/i.test(v)){const r=cFind(v);if(r.length===1)v=r[0].phone;else{toast(r.length?'Pick the customer from the list below':'No customer found. Key in the queue no. or phone');return}}
-    c.sp='';c.spSet=false;c.err='';
+    // Another customer typed while this bill has items: give them their own tab, so this bill is not overwritten
+    const tabFor=same=>{const t=same||!cartHolds().length?c:ctOpenNew();t.sp='';t.spSet=false;t.err='';return t};
     // A phone number typed here finds today's QR registration and uses its queue number
     const digits=cleanPhone(v);
     if(digits.length>=9){const r=regByPhone(digits);
       if(r){v=String(r.no)}
       else{const cu=S.customers[digits];toast(cu?`${cu.name} didn't register a queue number today. Key in a queue no.; their details will fill in from the phone.`:'No registration today for that phone. Key in a queue no.');
-        if(cu){c.phone=digits;c.name=cu.name;c.email=cu.email||'';c.address=cu.address||'';c.area=cu.area||''}render();return}}
-    if(v!==c.queue){c.extraDisc=0;c.approvals=[];c.freeDel=null;c.lowDel=null;c.delivCharge=''}
-    c.queue=v;
-    const reg=c.queue&&regByNo(c.queue);
-    if(reg){c.phone=reg.phone;c.name=reg.name;c.email=reg.email;c.address=reg.address;c.area=reg.area}
-    render();if(c.queue)toast(reg?`Queue ${c.queue}: ${reg.name} (details filled in)`:'Queue '+c.queue+': not registered. Key in details below.');};
+        if(cu){const t=tabFor(cleanPhone(c.phone)===digits);t.phone=digits;t.name=cu.name;t.email=cu.email||'';t.address=cu.address||'';t.area=cu.area||''}render();return}}
+    const open=v&&ui.ctTabs.find(t=>t!==c&&t.queue===v);
+    if(open){if(ctBlank(c))ctDrop(c);ui.ctAct=ui.ctTabs.indexOf(open);render();toast('Queue '+v+' is already open in this tab');return}
+    const t=tabFor(v===c.queue);
+    if(v!==t.queue){t.extraDisc=0;t.approvals=[];t.freeDel=null;t.lowDel=null;t.delivCharge=''}
+    t.queue=v;
+    const reg=t.queue&&regByNo(t.queue);
+    if(reg){t.phone=reg.phone;t.name=reg.name;t.email=reg.email;t.address=reg.address;t.area=reg.area}
+    render();if(t.queue)toast(reg?`Queue ${t.queue}: ${reg.name} (details filled in)`:'Queue '+t.queue+': not registered. Key in details below.');};
   const cPeople=()=>{const m=new Map(),add=x=>{if(!x)return;const k=cleanPhone(x.phone);if(!k||m.has(k))return;m.set(k,{name:x.name||'',phone:k,area:x.area||''})};
     Object.values(S.customers).forEach(add);S.queue.forEach(add);S.quotes.forEach(q=>add(q.cust));S.sales.forEach(s=>add(s.cust));return [...m.values()]};
   const cFind=txt=>{const tx=txt.trim().toLowerCase(),qd=cleanPhone(tx),isNum=/^[\d\s+\-()]+$/.test(tx)&&qd;
@@ -2495,8 +2587,8 @@ function renderCounter(){
     const us=unitSerials(s);
     if(us&&!serial)serial=us.find(z=>!serialTaken(s.id,z))||'';   // article typed: give the first free unit
     if(serial&&serialTaken(s.id,serial)){toast('Serial '+serial+' is sold or held');return}
-    const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length));
-    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{})});
+    const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length)),kept=cartHolds().find(h=>h.stop);
+    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{}),...(kept?{stop:kept.stop}:{})});
     if(typeof codeArg!=='string')typed=true;if(typed)c.bq='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typed)view.querySelector('#cCode').focus();};
   view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick,b.dataset.serial));
   if($('#cBrowse'))$('#cBrowse').onclick=()=>{c.browse=!c.browse;render()};
@@ -2511,7 +2603,12 @@ function renderCounter(){
     const m=counterRows(t);if(!m.length){toast('No item matches "'+t+'"');return}
     const ids=new Set(m.map(r=>r.s.id));if(ids.size>1||(m[0].serial&&m.length>1)){toast(m.length+' matches. Tap + Add on the right one');return}
     add(m[0].s.id,m[0].serial,true)});
-  view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);c.delivCharge='';render()});
+  view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);delete c.seen[b.dataset.rm];c.delivCharge='';render()});
+  ctBind();
+  if($('#ctStop'))$('#ctStop').onclick=()=>{const st={by:(myProfile&&myProfile.name)||'',at:nowTime()};cartHolds().forEach(h=>h.stop=st);render();toast('Timer stopped. Items stay on hold for queue '+c.queue)};
+  if($('#ctRestart'))$('#ctRestart').onclick=()=>{cartHolds().forEach(h=>{delete h.stop;h.expires=Date.now()+HOLD_MINUTES*60000});render();toast('Hold timer started again: '+HOLD_MINUTES+' minutes')};
+  if($('#ctAgain'))$('#ctAgain').onclick=()=>lost.forEach(x=>{for(let i=0;i<(x.serials.length?1:x.qty);i++)add(x.id,x.serials[0]||'')});
+  if($('#ctForget'))$('#ctForget').onclick=()=>{c.seen={};render()};
   if($('#cDisc'))$('#cDisc').onclick=()=>{
     openModal(`<h2>Extra discount</h2><div class="field"><label for="dAmt">Discount amount (RM)</label><input id="dAmt" type="number" min="0" step="1"></div><div class="actions"><button class="btn" id="dNo">Cancel</button><button class="btn primary" id="dGo">Next: approval</button></div>`,
     r=>{r.querySelector('#dNo').onclick=closeModal;r.querySelector('#dGo').onclick=()=>{const v=+r.querySelector('#dAmt').value;if(!(v>0)||v>=sub){r.querySelector('#dAmt').focus();return}
@@ -2538,7 +2635,7 @@ function renderCounter(){
   $('#cFill').onclick=()=>{const others=sum(c.payments.slice(0,-1).map(p=>p.amt));c.payments[c.payments.length-1].amt=Math.max(0,+(total-others).toFixed(2));render()};
   $('#cPhoto').onchange=e=>{c.photo=e.target.checked};
   $('#cTerms').onchange=e=>{c.terms=e.target.checked};
-  $('#cClear').onclick=()=>confirmBox('Clear the form?','Items stay on hold for queue '+esc(c.queue||'—')+' until they expire or are removed.','Clear',()=>{ui.counter=freshUI().counter;render()});
+  $('#cClear').onclick=()=>confirmBox('Clear the form?','Items stay on hold for queue '+esc(c.queue||'—')+' until they expire or are removed.','Clear',()=>{ui.counter=ctNew();render()});
   $('#cDone').onclick=()=>completeSale();
   // The error list stays (even when others' changes redraw the page) until this person changes something
 }
@@ -2550,7 +2647,8 @@ function saleErrors(){
   if(!holds.length)errs.push('No items in the bill.');
   if(!validMy(c.phone))errs.push(PHONE_MSG);
   if(!c.name.trim())errs.push('Customer name is required.');
-  if(c.mode==='delivery'&&!c.address.trim())errs.push('Delivery needs an address.');
+  if((c.mode==='delivery'||c.mode==='combine')&&!(c.address||'').trim())errs.push('Delivery needs an address.');
+  if(c.mode==='combine'&&!c.area)errs.push('Pick the delivery area.');
   const pdErr=pickDateError(c.mode,c.pickDate);if(pdErr)errs.push(pdErr);
   if(c.mode==='combine'&&c.combineInv.trim()&&!/^INV[A-Z]{2}\d{4,}$/.test(c.combineInv.trim()))errs.push('Showroom invoice no. looks incomplete (e.g. INVBS3216401). Leave it blank to link later.');
   if(c.mode==='delivery'&&!sale.deliv.zone)errs.push('Pick the delivery area (zone).');
@@ -2584,10 +2682,10 @@ async function commitSale(){
     if(fails>=3)return {};   // we can read but not save, and the sale is confirmed not there
     const {c,sale,errs}=saleErrors();if(errs.length)return {errs};
     const n=Math.max(S.seq||1,1);
-    const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
+    const cust={name:c.name.trim().toUpperCase(),phone:cleanPhone(c.phone),email:c.email.trim(),address:c.mode==='delivery'||c.mode==='combine'?c.address.trim():(S.customers[cleanPhone(c.phone)]?.address||'')};
     const rec={no:'CLR-'+String(n).padStart(4,'0'),tx,day:S.day,time:nowTime(),counter:S.counter,queue:c.queue,sp:c.sp,cust,
       lines:freezeLines(sale.lines),payments:c.payments.filter(p=>+p.amt>0).map(p=>({method:p.method,amt:+p.amt,ref:p.ref})),
-      mode:c.mode,deliv:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:hasPickDate(c.mode)?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
+      mode:c.mode,deliv:c.mode==='combine'?{...sale.deliv,area:c.area}:sale.deliv,combineInv:c.mode==='combine'?sale.deliv.showroomInv:'',pickDate:hasPickDate(c.mode)?c.pickDate:'',transporter:c.mode==='transport'?c.transporter.trim():'',extraDisc:c.extraDisc,approvals:c.approvals.concat(sale.deliv&&sale.deliv.waived?[{type:'freedelivery',...sale.deliv.waived}]:[]),photo:true,terms:true};
     rec.total=saleTotal(rec);rec.paid=sum(rec.payments.map(p=>p.amt));
     // Build the new shared record on a copy, so this screen changes only once the database has accepted it
     const mine=S,next=JSON.parse(snapOf(S));next.day=S.day;next.counter=S.counter;
@@ -2615,7 +2713,8 @@ async function completeSale(){
     if(r.errs)return fail(r.errs);
     if(!r.rec)return fail([NO_NET]);
     // The receipt is shown only after the database has the sale
-    ui.counter=freshUI().counter; render(); showReceipt(r.rec,true);
+    // Back to an empty form; customers still waiting keep their own tabs
+    ui.counter=ctNew(); render(); showReceipt(r.rec,true);
   }finally{SYNC.busy=false;blocker('')}
 }
 
@@ -2647,7 +2746,7 @@ function opsFiltered(done){
     :(a,b)=>(isOverdue(b.s,b.l)-isOverdue(a.s,a.l))||(dueDate(a.s)||'9').localeCompare(dueDate(b.s)||'9')||a.s.no.localeCompare(b.s.no));
 }
 function opsCollectionCell(r){
-  return `${MODE_NAME[r.s.mode]}${r.s.mode==='transport'&&r.s.transporter?'<br><span class="muted">'+esc(r.s.transporter)+'</span>':''}${r.s.mode==='delivery'&&r.s.deliv?'<br><span class="muted">Zone '+r.s.deliv.zone+' · '+esc(r.s.deliv.area||'')+'</span>':''}`;
+  return `${MODE_NAME[r.s.mode]}${r.s.mode==='transport'&&r.s.transporter?'<br><span class="muted">'+esc(r.s.transporter)+'</span>':''}${r.s.mode==='delivery'&&r.s.deliv?'<br><span class="muted">Zone '+r.s.deliv.zone+' · '+esc(r.s.deliv.area||'')+'</span>':''}${r.s.mode==='combine'&&r.s.deliv&&r.s.deliv.area?'<br><span class="muted">'+esc(r.s.deliv.area)+'</span>':''}`;
 }
 function needsSchedule(s){return (s.mode==='delivery'||s.mode==='combine')&&!(s.deliv&&s.deliv.date)}
 function opsDueCell(r){
@@ -3013,7 +3112,7 @@ function openReceiptActions(s){
     <div class="totals" style="margin-top:8px"><div><span>Total</span><b>${rm(s.total)}</b></div><div><span class="muted">Payments</span><span class="muted" style="text-align:right">${paidTxt}</span></div>
       ${Math.abs(balanceOf(s))>0.009&&!s.void?`<div style="font-weight:800;color:${balanceOf(s)>0?'var(--red)':'var(--blue)'}"><span>${balanceOf(s)>0?'Balance to collect':'Refund due'}</span><span>${rm(Math.abs(balanceOf(s)))}</span></div>`:''}</div>
     ${s.void?'':`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
-      <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${s.mode==='delivery'&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address)}</span>`:''}</div>
+      <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${(s.mode==='delivery'||s.mode==='combine')&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address||'')}</span>`:''}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${Math.abs(balanceOf(s))>0.009?`<button class="btn small primary" id="aBal">${balanceOf(s)>0?'Collect':'Refund'} ${rm(Math.abs(balanceOf(s)))}</button>`:''}<button class="btn small" id="aCol">Change option</button></div></div>`}
     ${s.void?'':`<h3 style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;margin:16px 0 8px">Exceptions · need approval</h3>
     <div class="hint" style="margin:-4px 0 8px">Change price: Sheikh Azrul or Shazwan · Refund / cancel: Kartini, Hamizah, Syima, Sheikh Azrul or Shazwan</div>
@@ -3032,7 +3131,7 @@ function openReceiptActions(s){
 function balanceOf(s){return +(s.total-s.paid).toFixed(2)}
 function editCollection(s,actor,back){
   const st={mode:s.mode,pickDate:s.pickDate||'',transporter:s.transporter||'',addr:s.cust.address||'',
-    area:s.deliv&&s.deliv.area||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
+    area:s.deliv&&s.deliv.area||(s.mode==='combine'&&(S.customers[cleanPhone(s.cust.phone)]||{}).area)||'',freeDel:s.deliv&&s.deliv.waived||null,date:s.deliv&&s.deliv.date||'',express:!!(s.deliv&&s.deliv.express),combineInv:s.combineInv||'',note:''};
   const away=s.lines.filter(l=>!l.now), allNow=!away.length&&s.lines.length>0;
   const net=saleSub(s)-(+s.extraDisc||0), awayNet=saleSub({lines:away})-(+s.extraDisc||0);
   const keepZ2=!!s.z2Keep||keepsZone2Free(s.deliv);
@@ -3060,6 +3159,8 @@ function editCollection(s,actor,back){
       ${d.zone?`<label class="check" style="padding:8px 10px"><input type="checkbox" id="eX" ${st.express?'checked':''}><span><b>Express (within 1 week)</b> · RM${ZONES[d.zone].express}</span></label>`:''}
       ${d.zone&&(!d.free||d.waived)?freeDelHTML(st.freeDel,d.suggested,!!d.waived,'id="eFree"','id="eFreeX"'):''}
       ${d.zone&&!d.waived?`<div class="hint">${d.free?`Free delivery (clearance ${rm(awayNet)} ≥ RM2,500, Zone ${d.zone}).`:st.express?'Express flat rate.':d.zone===3?'Zone 3: RM349 flat.':esc(d.breakdown)+(freeZone(d.zone,keepZ2)?'':' · '+NOT_FREE_ZONE(d.zone))}</div>`:''}`:''}
+    ${st.mode==='combine'?`<div class="field"><label for="eA">Delivery address *</label><textarea id="eA">${esc(st.addr)}</textarea></div>
+      <div class="field"><label for="eZ">Delivery area *</label><select id="eZ">${areaOptions(st.area)}</select></div>`:''}
     ${st.mode==='carry'?'<div class="hint">Customer takes the item(s) today.</div>':''}
     </div>
     <div class="field" style="margin-top:10px"><label for="eN">Note (why it changed)</label><input id="eN" type="text" value="${esc(st.note)}" placeholder="optional, e.g. customer called, now needs delivery"></div>
@@ -3086,6 +3187,7 @@ function editCollection(s,actor,back){
       bindDateFields(r,(k,iso)=>{if(k==='ewh')st.pickDate=iso});
       g('#eNo').onclick=back;
       g('#eGo').onclick=()=>{const d=calc(),err=[];
+        if(st.mode==='combine'){if(!st.addr.trim())err.push('Address is required.');if(!st.area)err.push('Pick the delivery area.');}
         const pdErr=pickDateError(st.mode,st.pickDate);if(pdErr)err.push(pdErr);
         if(st.mode==='delivery'){if(!st.addr.trim())err.push('Address is required.');if(!d.zone)err.push('Pick the delivery area.');}
         if(st.mode==='combine'&&st.combineInv&&!/^INV[A-Z]{2}\d{4,}$/.test(st.combineInv))err.push('Showroom invoice no. looks incomplete.');
@@ -3097,10 +3199,11 @@ function editCollection(s,actor,back){
         s.transporter=st.mode==='transport'?st.transporter.trim():'';
         s.combineInv=st.mode==='combine'?st.combineInv:'';
         s.deliv=st.mode==='delivery'?{date:(s.mode==='delivery'&&s.deliv&&s.deliv.date)||'',charge:d.charge,suggested:d.suggested,breakdown:d.breakdown,zone:d.zone,area:st.area,express:st.express,eligible:freeZone(d.zone,keepZ2),free:d.free,waived:d.waived}
-              :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,date:''}:null;
+              :st.mode==='combine'?{combine:true,charge:0,zone:0,free:false,showroomInv:s.combineInv,area:st.area,date:oldMode==='combine'&&s.deliv&&s.deliv.date||''}:null;
         s.approvals=(s.approvals||[]).filter(a=>a.type!=='freedelivery').concat(s.deliv&&s.deliv.waived?[{type:'freedelivery',...s.deliv.waived}]:[]);
-        if(st.mode==='delivery'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
-        s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
+        if(st.mode==='delivery'||st.mode==='combine'){s.cust.address=st.addr.trim();upsertCustomer(s.cust,'');}
+        // Correcting a 3b order's address or invoice keeps its delivery date and status
+        if(!(oldMode==='combine'&&st.mode==='combine'))s.lines.forEach(l=>{if(l.now&&!allNow)return;delete l.status;delete l.statusAt});
         s.total=saleTotal(s);
         const detail=`${MODE_NAME[oldMode]} → ${MODE_NAME[s.mode]}${s.mode==='delivery'?` (Zone ${d.zone}, ${d.waived?'free, approved by '+d.waived.by:d.free?'free':rm(d.charge)})`:''}`;
         logChange(s,'Collection change',detail,+(s.total-oldTotal).toFixed(2),actor,st.note||'—','');
@@ -3211,7 +3314,7 @@ function changePrice(s){
 
 /* ===== End-of-day: customer chose "combine" but bought nothing inside ===== */
 function chargeDeliveryLater(s){
-  const st={addr:s.cust.address||'',area:'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
+  const st={addr:s.cust.address||'',area:s.deliv&&s.deliv.area||'',date:'',express:false,charge:'',method:'DuitNow QR',ref:''};
   const away=s.lines.filter(l=>!l.now), net=saleSub({lines:away})-(+s.extraDisc||0);
   const calc=()=>{const zone=st.area?AREAS.find(a=>a[0]===st.area)[1]:0;
     const autoFree=freeZone(zone)&&!st.express&&net>=FREE_DELIVERY_MIN;
@@ -5054,7 +5157,7 @@ setInterval(async()=>{
 // Catch up after the phone was locked or the signal dropped
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.ready)pullRemote()});
 window.addEventListener('online',()=>{if(SYNC.ready)pullRemote()});
-window.addEventListener('beforeunload',e=>{if((SYNC.ready&&snapOf(S)!==SYNC.last)||ui.qtTabs.some(qtDirty)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if((SYNC.ready&&snapOf(S)!==SYNC.last)||ui.qtTabs.some(qtDirty)||(ui.ctTabs.length>1&&ui.ctTabs.some(c=>!ctBlank(c)))){e.preventDefault();e.returnValue=''}});
 function pwBox(id,auto){return `<div class="joy-login-pw"><input id="${id}" type="password" autocomplete="${auto}" autocapitalize="off" spellcheck="false" required><button type="button" class="joy-login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div>`}
 function wireEye(el){
   const eye=el.querySelector('.joy-login-eye');
@@ -5148,7 +5251,7 @@ daySel.onchange=e=>{S.day=+e.target.value;render()};
 document.addEventListener('input',()=>{if(ui.counter)ui.counter.err=''},true);
 S.day=todayIdx();daySel.value=S.day;
 let seenDate=klDate();
-setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
+setInterval(()=>{if(klDate()===seenDate)return;seenDate=klDate();ui.ctTabs=[ctNew()];ui.ctAct=0;S.day=todayIdx();daySel.value=S.day;if(!busy())render()},30000);
 // Trial reset: clears everything keyed in during the trial, keeps the stock and price lists. Gone after 16 Dec 5pm.
 const TRIAL_END=Date.parse('2026-12-16T17:00:00+08:00');
 const RESET_KEEP=['stock','stockIsMock','stockLog','warehouse','priceList','priceUploaded'];
