@@ -1866,10 +1866,11 @@ function renderQueue(){
   <div>
     <div class="phone"><div class="screen qrs" style="min-height:690px">${customerScreen(f,dayLbl,batch)}</div></div>
     <div class="card" style="margin-top:14px;text-align:center">
-      <div class="rc-t" style="margin-bottom:6px">QR POSTER AT THE TENT</div>
+      <div class="rc-t" style="margin-bottom:6px">TODAY'S TENT QR · ${esc(dayLbl)}</div>
       <div id="posterQr" style="display:inline-block;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line)"></div>
       <div style="font-weight:800;margin-top:6px">Scan to get your queue number</div>
-      <div class="hint">Opens the registration page (joyclearance.netlify.app/q, same as the printed QR). Registration is open 17–20 Dec from 8:30 AM.</div>
+      <div style="margin:8px 0"><button class="btn primary" id="tqBig">Show QR full screen</button></div>
+      <div class="hint">Show this from your phone at the tent. It works <b>today only</b>; tomorrow's QR is different. The old printed QR no longer gives a number. Registration from 8:30 AM.</div>
     </div>
   </div>
   <div class="grid" style="align-content:start">
@@ -1919,7 +1920,10 @@ function renderQueue(){
   // customer form
   bindCustomerScreen();
   // poster QR
-  try{const q=qrcode(0,'M');q.addData('https://joyclearance.netlify.app/q');q.make();$('#posterQr').innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){$('#posterQr').innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}
+  tentQr().then(u=>{const box=$('#posterQr');if(!box)return;
+    if(!u.url){box.innerHTML=`<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">${esc(u.err)}</div>`;return}
+    try{const q=qrcode(0,'M');q.addData(u.url);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){box.innerHTML='<div class="muted" style="padding:30px 10px;font-size:12px;width:150px">QR loads when online</div>'}});
+  $('#tqBig').onclick=()=>tentQrBig();
   $('#qBatch').onchange=e=>{ui.batchSize=+e.target.value;render()};
     if($('#qEarly'))$('#qEarly').onclick=()=>callNext();
   $('#qNext').onclick=()=>callNext();
@@ -1942,6 +1946,25 @@ function renderQueue(){
   tickTimers();tickCountdowns();
 }
 
+/* ----- Daily tent QR (18 Dec 2026): the link carries today's key from the database, so a photo of yesterday's QR or the old printed one gives no number ----- */
+const TQ={day:null,key:'',busy:null};
+async function tentQr(){
+  const d=klDate();if(TQ.key&&TQ.day===d)return {url:'https://joyclearance.netlify.app/q?k='+TQ.key};
+  if(!TQ.busy)TQ.busy=SB.rpc('clearance_queue_key_today').then(r=>r).catch(e=>({error:e})).finally(()=>{TQ.busy=null});
+  const {data,error}=await TQ.busy;
+  if(error||!data)return {err:'QR not loaded. Check the internet and reopen this page'};
+  if(data.error)return {err:data.error};
+  TQ.day=d;TQ.key=data.key;return {url:'https://joyclearance.netlify.app/q?k='+TQ.key};
+}
+async function tentQrBig(){
+  const u=await tentQr();if(!u.url)return toast(u.err);
+  openModal(`<div style="text-align:center;padding-top:30px"><div style="font-weight:800;font-size:20px">Scan to get your queue number</div><div class="muted" style="margin:2px 0 10px">JOY Bangsar Clearance · ${esc(DAYS[S.day].l.split(' · ')[1])} only</div>
+    <div id="tqImg" style="background:#fff;padding:10px;border-radius:12px;display:inline-block;max-width:100%"></div>
+    <div class="actions" style="justify-content:center"><button class="btn" id="tqX">Close</button></div></div>`,
+  r=>{r.querySelector('#tqX').onclick=closeModal;
+    try{const q=qrcode(0,'M');q.addData(u.url);q.make();const box=r.querySelector('#tqImg');box.innerHTML=q.createSvgTag({cellSize:8,margin:2});const s=box.querySelector('svg');if(s){s.style.width='min(78vw,420px)';s.style.height='auto'}}
+    catch(e){r.querySelector('#tqImg').textContent='QR loads when online'}});
+}
 /* ----- what the customer sees on their phone after scanning (keep the same as q.html and s.html) ----- */
 // Address in short boxes, joined into one line in f.address, same as the QR pages.
 const ADR_K=['a1','a2','a4','a5'];
