@@ -50,6 +50,9 @@ $('a4').addEventListener('input',()=>{const p=$('a4').value.replace(/\D/g,'');$(
   const a=n>=50000&&n<=60999?'Kuala Lumpur':n>=62000&&n<=62999?'Putrajaya':(n>=40000&&n<=43999)||(n>=46000&&n<=47999)||(n>=63000&&n<=68199)?'Selangor (except areas below)':'';
   if(a)$('ar').value=a});
 
+// Today's key comes in the QR that staff show at the tent (…/q?k=…). Without it there is no form.
+const KEY=new URLSearchParams(location.search).get('k')||'';
+function noKey(){$('box').innerHTML='<div class="center"><div style="font-size:40px">📱</div><div style="font-weight:800;font-size:18px;margin:6px 0">Get your queue number at the tent</div><p>Please come to the JOY Clearance tent and scan the QR shown by our staff. Queue numbers are only given at the tent.</p><div class="muted">No. 124 Jalan Maarof, Bangsar · 17–20 Dec 2026 · from 8:30 AM</div></div>'}
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
 let saved=null;try{const v=JSON.parse(localStorage.getItem('joyQueue')||'null');if(v&&v.date===today())saved=v}catch(e){}
 function error(m){$('err').textContent=m;$('err').hidden=!m;if(m)window.scrollTo(0,0)}
@@ -69,14 +72,15 @@ $('f').onsubmit=async e=>{
   adJoin();if(!$('a1').value.trim()||!$('a2').value.trim()){error("Please key in your unit / house no. and jalan / road / taman.");$('a1').focus();return}
   const phone=$('ph').value;$('go').disabled=true;
   try{
-    const {data,error:er}=await SB.rpc('register_clearance_queue',{p_name:$('nm').value,p_phone:phone,p_email:$('em').value,p_address:$('ad').value,p_area:$('ar').value,p_consent:$('ok').checked});
+    const {data,error:er}=await SB.rpc('register_clearance_queue_key',{p_key:KEY,p_name:$('nm').value,p_phone:phone,p_email:$('em').value,p_address:$('ad').value,p_area:$('ar').value,p_consent:$('ok').checked});
     if(er)throw er;
+    if(data.badKey){noKey();return}
     if(data.error){error(data.error);return}
     saved={no:data.no,phone,date:today()};try{localStorage.setItem('joyQueue',JSON.stringify(saved))}catch(e){}
     ticket();
   }catch(x){error('Could not register. Check your internet and try again, or ask our staff.')}
   finally{const b=$('go');if(b)b.disabled=false}
 };
-if(saved)ticket();
+if(saved)ticket();else if(!KEY)noKey();
 })();
 </script></body></html>
