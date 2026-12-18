@@ -1223,7 +1223,9 @@ const APPROVERS = ['Sheikh Azrul','Shazwan'];                                   
 const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
 // Approver PINs (mockup only: in the live Workboard these are checked on the server, never stored in the page)
 // Manager PINs are checked on the server (edge function verify-pin). None are stored in this page.
-const HOLD_MINUTES = 20;
+const HOLD_MINUTES = 3;
+// Time left on a hold, or "kept" once the sales team confirmed the customer and stopped the timer
+const holdLeft=h=>h.stop?`<span class="timer" title="Timer stopped by ${esc(h.stop.by||'')} at ${esc(h.stop.at||'')}">kept</span>`:`<span class="timer" data-exp="${h.expires}" data-low="60000"></span>`;
 const DYNAMOD = {priceCode:'1',group:'NA',udGroup:'NA',currency:'MYR',term:'CASH',location:'WAR',account:'50030',taxCode:'SV0',taxType:'06',};
 
 /* ================= STATE ================= */
@@ -1360,8 +1362,8 @@ function goneTag(s,serial,short){
   const pick=a=>{const m=a.filter(hit);return m.length?m:a.filter(l=>l.id===s.id)};
   const held=pick(S.holds);
   if(held.length&&!(k&&S.sales.some(x=>x.lines.some(hit))))return held.map(h=>{const g=regByNo(h.queue);
-    if(short)return `<span class="pill p-amber">ON HOLD</span><div style="font-size:11px;line-height:1.35;font-weight:600" title="${esc(g?g.name:'')}">Queue ${esc(h.queue)}<br><span class="timer" data-exp="${h.expires}"></span></div>`;
-    return `<span style="display:inline-block"><span class="pill p-amber">ON HOLD</span> <span style="font-size:11.5px">Queue ${esc(h.queue)}${g?' · '+esc(g.name):''} · <span class="timer" data-exp="${h.expires}"></span></span></span>`}).join(' ');
+    if(short)return `<span class="pill p-amber">ON HOLD</span><div style="font-size:11px;line-height:1.35;font-weight:600" title="${esc(g?g.name:'')}">Queue ${esc(h.queue)}<br>${holdLeft(h)}</div>`;
+    return `<span style="display:inline-block"><span class="pill p-amber">ON HOLD</span> <span style="font-size:11.5px">Queue ${esc(h.queue)}${g?' · '+esc(g.name):''} · ${holdLeft(h)}</span></span>`}).join(' ');
   let no=S.sales.filter(x=>x.lines.some(hit)).map(x=>x.no);if(!no.length)no=S.sales.filter(x=>x.lines.some(l=>l.id===s.id)).map(x=>x.no);
   return `<span class="pill p-red">SOLD OUT</span>${no.length?` <span style="font-size:11px${short?';display:block;line-height:1.35':''}">${esc(no.slice(0,3).join(', '))}${no.length>3?' +'+(no.length-3):''}</span>`:''}`}
 function staffName(c){const s=STAFF.find(x=>x.code===c);return s?s.name:c}
@@ -1397,7 +1399,7 @@ function condPill(c){if(!c)return '<span class="pill p-grey">—</span>';const c
 
 function expireHolds(){
   const now=Date.now(), before=S.holds.length;
-  S.holds=S.holds.filter(h=>h.expires>now);
+  S.holds=S.holds.filter(h=>h.stop||h.expires>now);
   return before!==S.holds.length;
 }
 
@@ -2241,7 +2243,7 @@ function renderFloor(){
     </div>`:''}
     <h3>Active holds (${holds.length})</h3>
     ${holds.length?holds.map(h=>{const s=stockById(h.id);return `<div class="holditem"><div><div><b>Q${esc(h.queue)}</b> · ${esc(s?s.item:h.id)} ×${h.qty}</div><div class="muted" style="font-size:12px">${esc(h.id)} · ${staffName(h.sp)}</div></div>
-      <div style="text-align:right"><div class="timer" data-exp="${h.expires}"></div><button class="linkbtn" data-rel="${h.hid}" style="font-size:12px">Release</button></div></div>`}).join(''):'<div class="empty">No items on hold</div>'}
+      <div style="text-align:right"><div>${holdLeft(h)}</div><button class="linkbtn" data-rel="${h.hid}" style="font-size:12px">Release</button></div></div>`}).join(''):'<div class="empty">No items on hold</div>'}
   </div></div>
   <div class="card">
     <h2>How the floor hold works</h2>
@@ -2317,7 +2319,7 @@ function ctLost(c){
   Object.keys(c.seen).forEach(k=>{if(!hs.some(h=>h.hid===k)&&(back(c.seen[k])||!stockById(c.seen[k].id)))delete c.seen[k]});
   return Object.keys(c.seen).filter(k=>!hs.some(h=>h.hid===k)).map(k=>c.seen[k])}
 function ctTabsHTML(){return `<div class="qtabs" role="tablist" aria-label="Customers at this counter">${ui.ctTabs.map((t,k)=>{const lost=ctLost(t).length,hs=ctHolds(t),on=k===ui.ctAct;
-  return `<div class="qtab ${on?'on':''}"><button type="button" role="tab" aria-selected="${on}" data-ctab="${k}">${esc(ctName(t))}${hs.length?` <span class="timer" data-exp="${Math.min(...hs.map(h=>h.expires))}"></span>`:''}${lost?' <span class="off">hold ended</span>':''}</button><button type="button" class="x" data-ctx="${k}" aria-label="Close ${esc(ctName(t))}">×</button></div>`}).join('')}<button type="button" class="btn small" id="ctNewTab">+ New customer</button></div>`}
+  return `<div class="qtab ${on?'on':''}"><button type="button" role="tab" aria-selected="${on}" data-ctab="${k}">${esc(ctName(t))}${hs.length?' '+holdLeft(hs.find(h=>!h.stop)?{expires:Math.min(...hs.filter(h=>!h.stop).map(h=>h.expires))}:hs[0]):''}${lost?' <span class="off">hold ended</span>':''}</button><button type="button" class="x" data-ctx="${k}" aria-label="Close ${esc(ctName(t))}">×</button></div>`}).join('')}<button type="button" class="btn small" id="ctNewTab">+ New customer</button></div>`}
 function ctBind(){
   const go=()=>{render();window.scrollTo(0,0)};
   view.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ui.ctAct=+b.dataset.ctab;go()});
@@ -2386,7 +2388,7 @@ function renderCounter(){
       ${c.queue?(()=>{const reg=regByNo(c.queue);return reg?`<div class="note green" style="margin-bottom:10px;font-size:12.5px">✓ Registered via QR: <b>${esc(reg.name)}</b> · ${esc(reg.phone)}${reg.email?' · '+esc(reg.email):''}<br><span style="color:var(--muted)">${esc(reg.address)} · ${esc(reg.area)}</span></div>`:`<div class="note" style="margin-bottom:10px;font-size:12.5px">Queue ${esc(c.queue)} isn't registered for ${esc(DAYS[S.day].l.split(' · ')[1])}. Key in the customer details in step 2.</div>`})():''}
       <div class="field"><label for="cCode">Search item to add</label>
         <input id="cCode" type="text" enterkeyhint="done" value="${esc(c.bq||'')}" placeholder="Item, colour, article no. or serial no. (e.g. #001)" autocomplete="off">
-        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no., so other counters can\'t sell them.':'Key in the queue no. first.'}</span></div>
+        <span class="hint">${c.queue?'Press Enter to add an exact article or serial no., or tap + Add in the list. Added items are held for this queue no. for '+HOLD_MINUTES+' minutes, so other counters can\'t sell them. When the customer confirms, tap <b>Stop timer</b> to keep them.':'Key in the queue no. first.'}</span></div>
       <div style="margin:-2px 0 10px"><button class="linkbtn" id="cBrowse">${c.browse?'▾ Hide item list':'▸ Show item list'}</button></div>
       ${c.browse?`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;background:#fff">
         <div style="max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px">
@@ -2400,6 +2402,8 @@ function renderCounter(){
       <div class="tscroll"><table class="cart"><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">RRP</th><th class="num">Clearance</th><th class="num">Line</th><th></th></tr></thead><tbody>
       ${holds.map(h=>{const s=stockById(h.id);return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(s.item)}<br><span class="muted" style="font-size:12px">${esc(s.color)}</span> ${condPill(s.cond)}${h.serials&&h.serials.length?`<br><b class="mono" style="font-size:12px">Serial ${esc(h.serials.join(', '))}</b>`:''}</td><td class="num">${h.qty}</td><td class="num strike">${rm(s.rrp)}</td><td class="num">${rm(s.cp)}</td><td class="num"><b>${rm(s.cp*h.qty)}</b></td><td><button class="linkbtn" data-rm="${h.hid}" title="Remove and release">✕</button></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">${c.queue?'Nothing held for queue '+esc(c.queue)+' yet.':'Load a queue no. to start.'}</td></tr>`}
       </tbody></table></div>
+      ${holds.length?(holds.some(h=>!h.stop)?`<div class="note" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>On hold for this customer · ${holdLeft({expires:Math.min(...holds.filter(h=>!h.stop).map(h=>h.expires))})}</span><button class="btn small primary" id="ctStop">Customer confirmed · stop timer</button></div>`
+        :`<div class="note green" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>Kept on hold</b> · timer stopped by ${esc(holds[0].stop.by||'—')} at ${esc(holds[0].stop.at||'')}. Stays until sold or released (✕).</span><button class="linkbtn" id="ctRestart">Start timer again</button></div>`):''}
       <div class="totals" style="margin-top:10px">
         <div><span class="muted">Normal price (RRP)</span><span class="strike">${rm(rrpTotal)}</span></div>
         <div><span>Clearance subtotal</span><span>${rm(sub)}</span></div>
@@ -2543,8 +2547,8 @@ function renderCounter(){
     const us=unitSerials(s);
     if(us&&!serial)serial=us.find(z=>!serialTaken(s.id,z))||'';   // article typed: give the first free unit
     if(serial&&serialTaken(s.id,serial)){toast('Serial '+serial+' is sold or held');return}
-    const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length));
-    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{})});
+    const ex=serial?null:S.holds.find(h=>h.id===s.id&&h.queue===c.queue&&!(h.serials&&h.serials.length)),kept=cartHolds().find(h=>h.stop);
+    if(ex){ex.qty+=1;ex.expires=Date.now()+HOLD_MINUTES*60000}else S.holds.push({hid:uid(),id:s.id,qty:1,queue:c.queue,sp:c.sp||'',expires:Date.now()+HOLD_MINUTES*60000,...(serial?{serials:[serial]}:{}),...(kept?{stop:kept.stop}:{})});
     if(typeof codeArg!=='string')typed=true;if(typed)c.bq='';c.delivCharge='';render();toast('Added: '+s.item+(serial?' '+serial:''));if(typed)view.querySelector('#cCode').focus();};
   view.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>add(b.dataset.pick,b.dataset.serial));
   if($('#cBrowse'))$('#cBrowse').onclick=()=>{c.browse=!c.browse;render()};
@@ -2561,6 +2565,8 @@ function renderCounter(){
     add(m[0].s.id,m[0].serial,true)});
   view.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.holds=S.holds.filter(h=>h.hid!==b.dataset.rm);delete c.seen[b.dataset.rm];c.delivCharge='';render()});
   ctBind();
+  if($('#ctStop'))$('#ctStop').onclick=()=>{const st={by:(myProfile&&myProfile.name)||'',at:nowTime()};cartHolds().forEach(h=>h.stop=st);render();toast('Timer stopped. Items stay on hold for queue '+c.queue)};
+  if($('#ctRestart'))$('#ctRestart').onclick=()=>{cartHolds().forEach(h=>{delete h.stop;h.expires=Date.now()+HOLD_MINUTES*60000});render();toast('Hold timer started again: '+HOLD_MINUTES+' minutes')};
   if($('#ctAgain'))$('#ctAgain').onclick=()=>lost.forEach(x=>{for(let i=0;i<(x.serials.length?1:x.qty);i++)add(x.id,x.serials[0]||'')});
   if($('#ctForget'))$('#ctForget').onclick=()=>{c.seen={};render()};
   if($('#cDisc'))$('#cDisc').onclick=()=>{
