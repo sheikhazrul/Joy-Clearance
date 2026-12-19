@@ -1391,9 +1391,10 @@ const AWAY_MODES=['delivery','combine','later','whpick'];
 const awayMixed=s=>AWAY_MODES.includes(s.mode)&&s.lines.some(l=>l.now);
 // The sale as it applies to one line: a today-only item is collected today even when the rest of the bill is delivered or kept
 function effSale(s,l){if(!l||!l.now)return s;const m=s.mode==='transport'&&s.pickDate===DAYS[s.day].d?'transport':'carry';return m===s.mode?s:{...s,mode:m}}
-function limitPill(s){return (s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer</span>':'')+(todayOnly(s)?' <span class="pill p-amber">Take today · no delivery</span>':'')}
+function limitPill(s){return (s&&s.limit?'<span class="pill p-red">Max '+s.limit+' per customer per day</span>':'')+(todayOnly(s)?' <span class="pill p-amber">Take today · no delivery</span>':'')}
 function heldForQueue(id,queue){return sum(S.holds.filter(h=>h.id===id&&h.queue===queue).map(h=>h.qty))}
-function boughtByPhone(id,phone){return sum(S.sales.filter(s=>s.cust.phone===phone).flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
+// Per-customer limit (RM12 chair) counts today's receipts only: the same phone gets the full limit again each event day (user, 19 Dec)
+function boughtByPhone(id,phone){return sum(S.sales.filter(s=>s.day===S.day&&cleanPhone(s.cust.phone)===phone).flatMap(s=>s.lines.filter(l=>l.id===id).map(l=>l.qty)))}
 function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function toast(msg){const r=document.getElementById('toastRoot');r.innerHTML='<div class="toast">'+esc(msg)+'</div>';clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML='',2600)}
 // Digits only, and +60 / 60 country code turned into the local 0 (so +6012…, 6012… and 012… all match)
@@ -2679,7 +2680,7 @@ function saleErrors(){
   else if(c.mode==='delivery'&&!sale.deliv.free&&!(sale.deliv.charge>0))errs.push('Key in the delivery charge.');
   const ph=cleanPhone(c.phone);
   sale.lines.forEach(l=>{const s=stockById(l.id);if(s&&s.limit){const prev=boughtByPhone(s.id,ph);
-    if(prev+l.qty>s.limit)errs.push(`${s.item}: max ${s.limit} per customer. This phone no. already bought ${prev}${prev?' earlier':''}, so only ${Math.max(0,s.limit-prev)} more allowed.`)}});
+    if(prev+l.qty>s.limit)errs.push(`${s.item}: max ${s.limit} per customer per day. This phone no. already bought ${prev} today, so only ${Math.max(0,s.limit-prev)} more allowed.`)}});
   if(paid<=0)errs.push('Record the payment.');
   else if(diff>0.009)errs.push(`Full payment required (no deposit). ${rm(diff)} still to pay.`);
   if(diff<-0.009)errs.push('Paid more than the total. Check the amounts.');
