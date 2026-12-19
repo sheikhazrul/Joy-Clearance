@@ -1231,7 +1231,7 @@ function teamStrip(){return '<div class="card" style="margin-bottom:16px"><h2 st
 const PAY_METHODS = ['DuitNow QR','Bank transfer','Credit card (Visa / Mastercard)','Debit card'];
 const DAYS = [{d:'2026-12-17',l:'Day 1 · Thu 17 Dec'},{d:'2026-12-18',l:'Day 2 · Fri 18 Dec'},{d:'2026-12-19',l:'Day 3 · Sat 19 Dec'},{d:'2026-12-20',l:'Day 4 · Sun 20 Dec'}];
 const APPROVERS = ['Sheikh Azrul','Shazwan'];                                   // price changes, extra discount, stock list
-const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
+const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Nadia','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
 // Approver PINs (mockup only: in the live Workboard these are checked on the server, never stored in the page)
 // Manager PINs are checked on the server (edge function verify-pin). None are stored in this page.
 const HOLD_MINUTES = 3;
@@ -3139,7 +3139,7 @@ function openReceiptActions(s){
       <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${(s.mode==='delivery'||s.mode==='combine')&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address||'')}</span>`:''}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${Math.abs(balanceOf(s))>0.009?`<button class="btn small primary" id="aBal">${balanceOf(s)>0?'Collect':'Refund'} ${rm(Math.abs(balanceOf(s)))}</button>`:''}<button class="btn small" id="aCol">Change option</button></div></div>`}
     ${s.void?'':`<h3 style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;margin:16px 0 8px">Exceptions · need approval</h3>
-    <div class="hint" style="margin:-4px 0 8px">Change price: Sheikh Azrul or Shazwan · Refund / cancel: Kartini, Hamizah, Syima, Sheikh Azrul or Shazwan</div>
+    <div class="hint" style="margin:-4px 0 8px">Change price: Sheikh Azrul or Shazwan · Refund / cancel: Kartini, Hamizah, Syima, Nadia, Sheikh Azrul or Shazwan</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
       <button class="btn" id="aPrice">Change price</button>
       <button class="btn" id="aRefund">Refund item(s)</button>
