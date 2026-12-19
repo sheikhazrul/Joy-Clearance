@@ -867,6 +867,67 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--amber)}
   .topbar .ttl{padding-top:8px}
   .acct-menu{position:fixed;right:12px;top:calc(60px + env(safe-area-inset-top));min-width:250px}
 }
+/* ===== phone quotation (19 Dec 2026): invoice-style item table, one-row collection, tap-to-open boxes ===== */
+.qdl{display:none}
+.qbar{display:none}
+.m-only{display:none}
+.mfold>summary{list-style:none;cursor:default}
+.mfold>summary::-webkit-details-marker{display:none}
+.mf-info>summary{display:none}
+@media (max-width:700px){
+  .m-only{display:inline}.d-only{display:none}
+  .seg.coll,.seg.coll3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .seg.coll button,.seg.coll3 button{font-size:12px;min-height:46px;padding:4px 3px;line-height:1.2}
+  .seg.coll button .muted,.seg.coll3 button .muted{font-size:11px}
+  .mfold>summary{cursor:pointer;display:flex;align-items:center;gap:8px}
+  .mfold>summary h2{margin:0!important;font-size:15px;flex:none}
+  .mfold>summary::after{content:"▾";flex:none;margin-left:auto;font-size:13px;color:var(--muted);transition:transform .15s}
+  .mfold[open]>summary::after{transform:rotate(180deg)}
+  .mfold:not([open])>summary{margin-bottom:0!important}
+  .mfold>summary .mf-tag{flex:1 1 auto;min-width:0;text-align:right;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #qRemarkCard,#qNotesCard{padding:12px 14px}
+  .qact{display:none}
+  #view:has(.qbar){padding-bottom:120px}
+  .qbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,253,249,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -6px 20px -12px rgba(60,40,10,.45);border-top:1px solid var(--line)}
+  .qbar-t{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .qbar-t b{color:var(--ink);font-size:14px}
+  .qbar-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .qbar-b .btn{min-height:46px;padding:2px 6px;font-size:13.5px;line-height:1.15;white-space:normal}
+  body:has(#view input:focus,#view textarea:focus,#view select:focus) .qbar,body:has(.modal-bg) .qbar{display:none}
+  #view h2.qone,#view table.qone{display:none}
+  .note.qshort{display:block;margin:0 0 8px;font-size:12.5px}
+  .qact .btn{width:auto!important;margin:0!important;min-height:52px;padding:4px 6px;font-size:13.5px;line-height:1.2;white-space:normal}
+  .mf-info>summary{display:flex;font-size:12px;font-weight:700;color:var(--muted);margin-top:8px}
+  .mf-info>summary::after{margin-left:6px}
+  #view table.cart.qcart.qcart.qcart thead{display:block;width:100%}
+  #view table.cart.qcart.qcart.qcart thead tr,#view table.cart.qcart.qcart.qcart tbody tr{display:grid;grid-template-columns:16px minmax(0,1fr) 38px 64px 76px;gap:2px 6px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  #view table.cart.qcart.qcart.qcart thead tr{padding:5px 2px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+  #view table.cart.qcart.qcart.qcart thead tr::before{content:"No"}
+  #view table.cart.qcart.qcart.qcart thead tr::before,#view table.cart.qcart.qcart.qcart th{display:block;padding:0;border:0;background:transparent;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  #view table.cart.qcart.qcart.qcart th:nth-child(1),#view table.cart.qcart.qcart.qcart th:nth-child(4),#view table.cart.qcart.qcart.qcart th:nth-child(5),#view table.cart.qcart.qcart.qcart th:nth-child(8){display:none}
+  #view table.cart.qcart.qcart.qcart th:nth-child(3){text-align:center}
+  #view table.cart.qcart.qcart.qcart th:nth-child(6),#view table.cart.qcart.qcart.qcart th:nth-child(7){text-align:right}
+  #view table.cart.qcart.qcart.qcart tbody{counter-reset:qn}
+  #view table.cart.qcart.qcart.qcart tbody tr{grid-template-areas:"no item qty price amt" "no code qty rrp del";align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);counter-increment:qn}
+  #view table.cart.qcart.qcart.qcart tbody tr::before{content:counter(qn);grid-area:no;font-size:12px;color:var(--muted);padding-top:2px}
+  #view table.cart.qcart.qcart.qcart td{display:block;width:auto;min-width:0;padding:0;border:0;background:transparent;text-align:left;font-size:12.5px;position:static;align-self:start}
+  #view table.cart.qcart.qcart.qcart td::before{display:none!important}
+  #view table.cart.qcart.qcart.qcart td:nth-child(1){grid-area:code;font-size:11px;color:var(--muted);align-self:center}
+  #view table.cart.qcart.qcart.qcart td:nth-child(2){grid-area:item;font-size:13.5px;font-weight:700;line-height:1.25}
+  #view table.cart.qcart.qcart.qcart td:nth-child(2) .muted{font-weight:500;font-size:11.5px!important}
+  #view table.cart.qcart.qcart.qcart td:nth-child(3){grid-area:qty;text-align:center}
+  #view table.cart.qcart.qcart.qcart td:nth-child(4){grid-area:code;justify-self:end;align-self:center;font-size:11px;padding:0}
+  #view table.cart.qcart.qcart.qcart td:nth-child(5){grid-area:rrp;text-align:right;font-size:11px;color:var(--muted)}
+  #view table.cart.qcart.qcart.qcart td:nth-child(6){grid-area:price;text-align:right}
+  #view table.cart.qcart.qcart.qcart td:nth-child(7){grid-area:amt;text-align:right;font-size:13px;white-space:nowrap}
+  #view table.cart.qcart.qcart.qcart td:nth-child(8){grid-area:del;justify-self:end}
+  #view table.cart.qcart.qcart.qcart input{width:100%!important;height:30px;min-height:0;padding:0 3px;font-size:16px;border:0;border-bottom:1.5px dashed #c9b98f;border-radius:0;background:transparent;box-shadow:none;text-align:right}
+  #view table.cart.qcart.qcart.qcart input[data-lf=qty]{text-align:center}
+  #view table.cart.qcart.qcart.qcart input:focus{background:#fff8d6;outline:none}
+  #view table.cart.qcart.qcart.qcart tbody tr:has(td.empty){display:block;padding:12px 2px}
+  #view table.cart.qcart.qcart.qcart tbody tr:has(td.empty)::before{display:none}
+  #view table.cart.qcart.qcart.qcart td.empty{text-align:center}
+}
 </style>
 </head>
 <body>
@@ -3666,6 +3727,14 @@ function qtDelivQuote(lines,zone,express){
   }
   return {suggested,breakdown};
 }
+// Phone layout helpers: tap-to-open boxes keep their open/closed state across re-renders; on laptop they are always open
+const isPhone=()=>!!(window.matchMedia&&matchMedia('(max-width:700px)').matches);
+window._fold=window._fold||{};
+document.addEventListener('toggle',e=>{const t=e.target;if(!(t&&t.dataset&&t.dataset.fold))return;if(!isPhone()&&!t.open){t.open=true;return}_fold[t.dataset.fold]=t.open},true);
+function foldOpen(k,def){return !isPhone()||(k in _fold?!!_fold[k]:!!def)}
+// Each customer draft keeps its own open/closed boxes, so a new customer starts with everything closed
+const _fid=new WeakMap();let _fn=0;
+function fscope(o){if(!o||typeof o!=='object')return '0';if(!_fid.has(o))_fid.set(o,++_fn);return String(_fid.get(o))}
 function qtCalc(o,d){
   const sub=sum(o.lines.map(l=>(+l.qty||0)*(+l.price||0))),disc=Math.min(sub,+o.disc||0),net=sub-disc;
   const rrp=sum(o.lines.map(l=>(+l.qty||0)*(+(l.rrp||l.price)||0))),save=Math.max(0,rrp-net);
@@ -3694,15 +3763,16 @@ function renderQuote(){
       <div style='max-height:260px;overflow-x:hidden;overflow-y:scroll;padding-right:10px'>${bListFor(i).map(p=>`<div style='display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)'>
         <div style='flex:1;min-width:0'><div style='font-weight:700;font-size:13px'>${esc(p.item)}</div><div class='muted' style='font-size:11.5px'><span class='mono'>${esc(p.code)}</span> · ${esc([p.color,p.sku??artOf(p.code)].filter(Boolean).join(' · '))}</div></div>
         ${p.cat?`<span class='muted' style='font-size:11.5px;text-align:right'>Sales keys in<br>name, SKU, price</span>`:`<span class='muted' style='font-size:11px'>Balance</span>${whBalCell(p.code)}<span style='text-align:right;line-height:1.15'>${p.rrp>p.price?`<span class='strike muted' style='font-size:11px'>${rm0(p.rrp)}</span><br>`:''}<b>${rm0(p.price)}</b>${p.setp?`<br><span style='font-size:11px;color:var(--green);font-weight:700'>Set ${rm0(p.setp)}</span>`:''}</span>`}<button class='btn small primary' data-pick='${esc(p.code)}' data-oi='${i}'>+ Add</button></div>`).join('')||`<div class='empty'>No match</div>`}</div></div>`:''}
-    <div class='tscroll'><table class='cart'><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'>Your price</th><th class='num'>Amount</th><th></th></tr></thead><tbody>
-    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${(x=>x?`<br><span class='muted' style='font-size:12px'>${esc(x)}</span>`:'')([l.color,l.cat?'':artOf(l.code)].filter(Boolean).join(' · '))}${!l.cat&&!(+l.price>0)?` <span class='pill p-red'>No price in the list · key in the price</span>`:''}${l.cat?` <button class='linkbtn' data-catedit='${j}' data-oi='${i}'>Edit details</button>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${l.cat?`<span class='muted'>–</span>`:whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b>${rm(l.qty*l.price)}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
+    <div class='tscroll'><table class='cart qcart'><thead><tr><th>Code</th><th>Item</th><th class='num'>Qty</th><th class='num'>Balance</th><th class='num'>RRP</th><th class='num'><span class='d-only'>Your price</span><span class='m-only'>Price</span></th><th class='num'>Amount</th><th></th></tr></thead><tbody>
+    ${o.lines.map((l,j)=>`<tr><td class='mono'>${esc(l.code)}</td><td>${esc(l.item)}${(x=>x?`<br><span class='muted' style='font-size:12px'>${esc(x)}</span>`:'')([l.color,l.cat?'':artOf(l.code)].filter(Boolean).join(' · '))}${!l.cat&&!(+l.price>0)?` <span class='pill p-red'>No price in the list · key in the price</span>`:''}${l.cat?` <button class='linkbtn' data-catedit='${j}' data-oi='${i}'>Edit details</button>`:''}${whTag(l)}</td><td class='num'><input type='number' min='1' data-lf='qty' data-oi='${i}' data-i='${j}' value='${l.qty}' style='width:64px'></td><td class='num'>${l.cat?`<span class='muted'>–</span>`:whBalCell(l.code,l.qty)}</td><td class='num strike'>${rm0(l.rrp||l.price)}</td><td class='num'><input type='number' min='0' step='0.01' data-lf='price' data-oi='${i}' data-i='${j}' value='${l.price}' style='width:104px'></td><td class='num'><b><span class='d-only'>RM </span>${rm(l.qty*l.price).replace(/^RM\s*/,'')}</b></td><td><button class='linkbtn' data-qdel='${j}' data-oi='${i}' title='Remove'>✕</button></td></tr>`).join('')||`<tr><td colspan='8' class='empty'>Nothing in Quotation ${i+1} yet.</td></tr>`}
+    ${o.lines.length&&o.mode==='delivery'?`<tr class='qdl'><td></td><td>${t.free?'Free delivery':'JOY delivery'}<br><span class='muted' style='font-size:12px'>${t.zone?'Zone '+t.zone+(o.express?' · express':'')+(t.free&&!t.waived?' · RM2,500 and above':''):'Pick the delivery area below'}</span></td><td class='num'>1</td><td class='num'></td><td class='num strike'></td><td class='num'>${t.zone?t.charge:'–'}</td><td class='num'><b>${t.zone?rm(t.charge).replace(/^RM\s*/,''):'–'}</b></td><td></td></tr>`:''}
     </tbody></table></div>
     ${qtSetNote(o)}
     <h3>Collection</h3>
-    <div class='seg' role='group' aria-label='Collection'>
-      <button type='button' data-mode='carry' data-oi='${i}' aria-pressed='${o.mode==='carry'}'>1 · Self pick-up<br><span class='muted' style='font-weight:400'>${o.pickup?'JOY '+o.pickup:'choose where'}</span></button>
-      <button type='button' data-mode='warehouse' data-oi='${i}' aria-pressed='${o.mode==='warehouse'}'>2 · Self collect at warehouse<br><span class='muted' style='font-weight:400'>no delivery</span></button>
-      <button type='button' data-mode='delivery' data-oi='${i}' aria-pressed='${o.mode==='delivery'}'>3 · JOY delivery<br><span class='muted' style='font-weight:400'>address + charge</span></button>
+    <div class='seg coll3' role='group' aria-label='Collection'>
+      <button type='button' data-mode='carry' data-oi='${i}' aria-pressed='${o.mode==='carry'}'><span class='d-only'>1 · </span>Self pick-up<br><span class='muted' style='font-weight:400'>${o.pickup?'JOY '+o.pickup:'choose where'}</span></button>
+      <button type='button' data-mode='warehouse' data-oi='${i}' aria-pressed='${o.mode==='warehouse'}'><span class='d-only'>2 · Self collect at warehouse</span><span class='m-only'>Warehouse</span><br><span class='muted' style='font-weight:400'>no delivery</span></button>
+      <button type='button' data-mode='delivery' data-oi='${i}' aria-pressed='${o.mode==='delivery'}'><span class='d-only'>3 · </span>JOY delivery<br><span class='muted' style='font-weight:400'><span class='d-only'>address + charge</span><span class='m-only'>${t.zone?'Zone '+t.zone:'+ charge'}</span></span></button>
     </div>
     <div style='margin-top:10px'>
     ${o.mode==='delivery'?`<div class='row'><div class='field'><label>Delivery area *</label><select class='qArea'><option value=''>— select —</option>
@@ -3734,8 +3804,8 @@ function renderQuote(){
   <div class='qtabs' role='tablist' aria-label='Customer drafts'>${ui.qtTabs.map((t,k)=>`<div class='qtab ${k===ui.qtAct?'on':''}'><button type='button' data-qtab='${k}'>${esc(qtTabName(t))}${qtDirty(t)?" <span class='dot' title='Not saved yet'>●</span>":t.savedNo?" <span class='muted'>"+t.savedNo+"</span>":''}</button><button type='button' class='x' data-qtx='${k}' aria-label='Close this draft'>×</button></div>`).join('')}<button type='button' class='btn small' id='qtNewTab'>+ New customer</button></div>
   <div class='counter-grid'>
   <div class='grid' style='align-content:start'>
-    <div class='card qcust' id='qCustCard'>
-      <h2>1 · Customer</h2>
+    <details class='card qcust mfold' id='qCustCard' data-fold='cust:${fscope(d)}' ${foldOpen('cust:'+fscope(d),!(d.name&&d.phone))?'open':''}>
+      <summary><h2>1 · Customer</h2><span class='m-only mf-tag'>${d.name?esc(d.name)+' · '+esc(d.phone)+(d.by?' · '+esc((STAFF.find(p=>p.code===d.by)||{}).name||''):''):'Tap to pick customer'}</span></summary>
       <div class='qc-top'>
         <div class='field qc-ph'><label for='qPh'>Phone no. or name to search</label><input id='qPh' type='text' value='${esc(d.phone)}' placeholder='012-345 6789, or a name' autocomplete='off'></div>
         <button class='btn dark' id='qLoad'>Start / load</button>
@@ -3751,38 +3821,42 @@ function renderQuote(){
         <div class='field'><label for='qcE'>Email (optional)</label><input id='qcE' type='text' value='${esc(d.email)}'></div>
       </div>
       ${anyDeliv?`<div class='field'><label for='qcA'>Delivery address * (for JOY delivery)</label><textarea id='qcA'>${esc(d.address)}</textarea></div>`:''}
-      <div class='hint qc-hint' style='margin-bottom:0'>Price list: ${S.priceUploaded?`<span class='pill p-green'>UPLOADED</span>`:`<span class='pill p-amber'>SAMPLE</span>`} ${pl.length} items · <label for='qtFile' class='linkbtn' style='cursor:pointer'>Upload price list (.xlsx)</label><input id='qtFile' type='file' accept='.xlsx,.xls,.csv' class='sr'></div>
+      <div class='hint qc-hint d-only' style='margin-bottom:0'>Price list: ${S.priceUploaded?`<span class='pill p-green'>UPLOADED</span>`:`<span class='pill p-amber'>SAMPLE</span>`} ${pl.length} items · <label for='qtFile' class='linkbtn' style='cursor:pointer'>Upload price list (.xlsx)</label><input id='qtFile' type='file' accept='.xlsx,.xls,.csv' class='sr'></div>
       <datalist id='qCodes'>${pl.map(p=>`<option value='${esc(p.code)}'>${esc(p.item)} · ${esc(p.color)}</option>`).join('')}</datalist>
-    </div>
+    </details>
     ${d.opts.map(sec).join('')}
     ${n<QT_MAX_OPTIONS?`<button class='btn big' id='qtAddOpt' style='width:100%'>+ Add Quotation ${n+1} (below Quotation ${n})</button>`:''}
-    <div class='card' id='qRemarkCard' style='border:2px dashed #e3b922;background:#fffbe8'>
-      <h2 style='margin-bottom:4px'>📝 Remark for Dynamod <span class='muted' style='font-weight:500;font-size:12px'>(optional)</span></h2>
+    <details class='card mfold' id='qRemarkCard' data-fold='rmk:${fscope(d)}' ${foldOpen('rmk:'+fscope(d))?'open':''} style='border:2px dashed #e3b922;background:#fffbe8'>
+      <summary style='margin-bottom:4px'><h2 style='margin-bottom:0'>📝 Remark for Dynamod <span class='muted d-only' style='font-weight:500;font-size:12px'>(optional)</span></h2><span class='m-only mf-tag' id='qcRtag'>${esc(d.remark||'')||'Add'}</span></summary>
       <div class='hint' style='margin:0 0 8px'>Write anything the counter must know: fabric or colour choice, delivery timing, special requests. It prints on the Dynamod quotation.</div>
       <textarea id='qcR' rows='3' maxlength='100' placeholder='Scott - Fabric Jace - Colour 8&#10;Customer request delivery in Feb 2027'>${esc(d.remark||'')}</textarea>
       <div style='display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px' class='muted'><span>e.g. “Scott - Fabric Jace - Colour 8” · “Customer request delivery in Feb 2027”</span><span><span id='qcRn'>${(d.remark||'').length}</span>/100</span></div>
-    </div>
-    <div class='card' id='qNotesCard' style='border:2px dashed #6b9bd6;background:#f2f7ff'>
-      <h2 style='margin-bottom:4px'>🔒 Internal notes <span class='muted' style='font-weight:500;font-size:12px'>(optional)</span></h2>
+    </details>
+    <details class='card mfold' id='qNotesCard' data-fold='nts:${fscope(d)}' ${foldOpen('nts:'+fscope(d))?'open':''} style='border:2px dashed #6b9bd6;background:#f2f7ff'>
+      <summary style='margin-bottom:4px'><h2 style='margin-bottom:0'>🔒 Internal notes <span class='muted d-only' style='font-weight:500;font-size:12px'>(optional)</span></h2><span class='m-only mf-tag' id='qcNtag'>${esc(d.notes||'')||'Add'}</span></summary>
       <div class='hint' style='margin:0 0 8px'>For your own follow-up. <b>Not shown to the customer</b> and not sent to Dynamod.</div>
       <textarea id='qcNotes' rows='3' maxlength='500' placeholder='e.g. Customer very interested, need to measure the house first. Priority customer tomorrow.'>${esc(d.notes||'')}</textarea>
       <div class='muted' style='text-align:right;margin-top:6px;font-size:12px'><span id='qcNn'>${(d.notes||'').length}</span>/500</div>
-    </div>
+    </details>
   </div>
   <div class='grid' style='align-content:start'>
     <div class='card' style='position:sticky;top:10px'>
-      <h2>Compare &amp; save</h2>
-      <table><thead><tr><th>Quotation</th><th class='num'>Total</th><th class='num'>You save</th></tr></thead><tbody>
+      <h2 class='${n<2?'qone':''}'>Compare &amp; save</h2>
+      <table class='${n<2?'qone':''}'><thead><tr><th>Quotation</th><th class='num'>Total</th><th class='num'>You save</th></tr></thead><tbody>
       ${d.opts.map((x,i)=>`<tr><td><button class='linkbtn' data-goto='${i}'><b>Quotation ${i+1}</b></button></td><td class='num'><b>${x.lines.length?rm(qtCalc(x,d).total):'—'}</b></td><td class='num' style='color:var(--green);font-weight:700'>${x.lines.length?rm(qtCalc(x,d).save):'—'}</td></tr>`).join('')}
       </tbody></table>
-      <div class='note' style='margin:10px 0;font-size:12.5px'>Valid until <b>${QT_UNTIL_TXT}</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
-      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>💾 ${d.savedNo?'Update':'Save'} draft</button>
-      <button class='btn primary big' id='qtPrev' style='width:100%;margin-bottom:8px'>Preview &amp; send to customer</button>
-      <button class='btn dark big' id='qtSend' style='width:100%'>Confirm order → counter queue</button>
+      <div class='note m-only qshort'>Valid until <b>${QT_UNTIL_TXT}</b> · no payment taken here</div><div class='note d-only' style='margin:10px 0;font-size:12.5px'>Valid until <b>${QT_UNTIL_TXT}</b> only. <b>No payment</b> is taken here. Saving numbers it (QT-0001…) and Preview shows each option, which can be sent to the customer on WhatsApp. Send to counter hands the chosen option to the cashier.</div>
+      ${d.savedNo?`<div class='note green' style='margin-bottom:8px;font-size:12.5px'>Editing <b>${d.savedNo}</b>. Saving again updates the same quotation (same number and validity).${S.quotes.find(x=>x.no===d.savedNo&&x.sent)?' It is a confirmed order waiting in the counter queue; updating keeps its place in the queue.':''}</div>`:''}<div class='qact'><button class='btn big' id='qtSave' style='width:100%;margin-bottom:8px'>💾 ${d.savedNo?'Update':'Save'}<span class='d-only'> draft</span></button>
+      <button class='btn primary big' id='qtPrev' style='width:100%;margin-bottom:8px'>Preview &amp; send<span class='d-only'> to customer</span></button>
+      <button class='btn dark big' id='qtSend' style='width:100%'><span class='d-only'>Confirm order → counter queue</span><span class='m-only'>Send to counter</span></button></div>
       <div style='text-align:center;margin-top:8px'><button class='linkbtn' id='qtClear'>Clear form &amp; customer (for a different customer)</button></div>
-      <div class='hint' style='text-align:center;margin-top:8px'>Saved quotations are listed under <b>Receipts &amp; Quotations → Quotations</b>.</div>
+      <div class='hint d-only' style='text-align:center;margin-top:8px'>Saved quotations are listed under <b>Receipts &amp; Quotations → Quotations</b>.</div>
     </div>
-  </div></div>`;
+  </div></div>
+  <div class='qbar' role='toolbar' aria-label='Quotation actions'>
+    <div class='qbar-t'>${d.opts.map((x,i)=>`<span>${n>1?'Q'+(i+1)+' ':'Total '}<b>${x.lines.length?rm(qtCalc(x,d).total):'—'}</b></span>`).join('')}</div>
+    <div class='qbar-b'><button type='button' class='btn' data-qbar='qtSave'>💾 ${d.savedNo?'Update':'Save'}</button><button type='button' class='btn primary' data-qbar='qtPrev'>Preview &amp; send</button><button type='button' class='btn dark' data-qbar='qtSend'>Send to counter</button></div>
+  </div>`;
   const $=s=>view.querySelector(s),$$=s=>view.querySelectorAll(s),opt=el=>d.opts[+el.dataset.oi];
   const go=i=>{try{document.getElementById('qsec'+i).scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}};
   const qtPeople=()=>{const m=new Map(),add=c=>{if(!c)return;const k=cleanPhone(c.phone);if(!k||m.has(k))return;m.set(k,{name:c.name||'',phone:k,email:c.email||'',address:c.address||'',area:c.area||''})};
@@ -3805,7 +3879,7 @@ function renderQuote(){
   $('#qLoad').onclick=load;$('#qPh').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
   $('#qPh').addEventListener('input',e=>{d.phone=e.target.value;showRes()});
   $('#qBy').onchange=e=>{d.by=e.target.value};
-  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcNotes').addEventListener('input',e=>{d.notes=e.target.value;$('#qcNn').textContent=d.notes.length});$('#qcR').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});$('#qcR').addEventListener('input',e=>{const v=e.target.value.replace(/\n/g,' ');if(v!==e.target.value)e.target.value=v;d.remark=v;$('#qcRn').textContent=v.length});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
+  $('#qcN').addEventListener('input',e=>{d.name=e.target.value});$('#qcNotes').addEventListener('input',e=>{d.notes=e.target.value;$('#qcNn').textContent=d.notes.length;$('#qcNtag').textContent=d.notes||'Add'});$('#qcR').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});$('#qcR').addEventListener('input',e=>{const v=e.target.value.replace(/\n/g,' ');if(v!==e.target.value)e.target.value=v;d.remark=v;$('#qcRn').textContent=v.length;$('#qcRtag').textContent=v||'Add'});$('#qcE').addEventListener('input',e=>{d.email=e.target.value});
   if($('#qcA'))$('#qcA').addEventListener('input',e=>{d.address=e.target.value});
   if($('#qtAddOpt'))$('#qtAddOpt').onclick=()=>{d.opts.push(qtOpt());render();setTimeout(()=>go(d.opts.length-1),50)};
   $$('[data-qdelopt]').forEach(b=>b.onclick=()=>{d.opts.splice(+b.dataset.qdelopt,1);d.browse=false;render()});
@@ -3815,7 +3889,12 @@ function renderQuote(){
     const ex=o.lines.find(l=>l.code===p.code);if(ex)ex.qty++;else o.lines.push({code:p.code,item:p.item,color:p.color,qty:1,rrp:p.rrp||p.price,price:p.price,lp:p.price,drate:p.drate,dp:p.price,setp:p.setp||0});
     msCheck([p.code]).then(ok=>{const b=whBal(p.code),l=o.lines.find(x=>x.code===p.code);if(b===null||!l)return;
       if(+l.qty>b)toast(p.item+': only '+Math.max(0,b)+' in stock'+(ok?'':' at the last count'))});
-    o.delivCharge='';render();toast('Added to Quotation '+(i+1)+': '+p.item)};
+    o.delivCharge='';
+    // Phone: close the keyboard and clear the search after adding; a line with no price opens its price box instead
+    const ph=isPhone(),nl=o.lines.find(x=>x.code===p.code),needPrice=ph&&nl&&!(+nl.price>0);
+    if(ph){d.bq='';const ae=document.activeElement;if(ae&&ae.blur)ae.blur()}
+    render();toast('Added to Quotation '+(i+1)+': '+p.item);
+    if(needPrice)setTimeout(()=>{const el=view.querySelector(`[data-lf='price'][data-oi='${i}'][data-i='${o.lines.indexOf(nl)}']`);if(el)el.focus()},0)};
   $$('[data-pick]').forEach(b=>b.onclick=()=>add(opt(b),b.dataset.pick,+b.dataset.oi));
   $$('[data-catedit]').forEach(b=>b.onclick=()=>{const o=d.opts[+b.dataset.oi],l=o.lines[+b.dataset.catedit];if(l)qtCatModal(o,l.code,+b.dataset.oi,+b.dataset.catedit)});
   $$('[data-qbrowse]').forEach(b=>b.onclick=()=>{const i=+b.dataset.qbrowse;d.browse=d.browse===i?false:i;render()});
@@ -3884,6 +3963,7 @@ function renderQuote(){
   };
   $('#qtSave').onclick=()=>doSave(q=>{toast(q.no+' saved for all options');const cb=ui._afterSave;ui._afterSave=null;if(cb&&cb.tab===d)cb.fn()});
   $('#qtPrev').onclick=()=>doSave(q=>qtPreview(q));
+  $$('[data-qbar]').forEach(b=>b.onclick=()=>{const t=$('#'+b.dataset.qbar);if(t)t.click()});
   $('#qtSend').onclick=()=>doSave(q=>qtSendPick(q));
 }
 function qtImport(file){
@@ -4617,28 +4697,29 @@ function giftDone(q){const pre=q.redeem.items.some(it=>it.pre);
   ${pre?'<div class="note" style="margin-top:10px"><b>Tell the customer:</b> pre-order items are collected at the <b>Damansara Utama showroom</b> once they arrive. They are <b>not</b> delivered together with the order.</div>':''}
   <div class="note blue" style="margin-top:10px">Stock has been deducted. Unused points are forfeited: no refund, no cash, no discount.</div>
   <div class="actions"><button class="btn primary" id="gdOk">OK</button></div>`,r=>{r.querySelector('#gdOk').onclick=closeModal});}
-function giftPickerHTML(o,i,phone,exceptNo,total){
+function giftPickerHTML(o,i,phone,exceptNo,total,forceOpen){
   if(!o.lines||!o.lines.length)return '';
   const led=giftLedger(phone,exceptNo,total);o.gifts=o.gifts||{};giftTrim(o,led.avail);
-  const box=inner=>`<div style="border:1.5px dashed #e3b922;border-radius:14px;padding:12px 14px;margin-top:14px;background:#fffbe8"><div style="font-weight:800;margin-bottom:6px">🎁 Free electrical appliances · JOY Points</div>${inner}</div>`;
+  const fk='gift'+i+':'+fscope(ui.qt),box=(inner,tag)=>`<details class="mfold gfold" data-fold="${fk}" ${forceOpen||foldOpen(fk)?'open':''} style="border:1.5px dashed #e3b922;border-radius:14px;padding:12px 14px;margin-top:14px;background:#fffbe8"><summary style="font-weight:800;margin-bottom:6px"><span>🎁 Free <span class="d-only">electrical </span>appliances<span class="d-only"> · JOY Points</span></span><span class="m-only mf-tag">${tag}</span></summary>${inner}</details>`;
   const sp=`<div class="muted" style="font-size:12.5px;margin-bottom:8px">Spend counted: <b style="color:var(--ink)">${rm(led.spend)}</b> · showroom items + delivery, under the same name${led.prev?` · includes ${rm(led.prev)} already paid`:''}</div>`;
-  if(!led.earned)return box(sp+`<div class="note">Spend <b>${rm(2500-led.spend)}</b> more (showroom items, delivery included) to earn <b>75 points</b> and start redeeming free appliances.</div>`);
+  if(!led.earned)return box(sp+`<div class="note">Spend <b>${rm(2500-led.spend)}</b> more (showroom items, delivery included) to earn <b>75 points</b> and start redeeming free appliances.</div>`,'Spend '+rm0(2500-led.spend)+' more');
   const used=giftUsed(o),left=led.avail-used,nx=giftNext(led.spend);
   const pill=(l,v,c)=>`<span class="pill ${c}" style="margin-right:6px">${l} ${v}</span>`;
   const rows=GIFTS.filter(g=>g.pts<=left||(+o.gifts[g.id]||0)>0).map(g=>{const n=+o.gifts[g.id]||0,av=giftAvail(g.id),can=g.pts<=left&&(!g.disc||n<av);
     const tag=g.disc?(av>0?`<span class="pill p-green">In stock ${av}</span> <span class="pill p-grey">Discontinued · no pre-order</span>`:`<span class="pill p-red">SOLD OUT · discontinued</span>`):av>0?`<span class="pill p-green">In stock ${av}</span>`:`<span class="pill p-amber">PRE-ORDER</span>`;
     const pre=!g.disc&&n>av?`<div class="muted" style="font-size:11px">${n-av} pre-order · collect at Damansara Utama</div>`:'';
     return `<tr style="${!n&&!can?'opacity:.45':''}"><td><b>${esc(g.item)}</b><div class="muted" style="font-size:11.5px">${esc(g.sup)}</div></td><td class="num"><b>${g.pts}</b></td><td>${tag}${pre}</td><td class="num" style="white-space:nowrap"><button type="button" class="btn small" data-gadj="-1" data-gid="${g.id}" data-oi="${i}" ${n?'':'disabled'}>−</button> <b style="display:inline-block;min-width:24px;text-align:center">${n}</b> <button type="button" class="btn small primary" data-gadj="1" data-gid="${g.id}" data-oi="${i}" ${can?'':'disabled'}>+</button></td></tr>`}).join('');
+  const nCh=Object.values(o.gifts).reduce((a,v)=>a+(+v||0),0);
   return box(sp+`<div style="margin-bottom:8px">${pill('Earned',led.earned+' pts','p-green')}${led.prevUsed?pill('Used before',led.prevUsed+' pts','p-grey'):''}${pill('Selected',used+' pts','p-blue')}${pill('Left',left+' pts',left?'p-amber':'p-grey')}</div>
     ${nx?`<div class="muted" style="font-size:12px;margin-bottom:6px">Spend ${rm(nx.at-led.spend)} more to reach ${nx.pts} points.</div>`:''}
     <div class="tscroll"><table class="gift"><thead><tr><th>Free appliance</th><th class="num">Points</th><th>Availability</th><th class="num">Qty</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">No free appliance can be redeemed with the points left.</td></tr>'}</tbody></table></div>
-    <div class="hint" style="margin-top:8px">Unused points are forfeited: no refund, no cash, no discount. Stock only deducts when the order is marked <b>Paid</b> at the counter. In-stock items are collected the same day; <b>pre-order</b> items are collected at the <b>Damansara Utama showroom</b> when ready (not delivered with the order).</div>`);
+    <details class="mfold mf-info" data-fold="gi${i}:${fscope(ui.qt)}" ${foldOpen('gi'+i+':'+fscope(ui.qt))?'open':''}><summary>ⓘ How points work</summary><div class="hint" style="margin-top:8px">Unused points are forfeited: no refund, no cash, no discount. Stock only deducts when the order is marked <b>Paid</b> at the counter. In-stock items are collected the same day; <b>pre-order</b> items are collected at the <b>Damansara Utama showroom</b> when ready (not delivered with the order).</div></details>`,led.earned+' pts · '+nCh+' chosen');
 }
 function giftModal(q,i,after){
   const o=q.opts[i];
   const draw=()=>{
     if(q.redeem&&q.sent&&q.sent.opt===i){openModal(`<h2>Free appliances · ${q.no} · Quotation ${i+1}</h2>${giftFrozenHTML(q)}<div class="actions"><button class="btn primary" id="gmOk">${after?'Next: counter sheet':'Close'}</button></div>`,r=>{r.querySelector('.modal').style.maxWidth='760px';r.querySelector('#gmOk').onclick=()=>{closeModal();if(after)after()}});return}
-    openModal(`<h2>Free appliances · ${q.no} · Quotation ${i+1}</h2><div class="muted">${esc(q.cust.name)} · ${esc(q.cust.phone)} · quotation total ${rm(o.snap.total)}</div>${giftPickerHTML(o,i,q.cust.phone,q.no,o.snap.total)}
+    openModal(`<h2>Free appliances · ${q.no} · Quotation ${i+1}</h2><div class="muted">${esc(q.cust.name)} · ${esc(q.cust.phone)} · quotation total ${rm(o.snap.total)}</div>${giftPickerHTML(o,i,q.cust.phone,q.no,o.snap.total,true)}
       <div class="actions"><button class="btn primary" id="gmDone">${after?'Save · next: counter sheet':'Save'}</button></div>`,r=>{
       r.querySelector('.modal').style.maxWidth='760px';
       r.querySelectorAll('[data-gadj]').forEach(b=>b.onclick=()=>{if(giftAdjust(o,b.dataset.gid,+b.dataset.gadj,q.cust.phone,q.no,o.snap.total))draw()});
