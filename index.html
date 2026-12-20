@@ -3953,8 +3953,8 @@ function renderQuote(){
     if(prev&&prev.cancel)return toast(prev.no+' is cancelled and cannot be saved. Use Copy to new');
     if(prev&&prev.sent&&qtStage(prev)!=='received')return toast(prev.no+' is '+qtStage(prev)+' at the counter. To change it, ask the counter in Counter Orders');
     let no=prev&&prev.no;
-    if(!no){if(SYNC.busy)return;SYNC.busy=true;
-      try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
+    if(!no){if(SYNC.busy)return toast('Still saving, please wait a moment');SYNC.busy=true;blocker('Saving quotation… please wait');
+      try{const n=await nextNo('quote',S.qtSeq-1);no='QT-'+String(n).padStart(4,'0');S.qtSeq=Math.max(S.qtSeq,n+1);d.savedNo=no}catch(e){return toast(NO_NET)}finally{SYNC.busy=false;blocker('')}}
     const q={no,pri:prev?prev.pri:undefined,fu:prev?prev.fu:undefined,fuAt:prev?prev.fuAt:undefined,fuBy:prev?prev.fuBy:undefined,created:prev?prev.created:now,owner:prev?(prev.owner||''):MY_SP,validUntil:QT_UNTIL,by,remark:(d.remark||'').trim(),notes:(d.notes||'').trim(),sent:prev?prev.sent:undefined,stage:prev?prev.stage:undefined,stageAt:prev?prev.stageAt:undefined,ticket:prev?prev.ticket:undefined,delivDate:prev?prev.delivDate:undefined,wa:prev?prev.wa:undefined,undoLog:prev?prev.undoLog:undefined,backLog:prev?prev.backLog:undefined,revOf:prev?prev.revOf:undefined,revWhy:prev?prev.revWhy:undefined,
       cust:{name:d.name.trim().toUpperCase(),phone:cleanPhone(d.phone),email:d.email.trim(),address:d.address.trim(),area:d.area},
       opts:JSON.parse(JSON.stringify(opts)).map(x=>({...x,snap:qtCalc(x,d)}))};
@@ -4127,6 +4127,7 @@ function qtWaLink(q,sel){
 }
 // Pick which quotation (1, 2 or 3) goes to the counter
 function qtSendPick(q){
+  if(q.opts.length===1)return qtSend(q,0); // only one quotation: nothing to choose (20 Dec 2026)
   openModal(`<h2>Confirm order · ${q.no}</h2><p class='muted' style='margin:0 0 10px'>Which quotation did <b>${esc(q.cust.name)}</b> choose? Confirming puts the order in the counter queue. Until processing starts you can still edit it.</p>
     ${q.opts.map((o,i)=>`<button class='btn big' data-qsp='${i}' style='width:100%;margin-bottom:8px;display:flex;justify-content:space-between'><span>Quotation ${i+1}${q.sent&&q.sent.opt===i?' · already sent':''}</span><span>${rm(o.snap.total)}</span></button>`).join('')}
     <div class='actions'><button class='btn' id='qspX'>Cancel</button></div>`,
@@ -4159,8 +4160,12 @@ function qtSend(q,i){const o=q.opts[i];
 async function qtSendGo(q,i){if(q.cancel){toast(q.no+' is cancelled');return}
   if(Date.now()>QT_UNTIL){toast(q.no+' has expired. Copy it to a new quotation first');return}
   if(q.stage&&q.stage!=='received'&&q.sent&&q.sent.opt!==i){toast(q.no+' is already '+q.stage+' for Quotation '+(q.sent.opt+1)+'. The option cannot change');return}
-  let ticket=0;if(!q.stage){if(SYNC.busy)return;SYNC.busy=true;try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){return toast(NO_NET)}finally{SYNC.busy=false}}
-  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&!x.cancel&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
+  let ticket=0;if(!q.stage){if(SYNC.busy)return toast('Still sending, please wait a moment');SYNC.busy=true;blocker('Sending to counter… please wait');try{ticket=await nextNo('ticket',S.qtTicket||0)}catch(e){blocker('');return toast(NO_NET)}finally{SYNC.busy=false}}else blocker('Sending to counter… please wait');
+  q.sent={opt:i,at:Date.now(),first:(q.sent&&(q.sent.first||q.sent.at))||Date.now()};qtPreMark(q);if(!q.stage){q.stage='received';q.stageAt=stamp();q.ticket=ticket;S.qtTicket=Math.max(S.qtTicket||0,ticket)}upsertCustomer(q.cust,'Showroom quotation');render();
+  // Wait until the shared record has it, so the counter sees it before the salesperson moves on
+  let saved=false;try{saved=await Promise.race([saveNow(),new Promise(r=>setTimeout(()=>r(false),20000))])}catch(e){}blocker('');
+  if(!saved)setTimeout(()=>toast('Weak signal: '+q.no+' is kept on this phone and will reach the counter shortly. Keep the app open.'),3500);
+  toast(q.no+' confirmed (Quotation '+(i+1)+'). Queue ticket #'+q.ticket+', '+S.quotes.filter(x=>x!==q&&!x.cancel&&qtStage(x)==='received'&&(x.ticket||0)<q.ticket).length+' ahead. To change it later: Counter Orders → Edit before processing');if(ui.qt&&ui.qt.savedNo===q.no){qtDropTab(ui.qtAct);render()}giftOffer(q,i)}
 function qtCounter(q,i){
   const o=q.opts[i],s=o.snap,rows=o.lines.map(l=>[l.code,l.item,l.color||'',l.qty,l.price,l.qty*l.price]);
   if(o.mode==='delivery'&&s.zone){const [cd,ds]=s.free?[DELIV_STOCK.free,'FREE DELIVERY']:o.express?[DELIV_STOCK.express,'EXPRESS DELIVERY (WITHIN 1 WEEK)']:[ZONES[s.zone].stock,ZONES[s.zone].desc];rows.push([cd,ds,'',1,s.charge,s.charge])}
