@@ -1708,7 +1708,7 @@ function targetCard(byDay,bySp){
     const o=x.opts[x.sent.opt],v=(o.snap&&o.snap.net!=null)?o.snap.net:qtCalc(o,{area:x.cust.area}).net;
     let i=dl.findIndex(d=>(x.stageAt||'').startsWith(d));if(i<0)i=S.day;showSold[i]+=v;showTot[i]+=(o.snap&&o.snap.total!=null)?+o.snap.total:v});
   const tc=sum(TGT.map(x=>x.tent)),ts=sum(TGT.map(x=>x.show)),tt=tc+ts;
-  const ac=sum(byDay.map(d=>d.v)),as=sum(showSold),at=ac+as;
+  const ac=sum(byDay.map(d=>d.v)),as=sum(showSold),at=ac+as,full=sum(byDay.map(d=>d.tot))+sum(showTot); // full = sales + delivery charges
   const line=(lbl,a,b,col)=>`<div style="margin-top:9px"><div style="display:flex;justify-content:space-between;font-size:12.5px;gap:8px"><span class="muted" style="font-weight:700">${lbl}</span><span><b>${rm0(a)}</b> <span class="muted">/ ${rm0(b)} · ${f1(a,b)}</span></span></div><div class="bar" style="margin-top:4px"><i style="width:${pct(a,b)}%;background:${col}"></i></div></div>`;
   return `<div class="card" style="margin-top:14px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><h2 style="margin:0">Sales target · 17–20 Dec 2026</h2><span class="muted" style="font-size:12px">Clearance = tent receipts · Showroom = quotations marked Paid</span></div>
@@ -1716,7 +1716,9 @@ function targetCard(byDay,bySp){
       <div><div class="muted" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Overall target</div>
         <div style="font-size:34px;font-weight:800;line-height:1.1;margin-top:2px">${rm0(tt)}</div>
         <div class="muted" style="font-size:13px;margin-top:2px">Achieved <b style="color:var(--ink)">${rm0(at)}</b> · ${f1(at,tt)}</div>
-        <div class="bar" style="height:12px;display:flex"><i style="width:${pct(ac,tt)}%;background:var(--amber);border-radius:0"></i><i style="width:${pct(as,tt)}%;background:var(--blue);border-radius:0"></i></div></div>
+        <div class="bar" style="height:12px;display:flex"><i style="width:${pct(ac,tt)}%;background:var(--amber);border-radius:0"></i><i style="width:${pct(as,tt)}%;background:var(--blue);border-radius:0"></i></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px"><span class="muted" style="font-size:12.5px;font-weight:700">Total sales with delivery charges</span><b style="font-size:17px">${rm0(full)}</b></div>
+        <div class="muted" style="font-size:11.5px;margin-top:2px">Includes ${rm0(full-at)} delivery collection. Not counted in the target.</div></div>
       <div>${line('Clearance target (tent)',ac,tc,'var(--amber)')}${line('Showroom target',as,ts,'var(--blue)')}</div>
     </div>
     ${bySp?`<h3 style="margin-top:18px">Super Sales Team</h3><div class="tgt-sp">${bySp.slice().sort((a,b)=>b.v-a.v).map(x=>`<div class="s">${spAv(x.p.code,40)}<div><b>${esc(x.p.name)}</b><span>${rm0(x.v)}</span></div></div>`).join('')}</div>`:''}
