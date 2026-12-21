@@ -1571,7 +1571,7 @@ function render(){
   if(qtLeaveCheck())return;
   setTimeout(msEnsure,0);
   renderNav();
-  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,brands:renderBrands,wstock:renderWarehouse,lstock:renderLocalStock,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
+  ({dash:renderDash,queue:renderQueue,customers:renderCustomers,floor:renderFloor,counter:renderCounter,receipts:renderReceipts,ops:renderOps,stock:renderStock,quote:renderQuote,quotes:renderQuotes,orders:renderOrders,export:renderExport,dl:renderDownload,brands:renderBrands,wstock:renderWarehouse,lstock:renderLocalStock,gstock:renderGiftStock,gredeem:renderGiftRedeem})[ui.view]();
 }
 
 /* ================= APPROVE BRANDS (Sheikh Azrul and Shazwan only) ================= */
@@ -3175,7 +3175,7 @@ function renderReceipts(){
     ${receiptRowsHTML(rows)}
     </tbody></table></div>
   </div>
-  <div class="note" style="margin-top:14px">Clearance is <b>no refund</b> by policy. Cancel, refund and price changes are exceptions: each needs approval from Sheikh Azrul or Shazwan plus a reason, and every one is logged and listed for accounts in <b>Clearance to Dynamod → Excel, sheet 4</b>.</div>`;
+  <div class="note" style="margin-top:14px">Clearance is <b>no refund</b> by policy. Cancel, refund and price changes are exceptions: each needs approval from Sheikh Azrul or Shazwan plus a reason, and every one is logged and listed for accounts in <b>Download Data → Sales report</b>.</div>`;
   wireSwitch();
   const wire=()=>{
     view.querySelectorAll('#rBody [data-open]').forEach(b=>b.onclick=()=>openReceiptActions(allReceipts().find(s=>s.no===b.dataset.open)));
@@ -5103,7 +5103,7 @@ function cdDownload(unsentOnly){
   [['Customers',CUST_H,cust],['Invoice lines',INV_H,inv],['Payments',PAY_H,pay],['Changes',CHG_H,chg]].forEach(([name,head,rows])=>{
     const ws=XLSX.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map((x,c)=>({wch:Math.min(45,Math.max(x.length,...rows.map(r=>String(r[c]??'').length))+2)}));
     XLSX.utils.book_append_sheet(wb,ws,name)});
-  XLSX.writeFile(wb,`clearance-dynamod-${unsentOnly?'unsent':'all'}-${klDate()}.xlsx`);
+  XLSX.writeFile(wb,unsentOnly?`clearance-dynamod-unsent-${klDate()}.xlsx`:dlFile('Dynamod-format'));
   toast('Excel downloaded');
 }
 /* ===== Full account report (18 Dec 2026): clearance receipts + paid showroom quotations for the chosen day, by payment method ===== */
@@ -5152,7 +5152,7 @@ async function acctReport(){
     ['Items (sales, same as Dashboard)',cItems,qItems,+(cItems+qItems).toFixed(2)],
     ['Delivery charges',+(cAll-cItems).toFixed(2),+(qAll-qItems).toFixed(2),+(cAll-cItems+qAll-qItems).toFixed(2)],
     ['Total collected (items + delivery)',cAll,qAll,+(cAll+qAll).toFixed(2)]];
-  const summary=[['JOY Clearance · Bangsar · account report'],['Day',dsel==='all'?'All days':DAYS[+dsel].l],['Downloaded',klDate()+' '+nowTime()],[],...split,[],['By payment method (includes delivery)'],SH,...sRows,['TOTAL',tot(1),tot(2),tot(3)],[],
+  const summary=[['JOY Clearance · Bangsar · sales report'],['Day',dsel==='all'?'All days':DAYS[+dsel].l],['Downloaded',klDate()+' '+nowTime()],[],...split,[],['By payment method (includes delivery)'],SH,...sRows,['TOTAL',tot(1),tot(2),tot(3)],[],
     ['Clearance receipts',live.length,'Value '+rm(sum(live.map(s=>s.total))),'Collected '+rm(sum(live.map(s=>s.paid)))],
     ['Balance still to collect',live.filter(s=>balanceOf(s)>0.009).length,rm(sum(live.filter(s=>balanceOf(s)>0.009).map(balanceOf)))],
     ['Cancelled receipts (not in totals)',voided.length,rm(sum(voided.map(s=>s.total)))],
@@ -5160,8 +5160,124 @@ async function acctReport(){
     ['Quotations without payment method',paidQ.filter(q=>!(q.pay&&q.pay.length)).length,'Add it in Counter Orders (+ Add payment method) or check Dynamod']];
   const wb=XLSX.utils.book_new(),add=(name,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);const w=Math.max(...rows.map(r=>r.length));
     ws['!cols']=Array.from({length:w},(_,c)=>({wch:Math.min(50,Math.max(8,...rows.map(r=>String(r[c]??'').length))+2)}));XLSX.utils.book_append_sheet(wb,ws,name)};
-  add('Summary',summary);add('Payments',[PH,...pRows]);add('Clearance receipts',[RH,...rRows]);add('Clearance items',[IH,...iRows]);add('Paid quotations',[QH,...qRows]);add('Cancelled & refunds',[CH,...cRows]);
-  XLSX.writeFile(wb,`clearance-account-${dsel==='all'?'all-days':DAYS[+dsel].d}.xlsx`);toast('Account report downloaded');
+  add('Summary',summary);add('By salesperson',dlSalesBySp());add('Payments',[PH,...pRows]);add('Clearance receipts',[RH,...rRows]);add('Clearance items',[IH,...iRows]);add('Paid quotations',[QH,...qRows]);add('Cancelled & refunds',[CH,...cRows]);
+  XLSX.writeFile(wb,dlFile('Sales'));toast('Sales report downloaded');
+}
+/* ================= DOWNLOAD DATA (21 Dec 2026): Sales, Operation and Customer Data reports, by day or all 4 days ================= */
+// Access goes by the login, not the profile shown on the Dashboard. HQ Operation is shared by Azrul Joe and Fadhil.
+const DL_ACCESS={sheikhazrul:'all',shazwannurrafiq:'all',qayyum:'all',kartini:'all',hamizah:'all',firdaus:'ops',hqoperation:'ops'};
+function dlAccess(){const [u,d]=String((SYNC.me&&SYNC.me.email)||'').toLowerCase().split('@');return d==='joyd.my'&&Object.hasOwn(DL_ACCESS,u)?DL_ACCESS[u]:''}
+const dlIn=d=>ui.exportDay==='all'||d===+ui.exportDay;
+const dlDay=i=>i>=0&&DAYS[i]?DAYS[i].l.split(' · ')[1]:'';
+const dlFile=n=>`Joy-Clearance-${n}-${ui.exportDay==='all'?'all-days':DAYS[+ui.exportDay].d}.xlsx`;
+const dlSnap=q=>(q.opts[q.sent.opt]||{}).snap||{};
+const dlNet=q=>{const s=dlSnap(q);return s.net!=null?+s.net:+s.total||0};
+const dlItems=s=>+(saleSub(s)-(+s.extraDisc||0)).toFixed(2);
+const dlPaidQ=()=>S.quotes.filter(q=>q.sent&&!q.cancel&&qtPaidDay(q)>=0);
+function dlAdd(wb,name,rows){
+  const ws=XLSX.utils.aoa_to_sheet(rows),w=Math.max(...rows.map(r=>r.length));
+  ws['!cols']=Array.from({length:w},(_,c)=>({wch:Math.min(50,Math.max(8,...rows.map(r=>String(r[c]??'').length))+2)}));
+  XLSX.utils.book_append_sheet(wb,ws,name);return ws;
+}
+// Sales by salesperson, items only (same rule as the Dashboard)
+function dlSalesBySp(){
+  const g={},row=n=>g[n]=g[n]||[n,0,0,0,0];
+  STAFF.forEach(p=>row(p.name));
+  S.sales.filter(s=>dlIn(s.day)).forEach(s=>{const r=row(s.sp?staffName(s.sp):'No salesperson');r[1]++;r[2]+=dlItems(s)});
+  dlPaidQ().filter(q=>dlIn(qtPaidDay(q))).forEach(q=>{const p=STAFF.find(x=>x.name===q.by||x.code===q.by)||STAFF.find(x=>x.code===q.owner),r=row(p?p.name:q.by||'No salesperson');r[3]++;r[4]+=dlNet(q)});
+  const rows=Object.values(g).map(r=>[r[0],r[1],+r[2].toFixed(2),r[3],+r[4].toFixed(2),+(r[2]+r[4]).toFixed(2)]).sort((a,b)=>b[5]-a[5]);
+  return [['Salesperson','Clearance receipts','Clearance items (RM)','Paid quotations','Showroom items (RM)','Total items (RM)'],...rows,
+    ['TOTAL',...[1,2,3,4,5].map(i=>+sum(rows.map(r=>r[i])).toFixed(2))],[],['Items only, without delivery charges, same as the Dashboard.']];
+}
+// Showroom orders have no delivered / collected step in the app: only the delivery date set at the delivery counter
+function dlShowStatus(q,o){return o.mode==='delivery'?(q.delivDate?'Delivery arranged':'Delivery date needed'):'Customer collects (collection not recorded)'}
+const DL_SHOW_HEAD=['Quotation','Paid day','Customer','Phone','Collection','Delivery status','Delivery date','Zone','Area','Address','Article no.','Item','Colour','Qty','Delivery charge (RM)','Remark','Free gift','Assisted by','Dynamod quotation','Dynamod invoice'];
+function dlShowRows(){
+  return dlPaidQ().filter(q=>dlIn(qtPaidDay(q))).sort((a,b)=>a.no.localeCompare(b.no)).flatMap(q=>{
+    const o=q.opts[q.sent.opt],sn=dlSnap(q),del=o.mode==='delivery',d=ddFor(q),c=q.cust,oneLine=t=>String(t||'').replace(/\s+/g,' ').trim();
+    const gift=((q.redeem&&q.redeem.items)||[]).map(g=>g.qty+'× '+g.item+(g.status?' ('+g.status+')':'')).join('; ');
+    return o.lines.map((l,i)=>[q.no,dlDay(qtPaidDay(q)),c.name,String(c.phone||''),del?'JOY delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o),
+      dlShowStatus(q,o),q.delivDate?isoToDmy(q.delivDate):'',del?sn.zone||'':'',c.area||'',oneLine(c.address),l.code,l.cname||l.item,l.color||'',l.qty,i?'':del&&!sn.free?+sn.charge||0:0,
+      oneLine(q.remark),gift,q.by||staffName(q.owner)||'',q.dm&&q.dm.status==='pushed'?q.dm.no:'',d?d.invoices.filter(x=>!x.voided).map(x=>x.no).join(', '):''])});
+}
+async function dlOps(){
+  toast('Preparing the Operation report…');try{await ddLoad()}catch(e){}
+  const all=opsLines().filter(r=>r.l.qty&&dlIn(r.s.day)).sort((a,b)=>a.s.no.localeCompare(b.s.no)||a.i-b.i);
+  const pk=all.filter(r=>!['delivery','combine'].includes(r.s.mode)),dl=all.filter(r=>['delivery','combine'].includes(r.s.mode)),links={};
+  const paths=[...new Set(pk.map(r=>r.l.photo).filter(Boolean))];
+  if(paths.length){try{const {data}=await SB.storage.from('proofs').createSignedUrls(paths,60*60*24*30);(data||[]).forEach(d=>{if(d.signedUrl)links[d.path]=d.signedUrl})}catch(e){}}
+  const show=dlShowRows(),qs=dlPaidQ().filter(q=>dlIn(qtPaidDay(q)));
+  if(!all.length&&!show.length)return toast('Nothing to download for this day');
+  const cnt={},add=(a,b)=>{const k=a+'\t'+b;cnt[k]=(cnt[k]||0)+1};
+  all.forEach(r=>add('Clearance · '+MODE_NAME[r.s.mode].replace(/^\S+ · /,''),lineStatus(r.s,r.l)));
+  const qc={};qs.forEach(q=>{const o=q.opts[q.sent.opt],k=(o.mode==='delivery'?'JOY delivery':o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o))+'\t'+dlShowStatus(q,o);qc[k]=(qc[k]||0)+1});
+  const wb=XLSX.utils.book_new();
+  dlAdd(wb,'Summary',[['JOY Clearance · Bangsar · operation report'],['Sale day',ui.exportDay==='all'?'All 4 days':DAYS[+ui.exportDay].l],['Downloaded',klDate()+' '+nowTime()],[],
+    ['Clearance items','Status','Item lines'],...Object.keys(cnt).sort().map(k=>[...k.split('\t'),cnt[k]]),['Total','',all.length],[],
+    ['Showroom orders','Status','Orders'],...Object.keys(qc).sort().map(k=>[...k.split('\t'),qc[k]]),['Total','',qs.length],[],
+    ['The day is the day of sale, not the delivery day.'],['Showroom orders: the app records the delivery date only, not when an order was delivered or collected.']]);
+  const PH=[...OPS_HEAD,'Collection','Due date','Transporter','Photo'];
+  const ws=dlAdd(wb,'Clearance pick-up',[PH,...pk.map(r=>opsCells(r).concat([MODE_NAME[r.s.mode],isoToDmy(dueDate(r.s)),r.s.transporter||'',r.l.photo?(links[r.l.photo]?'View photo':'Taken'):'']))]);
+  pk.forEach((r,n)=>{const u=links[r.l.photo];if(u)ws[XLSX.utils.encode_cell({r:n+1,c:PH.length-1})].l={Target:u,Tooltip:'Opens the photo (link works for 30 days)'}});
+  dlAdd(wb,'Clearance delivery',[[...DELIVERY_HEAD,'Collection'],...dl.map(r=>deliveryCells(r).concat([MODE_NAME[r.s.mode]]))]);
+  dlAdd(wb,'Showroom orders',[DL_SHOW_HEAD,...show]);
+  XLSX.writeFile(wb,dlFile('Operation'));toast('Operation report downloaded');
+}
+// Bought: one row per purchase, on the day it was paid. Did not buy: one row per phone, on the day they registered, only if they never bought on any day.
+function dlCustData(){
+  const oneLine=t=>String(t||'').replace(/\s+/g,' ').trim(),k=p=>cleanPhone(p),people={},regs={};
+  const see=(c,day)=>{const p=k(c.phone);if(!p)return;const o=people[p]=people[p]||{phone:p};['name','email','area','address'].forEach(f=>{if(!o[f]&&c[f])o[f]=c[f]});if(c.sources)o.sources=c.sources;if(day!=null&&day>=0)(regs[p]=regs[p]||new Set()).add(day)};
+  Object.values(S.customers).forEach(c=>see(c,DAYS.findIndex(d=>String(c.createdAt||'').startsWith(d.l.split(' · ')[1]))));
+  S.queue.forEach(q=>see(q,q.day));S.quotes.forEach(q=>see(q.cust));S.sales.forEach(s=>see(s.cust));
+  const inQueue=new Set(S.queue.map(q=>k(q.phone))),src=o=>(o.sources||[]).filter(x=>x.includes('QR')).join(', ')||'Keyed in by staff',mail=e=>/@/.test(e||'')?oneLine(e):'';
+  const buys=[
+    ...S.sales.map(s=>({p:k(s.cust.phone),c:s.cust,day:s.day,at:'Clearance',no:s.no,items:dlItems(s),total:+s.total||0,sp:s.sp?staffName(s.sp):'',area:s.deliv&&s.deliv.area})),
+    ...dlPaidQ().map(q=>({p:k(q.cust.phone),c:q.cust,day:qtPaidDay(q),at:'Showroom',no:q.no,items:dlNet(q),total:+dlSnap(q).total||0,sp:q.by||staffName(q.owner)||'',area:q.cust.area}))];
+  const times={},names={},mails={};
+  buys.forEach(b=>{times[b.p]=(times[b.p]||0)+1;names[oneLine(b.c.name).toUpperCase()]=b.p;const e=mail((people[b.p]||{}).email||b.c.email).toLowerCase();if(e)mails[e]=b.p});
+  const bought=buys.filter(b=>dlIn(b.day)).sort((a,b)=>oneLine(a.c.name).localeCompare(oneLine(b.c.name))||a.p.localeCompare(b.p)||a.day-b.day||a.no.localeCompare(b.no)).map(b=>{const o=people[b.p]||{};
+    return [dlDay(b.day),oneLine(b.c.name),b.p,mail(b.c.email)||mail(o.email),b.area||o.area||'',oneLine(b.c.address||o.address),src(o),b.at,b.no,b.items,+(b.total-b.items).toFixed(2),b.total,b.sp,times[b.p]]});
+  const open={};S.quotes.filter(q=>!q.cancel&&qtPaidDay(q)<0).forEach(q=>(open[k(q.cust.phone)]=open[k(q.cust.phone)]||[]).push(q));
+  const RANK={'Quoted, not paid':0,'Queue number, no purchase':1,'Showroom registration, no purchase':2};
+  const not=Object.values(people).filter(o=>!times[o.phone]&&(ui.exportDay==='all'||(regs[o.phone]&&regs[o.phone].has(+ui.exportDay)))).map(o=>{
+    const q=open[o.phone]||[],nm=names[oneLine(o.name).toUpperCase()],em=mails[mail(o.email).toLowerCase()];
+    return [[...(regs[o.phone]||[])].sort().map(dlDay).join(', '),oneLine(o.name),o.phone,mail(o.email),o.area||'',oneLine(o.address),src(o),
+      q.length?'Quoted, not paid':inQueue.has(o.phone)?'Queue number, no purchase':'Showroom registration, no purchase',
+      q.map(x=>x.no+' ('+x.opts.map(y=>rm((y.snap||{}).total)).join(' / ')+')').join(', '),[...new Set(q.map(x=>x.by||staffName(x.owner)).filter(Boolean))].join(', '),
+      nm?'Same name bought under '+nm+': may be the same person':em?'Same email as a buyer ('+em+')':'']}).sort((a,b)=>RANK[a[7]]-RANK[b[7]]||a[1].localeCompare(b[1]));
+  return {bought,not,buyers:new Set(bought.map(r=>r[2])).size};
+}
+function dlCustomers(){
+  const {bought,not,buyers}=dlCustData();if(!bought.length&&!not.length)return toast('Nothing to download for this day');
+  const at=x=>bought.filter(r=>!x||r[7]===x),line=(l,x)=>{const r=at(x);return [l,r.length,new Set(r.map(y=>y[2])).size,...[9,10,11].map(i=>+sum(r.map(y=>y[i])).toFixed(2))]};
+  const mailB=new Set(bought.filter(r=>r[3]).map(r=>r[2])).size,mailN=not.filter(r=>r[3]).length,wb=XLSX.utils.book_new();
+  dlAdd(wb,'Summary',[['JOY Clearance · Bangsar · customer data'],['Day',ui.exportDay==='all'?'All 4 days':DAYS[+ui.exportDay].l],['Downloaded',klDate()+' '+nowTime()],[],
+    ['','Bought','Did not buy','Total'],['Customers (by phone no.)',buyers,not.length,buyers+not.length],['With email',mailB,mailN,mailB+mailN],[],
+    ['Purchases','Number','Customers','Items (RM)','Delivery (RM)','Total (RM)'],line('Clearance','Clearance'),line('Showroom','Showroom'),line('Total',''),[],
+    ['Did not buy','Customers'],...['Quoted, not paid','Queue number, no purchase','Showroom registration, no purchase'].map(x=>[x,not.filter(r=>r[7]===x).length]),[],
+    ['Bought: one row per purchase, so a customer who bought 3 times has 3 rows. A customer who bought from both is counted once in the total.'],
+    ['Did not buy: listed on the day they registered, and only if they did not buy on any of the 4 days.'],
+    ['The QR consent covers purchase, quotation, delivery and receipts. It does not mention promotions or marketing.']]);
+  dlAdd(wb,'Bought',[['Day','Name','Phone','Email','Area','Address','Registered by','Bought at','Receipt / quotation','Items (RM)','Delivery (RM)','Total (RM)','Salesperson','Purchases in 4 days'],...bought]);
+  dlAdd(wb,'Did not buy',[['Registered on','Name','Phone','Email','Area','Address','Registered by','Status','Quotation','Salesperson','Note'],...not]);
+  XLSX.writeFile(wb,dlFile('Customer-Data'));toast('Customer data downloaded');
+}
+function renderDownload(){
+  const acc=dlAccess();if(!acc){ui.view='export';return render()}
+  const full=acc==='all',sales=S.sales.filter(s=>dlIn(s.day)),qs=dlPaidQ().filter(q=>dlIn(qtPaidDay(q))),cd=full?dlCustData():null;
+  const card=(t,facts,txt,btns)=>`<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">${t}</h2><div style="font-weight:700">${facts}</div><div class="muted" style="font-size:13px;flex:1">${txt}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${btns}</div></div>`;
+  view.innerHTML=`
+  <div class="card" style="margin-bottom:14px"><div class="field" style="margin:0;max-width:280px"><label for="dlDay">Day</label><select id="dlDay"><option value="all">All 4 days</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(i)===String(ui.exportDay)?'selected':''}>${d.l}</option>`).join('')}</select></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+  ${full?card('1. Sales report',`${sales.length} receipts · ${qs.length} paid quotations`,'Clearance and showroom sales, payments by method, items sold, sales by salesperson, delivery charges, cancelled and refunded.','<button class="btn primary" data-dl="sales">Download Excel</button><button class="btn" data-dl="dyn">Dynamod format (receipts only)</button>'):''}
+  ${card((full?'2. ':'')+'Operation report',`${sum(sales.map(s=>s.lines.filter(l=>l.qty).length))} clearance item lines · ${qs.length} showroom orders`,'Pick-up and delivery status, dates, area, address, balance, collection photo and showroom orders. The day is the day of sale.','<button class="btn primary" data-dl="ops">Download Excel</button>')}
+  ${full?card('3. Customer data',`${cd.buyers} bought · ${cd.not.length} did not buy`,'Name, phone, email, area and address. One row for each purchase, so a customer who bought 3 times appears 3 times.','<button class="btn primary" data-dl="cust">Download Excel</button>'):''}
+  </div>`;
+  view.querySelector('#dlDay').onchange=e=>{ui.exportDay=e.target.value;render()};
+  const run={sales:acctReport,dyn:()=>cdDownload(false),ops:dlOps,cust:dlCustomers};
+  view.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{
+    if(typeof XLSX==='undefined')return toast('Excel tool did not load. Check the internet connection');
+    b.disabled=true;try{await run[b.dataset.dl]()}catch(e){toast('Download failed: '+e.message)}finally{b.disabled=false}});
 }
 function renderExport(){
   const day=s=>ui.exportDay==='all'||s.day===+ui.exportDay;
@@ -5183,17 +5299,15 @@ function renderExport(){
   <div class="card">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
       <div class="field" style="margin:0;min-width:220px"><label for="eDay">Day</label><select id="eDay"><option value="all">All 4 days</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(i)===String(ui.exportDay)?'selected':''}>${d.l}</option>`).join('')}</select></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cdUn">Download unsent (Excel)</button><button class="btn" id="cdAll">Download all (Excel)</button><button class="btn" id="acRep">Full account report (Excel)</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="cdUn">Download unsent (Excel)</button></div>
     </div>
-    <div class="note blue" style="margin:12px 0"><b>Full account report</b>: every clearance receipt and paid showroom quotation for the day chosen, with totals by payment method, for accounts. The list below is clearance receipts only. <b>Send</b> creates a quotation in Dynamod (CASH, location WAR). The counter then makes the invoice, and records the receipt using the method shown in <b>Reference</b>.${TRIAL_NO_DYNAMOD?' <b>Sending is off here until testing is done; Excel works.</b>':''}</div>
+    <div class="note blue" style="margin:12px 0">The list below is clearance receipts only. <b>Send</b> creates a quotation in Dynamod (CASH, location WAR). The counter then makes the invoice, and records the receipt using the method shown in <b>Reference</b>.${TRIAL_NO_DYNAMOD?' <b>Sending is off here until testing is done; Excel works.</b>':''}</div>
     <div class="tscroll"><table><thead><tr><th>Receipt</th><th>Customer</th><th>Salesman</th><th>Items</th><th>Payment</th><th class="num">Total</th><th>Dynamod</th><th></th></tr></thead><tbody>
     ${list.map(s=>`<tr><td class="mono"><b>${s.no}</b><br><span class="muted">${esc(DAYS[s.day].l.split(' · ')[1])} ${esc(s.time||'')}</span></td><td>${esc(s.cust.name)}<br><span class="muted">${esc(s.cust.phone)}</span></td><td style="font-size:12.5px">${esc(s.sp?staffName(s.sp):'N/A')}</td><td style="font-size:12.5px">${s.lines.filter(l=>l.qty).map(l=>`${l.qty} × <span class="mono">${esc(l.id)}</span>`).join('<br>')}</td><td style="font-size:12.5px">${esc(cdRef(s))}</td><td class="num">${rm(s.total)}</td><td>${status(s)}</td><td style="white-space:nowrap">${action(s)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No receipts yet</td></tr>'}
     </tbody></table></div>
   </div>`;
   view.querySelector('#eDay').onchange=e=>{ui.exportDay=e.target.value;render()};
   view.querySelector('#cdUn').onclick=()=>cdDownload(true);
-  view.querySelector('#cdAll').onclick=()=>cdDownload(false);
-  view.querySelector('#acRep').onclick=()=>acctReport();
   view.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>cdSend(b.dataset.cd));
   view.querySelectorAll('[data-cdok]').forEach(b=>b.onclick=()=>{const s=cdFind(b.dataset.cdok);confirmBox('Mark '+s.no+' as corrected?','<p>Confirm you have already corrected <b>'+esc(s.dm.no)+'</b> (and its invoice) in Dynamod.</p>','Yes, corrected',()=>{const x=cdFind(s.no);x.dm.sig=cdSig(x);render()})});
 }
@@ -5470,6 +5584,7 @@ async function afterLogin(){
   myProfile={name:nm,photo:PHOTO_FOR[key]||(key==='maznah'?key:(TEAM.find(t=>t[0].toLowerCase()===key)||[])[1]||'')};
   ownProfile=myProfile;canPickProfile=APPROVERS.includes(nm);
   if(canPickProfile&&!NAV.some(n=>n.id==='appr'))NAV.splice(NAV.findIndex(n=>n.id==='ssearch')+1,0,{id:'appr',label:'Approve Brands',views:[['brands','Approve Brands']]});
+  if(dlAccess()){const a=NAV.find(n=>n.id==='admin');a.label='Download Data';a.views=[['dl','Download data'],['export','Send to Dynamod']];if(ui._wantDl)ui.view='dl'}
   const me=st&&STAFF.find(x=>x.code===st.code||x.name===st.name);
   if(me){MY_SP=me.code;ui.floor.sp=me.code;if(ui.qt&&!ui.qt.by&&!ui.qt.savedNo)ui.qt.by=me.code}
   try{const row=await fetchState();applyRemote(row);}catch(e){toast('Could not load shared data: '+(e.message||e))}
@@ -5492,7 +5607,7 @@ async function startSync(){
 
 /* ================= BOOT ================= */
 S=trialState(); ui=freshUI();
-try{const v=sessionStorage.getItem('clearanceView');if(v&&NAV.some(n=>n.views.some(x=>x[0]===v)))ui.view=v}catch(e){}
+try{const v=sessionStorage.getItem('clearanceView');ui._wantDl=v==='dl';if(v&&NAV.some(n=>n.views.some(x=>x[0]===v)))ui.view=v}catch(e){}
 const daySel=document.getElementById('daySel');
 daySel.innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d.l}</option>`).join('');
 daySel.onchange=e=>{S.day=+e.target.value;render()};
