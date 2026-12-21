@@ -1289,7 +1289,7 @@ function avImg(file,sz,name){return '<img class="av" width="'+sz+'" height="'+sz
 function spAv(code,sz){return PHOTO_OF[code]?avImg(PHOTO_OF[code],sz||36,staffName(code)):''}
 function teamStrip(){return '<div class="card" style="margin-bottom:16px"><h2 style="margin:0">Our team <span class="pill p-grey">'+TEAM.length+' people</span></h2><div class="team">'+TEAM.map(t=>'<div class="m">'+avImg(t[1],56,t[0])+'<span>'+esc(t[0])+'</span></div>').join('')+'</div></div>'}
 // Clearance: NO cash, NO Amex. Only these four.
-const PAY_METHODS = ['DuitNow QR','Bank transfer','Credit card (Visa / Mastercard)','Debit card'];
+const PAY_METHODS = ['DuitNow QR','Bank transfer','Credit card (Visa / Mastercard)','Debit card','Atome'];
 const DAYS = [{d:'2026-12-17',l:'Day 1 · Thu 17 Dec'},{d:'2026-12-18',l:'Day 2 · Fri 18 Dec'},{d:'2026-12-19',l:'Day 3 · Sat 19 Dec'},{d:'2026-12-20',l:'Day 4 · Sun 20 Dec'}];
 const APPROVERS = ['Sheikh Azrul','Shazwan'];                                   // price changes, extra discount, stock list
 const REFUND_APPROVERS = ['Kartini','Hamizah','Syima','Sheikh Azrul','Shazwan'];  // cancel receipt, refund items
@@ -3195,7 +3195,7 @@ function openReceiptActions(s){
     <table><thead><tr><th>Article no.</th><th>Item</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th></tr></thead><tbody>
     ${s.lines.map(l=>{const st=stockById(l.id)||{item:l.id};return `<tr><td class="mono">${esc(l.id)}</td><td>${esc(st.item)}${l.serials&&l.serials.length?`<br><span class="mono muted" style="font-size:12px">Serial ${esc(l.serials.join(', '))}</span>`:''}</td><td class="num">${l.qty}</td><td class="num">${rm(unitPrice(l))}</td><td class="num">${rm(lineCP(l))}</td></tr>`}).join('')}
     </tbody></table>
-    <div class="totals" style="margin-top:8px"><div><span>Total</span><b>${rm(s.total)}</b></div><div><span class="muted">Payments</span><span class="muted" style="text-align:right">${paidTxt}</span></div>
+    <div class="totals" style="margin-top:8px"><div><span>Total</span><b>${rm(s.total)}</b></div><div><span class="muted">Payments</span><span class="muted" style="text-align:right">${paidTxt}${canEditPay(s)?'<br><button class="linkbtn" id="aPay">Change payment method</button>':''}</span></div>
       ${Math.abs(balanceOf(s))>0.009&&!s.void?`<div style="font-weight:800;color:${balanceOf(s)>0?'var(--red)':'var(--blue)'}"><span>${balanceOf(s)>0?'Balance to collect':'Refund due'}</span><span>${rm(Math.abs(balanceOf(s)))}</span></div>`:''}</div>
     ${s.void?'':`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">
       <div><span class="muted" style="font-size:12px">Collection</span><br><b>${MODE_NAME[s.mode]}</b> ${modeLabel(s)}<br><span class="muted" style="font-size:12px">Delivery status</span> ${fulfilPill(s)}${(s.mode==='delivery'||s.mode==='combine')&&s.deliv?`<br><span class="muted" style="font-size:12px">${esc(s.cust.address||'')}</span>`:''}</div>
@@ -3209,6 +3209,7 @@ function openReceiptActions(s){
     </div>`}
     <div class="actions"><button class="btn" id="aClose">Close</button><button class="btn primary" id="aView">View / print receipt</button></div>`,
   r=>{r.querySelector('#aClose').onclick=closeModal;r.querySelector('#aView').onclick=()=>showReceipt(s);
+    if(r.querySelector('#aPay'))r.querySelector('#aPay').onclick=()=>changePay(s);
     if(!s.void){r.querySelector('#aCol').onclick=()=>editCollection(s,S.counter,()=>openReceiptActions(s));
       if(r.querySelector('#aBal'))r.querySelector('#aBal').onclick=()=>settleBalance(s,S.counter,()=>openReceiptActions(s));
       r.querySelector('#aVoid').onclick=()=>voidSale(s);r.querySelector('#aRefund').onclick=()=>refundItems(s);r.querySelector('#aPrice').onclick=()=>changePrice(s);}});
@@ -3322,6 +3323,23 @@ function methodField(label,def){return `<div class="field"><label for="xM">${lab
 function logChange(s,type,detail,amount,by,reason,method){
   const e={no:s.no,when:stamp(),day:S.day,type,detail,amount,by,reason,method:method||''};
   S.changes.push(e);(s.history=s.history||[]).push(e);
+}
+// Correct how a paid receipt was paid (e.g. DuitNow QR keyed in, customer used Atome). The amount received never changes here.
+// Not offered once there is a refund, because that has its own method.
+function canEditPay(s){return !s.void&&s.paid>0&&s.payments.some(p=>+p.amt)&&!s.payments.some(p=>+p.amt<0)}
+function changePay(s){
+  const txt=a=>a.map(p=>p.method+' '+rm(p.amt)).join(' + '),was=canon(s.payments);
+  qtPayBox(s,{snap:{total:s.paid}},'',list=>{
+    if(canon(list)===canon(s.payments.map(p=>({method:p.method,amt:+(+p.amt).toFixed(2),ref:p.ref||''})))){openReceiptActions(s);return toast('No change')}
+    requestApproval('Change payment on '+s.no+' ('+s.cust.name+') from '+txt(s.payments)+' to '+txt(list)+'.',async by=>{
+      if(!await syncNow())return toast(NO_NET);
+      const cur=S.sales.find(x=>x.no===s.no);
+      if(!cur||canon(cur.payments)!==was){render();return toast(s.no+' was changed by someone else. Open it again')}
+      const sent=cdState(cur)==='sent',old=txt(cur.payments);
+      cur.payments=list;logChange(cur,'Payment method',old+' → '+txt(list),0,by,'Payment method corrected','');
+      if(sent&&ddMan(cur))cur.dm.sig=cdSig(cur); // no quotation in Dynamod to correct
+      render();openReceiptActions(cur);toast('Payment method saved for '+cur.no)},()=>openReceiptActions(s),REFUND_APPROVERS)},
+  {h:'Change payment · '+esc(s.no),p:esc(s.cust.name)+' paid <b>'+rm(s.paid)+'</b>. The amount stays the same, only the method changes.',btn:'Next: approval',rows:s.payments.filter(p=>+p.amt).map(p=>({method:p.method,amt:p.amt,ref:p.ref||''}))});
 }
 function voidSale(s){
   const refund=+s.paid.toFixed(2), def=s.payments[0]?s.payments[0].method:'DuitNow QR';
@@ -4255,11 +4273,14 @@ async function ddRefresh(force){
   finally{DD.busy=false}
 }
 function ddFor(s){const d=DD.map[s.no];return d&&s.dm&&String(d.quotation_no).toUpperCase()===String(s.dm.no).toUpperCase()?d:null}
+// Keyed straight into Dynamod as an invoice (20 Dec server slowdown), so there is no quotation number to follow. Returns that invoice number, or ''
+function ddMan(s){const m=s.dm&&s.dm.status==='pushed'&&/^INV[A-Z]{2}\d{4,}/i.exec(s.dm.no||'');return m?m[0].toUpperCase():''}
 // Plain text of every Dynamod number on a receipt, for the search boxes
 function ddText(s){const d=ddFor(s);return [s.dm&&s.dm.status==='pushed'?s.dm.no:'',...(d?d.invoices.filter(i=>!i.voided).map(i=>i.no):[]),...(d?d.receipts.map(r=>r.no):[])].join(' ')}
 function ddHTML(s){
   if(s.void&&!(s.dm&&s.dm.status==='pushed'))return '';
   if(!s.dm||s.dm.status!=='pushed')return '<div class="muted" style="font-size:11.5px;margin-top:4px">Not in Dynamod yet</div>';
+  if(ddMan(s))return `<div style="font-size:11.5px;line-height:1.55;margin-top:4px;font-weight:400"><span class="muted">Invoice</span> <b class="mono">${esc(ddMan(s))}</b><br><span class="pill p-green">Keyed in Dynamod manually</span></div>`;
   const d=ddFor(s),inv=d?d.invoices.filter(i=>!i.voided).map(i=>i.no):[],rec=d?d.receipts.map(r=>r.no):[],voided=d?d.invoices.filter(i=>i.voided).length:0;
   const m=a=>`<b class="mono">${a.map(esc).join(', ')}</b>`;
   return `<div style="font-size:11.5px;line-height:1.55;margin-top:4px;font-weight:400">
@@ -4276,6 +4297,7 @@ const DM_URL='https://bcnokwamhfidhxbvcxjl.supabase.co/functions/v1/dynamod-push
 const DM_LOCATIONS=[['HQ','HQ (warehouse)'],['DUBS','DUBS (Bangsar display)'],['DUHQ','DUHQ (Damansara display)']]; // first = default
 function dmCell(x){const d=x.dm||{};
   if(x.cancel)return x.dmFix?(x.dmFix.done?`<span class="pill p-green">✓ Deleted in Dynamod</span><br>`:`<span class="pill p-red">Delete ${esc(x.dmFix.no)} in Dynamod</span><br><button class="btn small" data-qdone="${x.no}">Done in Dynamod</button><br>`):'';
+  if(ddMan(x))return `<span class="pill p-green">✓ In Dynamod ${esc(ddMan(x))}</span><div class="muted" style="font-size:11px">Keyed in manually</div>`;
   if(d.status==='pushed')return `<span class="pill p-green">✓ In Dynamod ${esc(d.no)}</span><br>`+(TRIAL_NO_DYNAMOD?'':`<button class="linkbtn" data-qpay="${x.no}">Check payment (test)</button><br>`);
   if(d.status==='failed')return `<span class="pill p-red">Push failed</span> <button class="linkbtn" data-qp="${x.no}">Retry push</button><div class="muted" style="font-size:11px;max-width:200px">${esc(d.err||'')}</div>`;
   return `<button class="btn small primary" data-qp="${x.no}">Push quotation to Dynamod</button><br>`;
@@ -4400,10 +4422,11 @@ async function qtStageChange(q,to){
   else pay();
 }
 // Mark as paid asks how the customer paid (method, amount, reference), like the clearance counter. Split payments allowed.
-function qtPayBox(q,o,note,onOk){
-  const total=+(+o.snap.total).toFixed(2),rows=[{method:PAY_METHODS[0],amt:total,ref:''}];
+// w (optional) = {h: heading, p: line under it, btn: button text, rows: payments to start from}, used to change a clearance receipt's payment
+function qtPayBox(q,o,note,onOk,w){
+  w=w||{};const total=+(+o.snap.total).toFixed(2),rows=w.rows||[{method:PAY_METHODS[0],amt:total,ref:''}];
   const draw=r=>{r.querySelector('#qpRows').innerHTML=rows.map((p,i)=>`<div class="row" style="align-items:flex-end;margin-bottom:6px">
-      <div class="field" style="flex:2;margin:0"><label for="qpM${i}">Method</label><select id="qpM${i}" data-i="${i}" data-k="method">${PAY_METHODS.map(m=>`<option ${m===p.method?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field" style="flex:2;margin:0"><label for="qpM${i}">Method</label><select id="qpM${i}" data-i="${i}" data-k="method">${(PAY_METHODS.includes(p.method)?PAY_METHODS:[p.method,...PAY_METHODS]).map(m=>`<option ${m===p.method?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
       <div class="field" style="flex:1;margin:0"><label for="qpA${i}">Amount (RM)</label><input id="qpA${i}" data-i="${i}" data-k="amt" type="number" inputmode="decimal" step="0.01" value="${p.amt}"></div>
       <div class="field" style="flex:1.4;margin:0"><label for="qpR${i}">Reference</label><input id="qpR${i}" data-i="${i}" data-k="ref" type="text" placeholder="optional" value="${esc(p.ref)}"></div>
       ${rows.length>1?`<button class="btn small" data-del="${i}" aria-label="Remove this payment">✕</button>`:''}</div>`).join('');
@@ -4411,10 +4434,10 @@ function qtPayBox(q,o,note,onOk){
     r.querySelectorAll('#qpRows [data-del]').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.del,1);draw(r)});left(r)};
   const bal=()=>+(total-sum(rows.map(p=>+p.amt||0))).toFixed(2);
   const left=r=>{const b=bal();r.querySelector('#qpErr').hidden=true;r.querySelector('#qpLeft').innerHTML=Math.abs(b)<0.01?'<span style="color:var(--green)">Fully paid</span>':b>0?`Still to pay <b>${rm(b)}</b>`:`<span style="color:var(--red)">Over by ${rm(-b)}</span>`};
-  openModal(`<h2>Mark ${esc(q.no)} as paid?</h2><p>Payment of <b>${rm(total)}</b> for Quotation ${q.sent.opt+1} · ${esc(q.cust.name)}. How did the customer pay?</p>
+  openModal(`<h2>${w.h||'Mark '+esc(q.no)+' as paid?'}</h2><p>${w.p||'Payment of <b>'+rm(total)+'</b> for Quotation '+(q.sent.opt+1)+' · '+esc(q.cust.name)+'. How did the customer pay?'}</p>
     <div id="qpRows"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px"><button class="linkbtn" id="qpAdd">+ Split: add another method</button><span class="muted" id="qpLeft"></span></div>
     ${note||''}<div id="qpErr" class="note red" hidden></div>
-    <div class="actions"><button class="btn" id="qpNo">Cancel</button><button class="btn primary" id="qpYes">Mark as paid</button></div>`,
+    <div class="actions"><button class="btn" id="qpNo">Cancel</button><button class="btn primary" id="qpYes">${w.btn||'Mark as paid'}</button></div>`,
   r=>{draw(r);r.querySelector('#qpNo').onclick=closeModal;
     r.querySelector('#qpAdd').onclick=()=>{rows.push({method:PAY_METHODS[0],amt:Math.max(0,bal()),ref:''});draw(r)};
     r.querySelector('#qpYes').onclick=()=>{const e=r.querySelector('#qpErr'),list=rows.filter(p=>+p.amt);
@@ -5117,7 +5140,7 @@ async function acctReport(){
   const changes=S.changes.filter(c=>inDay(c.day));
   const itemTxt=s=>{const g={};s.lines.filter(l=>l.qty).forEach(l=>{const k=l.id+'|'+unitPrice(l);(g[k]=g[k]||{l,qty:0,ser:[]}).qty+=l.qty;g[k].ser.push(...(l.serials||[]))});
     return Object.values(g).map(x=>{const ser=[...new Set(x.ser)];return x.qty+'× '+(x.l.item||(stockById(x.l.id)||{}).item||x.l.id)+(ser.length?' ['+ser.join(', ')+']':'')}).join('; ')};
-  const dmNos=x=>{const d=ddFor(x);return [x.dm&&x.dm.status==='pushed'?x.dm.no:'',d?d.invoices.filter(i=>!i.voided).map(i=>i.no).join(', '):'']};
+  const dmNos=x=>{const d=ddFor(x);if(ddMan(x))return ['',ddMan(x)];return [x.dm&&x.dm.status==='pushed'?x.dm.no:'',d?d.invoices.filter(i=>!i.voided).map(i=>i.no).join(', '):'']};
   // Receipts sheet: one row per receipt
   const RH=['Receipt','Day','Time','Customer','Phone','Items','Delivery charge','Total','Paid','Balance','Payment method','Reference','Counter','Assisted by','Collection','Dynamod quotation','Dynamod invoice'];
   const rRows=live.map(s=>[s.no,dayTxt(s.day),s.time||'',s.cust.name,s.cust.phone,itemTxt(s),s.deliv&&!s.deliv.free?(+s.deliv.charge||0):0,+s.total,+s.paid,balanceOf(s),
@@ -5198,7 +5221,7 @@ function dlShowRows(){
     const gift=((q.redeem&&q.redeem.items)||[]).map(g=>g.qty+'× '+g.item+(g.status?' ('+g.status+')':'')).join('; ');
     return o.lines.map((l,i)=>[q.no,dlDay(qtPaidDay(q)),c.name,String(c.phone||''),del?'JOY delivery'+(o.express?' (express)':''):o.mode==='warehouse'?'Self collect at warehouse':qtPickTxt(o),
       dlShowStatus(q,o),q.delivDate?isoToDmy(q.delivDate):'',del?sn.zone||'':'',c.area||'',oneLine(c.address),l.code,l.cname||l.item,l.color||'',l.qty,i?'':del&&!sn.free?+sn.charge||0:0,
-      oneLine(q.remark),gift,q.by||staffName(q.owner)||'',q.dm&&q.dm.status==='pushed'?q.dm.no:'',d?d.invoices.filter(x=>!x.voided).map(x=>x.no).join(', '):''])});
+      oneLine(q.remark),gift,q.by||staffName(q.owner)||'',ddMan(q)?'':q.dm&&q.dm.status==='pushed'?q.dm.no:'',ddMan(q)||(d?d.invoices.filter(x=>!x.voided).map(x=>x.no).join(', '):'')])});
 }
 async function dlOps(){
   toast('Preparing the Operation report…');try{await ddLoad()}catch(e){}
